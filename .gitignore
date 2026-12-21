@@ -25,3 +25,16 @@ replay_pid*
 
 # Kotlin Gradle plugin data, see https://kotlinlang.org/docs/whatsnew20.html#new-directory-for-kotlin-data-in-gradle-projects
 .kotlin/
+
+# Gradle / Android Studio
+.gradle/
+/build/
+local.properties
+.idea/caches/
+.idea/deviceManager.xml
+.idea/androidTestResultsUserPreferences.xml
+*.apk
+*.aab
+
+# El wrapper de Gradle sí debe versionarse para poder compilar tras clonar
+!gradle/wrapper/gradle-wrapper.jar

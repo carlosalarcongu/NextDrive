@@ -1,6 +1,6 @@
 package com.carlosalarcongu.nextdrive
 
-import android.content.Context
+import android.content.SharedPreferences
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -38,6 +38,7 @@ sealed class AppScreen {
     data class AddTramite(val vehicleId: Long, val expenseId: Long? = null) : AppScreen()
     data class DocumentPanel(val vehicleId: Long) : AppScreen()
     data class ServiceIntervals(val vehicleId: Long) : AppScreen()
+    data class Hologram(val vehicleId: Long) : AppScreen()
 }
 
 class MainActivity : ComponentActivity() {
@@ -45,24 +46,27 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val database = AppDatabase.getDatabase(this)
         val viewModel: NextDriveViewModel by viewModels { NextDriveViewModelFactory(database.nextDriveDao()) }
-        val sharedPrefs = getSharedPreferences("NextDrivePrefs", Context.MODE_PRIVATE)
+        val sharedPrefs = PrefsStore.prefs(this)
+        ensureNotificationChannels(this)
 
         setContent {
-            var themeMode by remember { mutableStateOf(sharedPrefs.getString("theme", "SYSTEM") ?: "SYSTEM") }
-            var colorPalette by remember { mutableStateOf(sharedPrefs.getString("palette", "VAMPIRIC") ?: "VAMPIRIC") }
-            var fontSize by remember { mutableStateOf(sharedPrefs.getString("fontSize", "MEDIANO") ?: "MEDIANO") }
-            var unitDist by remember { mutableStateOf(sharedPrefs.getString("unitDist", "Kilómetros") ?: "Kilómetros") }
-            var unitCurr by remember { mutableStateOf(sharedPrefs.getString("unitCurr", "Euros (€)") ?: "Euros (€)") }
-            var unitVol by remember { mutableStateOf(sharedPrefs.getString("unitVol", "Litros") ?: "Litros") }
-            var dateFormat by remember { mutableStateOf(sharedPrefs.getString("dateFormat", "Sistema") ?: "Sistema") }
-            var dashboardOrder by remember { mutableStateOf(sharedPrefs.getString("dashboardOrder", "IMAGE,INFO_PARKING,DOCS,INTERVALS,EXPENSES") ?: "IMAGE,INFO_PARKING,DOCS,INTERVALS,EXPENSES") }
-            var useVibration by remember { mutableStateOf(sharedPrefs.getBoolean("useVibration", true)) }
-            var showFuelControls by remember { mutableStateOf(sharedPrefs.getBoolean("showFuelControls", true)) } // NUEVO
+            // Todas las preferencias se leen de PrefsStore y se refrescan solas al cambiar
+            var userPrefs by remember { mutableStateOf(PrefsStore.load(sharedPrefs)) }
+            DisposableEffect(Unit) {
+                val listener = SharedPreferences.OnSharedPreferenceChangeListener { sp, _ -> userPrefs = PrefsStore.load(sp) }
+                sharedPrefs.registerOnSharedPreferenceChangeListener(listener)
+                onDispose { sharedPrefs.unregisterOnSharedPreferenceChangeListener(listener) }
+            }
 
-            // PREFERENCIAS GLOBALES
-            val userPrefs = UserPrefs(unitDist, unitCurr, unitVol, useVibration, dashboardOrder, showFuelControls)
-
-            NextDriveTheme(themeMode = themeMode, palette = colorPalette, fontSizeStr = fontSize) {
+            NextDriveTheme(
+                themeMode = userPrefs.themeMode,
+                palette = userPrefs.palette,
+                fontSizeStr = userPrefs.fontSize,
+                cardStyle = userPrefs.cardStyle,
+                highContrast = userPrefs.highContrast,
+                boldText = userPrefs.boldText,
+                reduceMotion = userPrefs.reduceMotion
+            ) {
                 CompositionLocalProvider(LocalUserPrefs provides userPrefs) {
                     var backStack by remember { mutableStateOf(listOf<AppScreen>(AppScreen.Garage)) }
                     val currentScreen = backStack.last()
@@ -113,29 +117,8 @@ class MainActivity : ComponentActivity() {
                                 )
                                 is AppScreen.Settings -> SettingsScreen(
                                     viewModel = viewModel,
-                                    themeMode = themeMode, colorPalette = colorPalette, fontSize = fontSize,
-                                    unitDist = unitDist, unitCurr = unitCurr, unitVol = unitVol, dateFormat = dateFormat,
-                                    useVibration = useVibration,
-                                    onUpdatePref = { key, value ->
-                                        sharedPrefs.edit().putString(key, value).apply()
-                                        when(key) {
-                                            "theme" -> themeMode = value
-                                            "palette" -> colorPalette = value
-                                            "fontSize" -> fontSize = value
-                                            "unitDist" -> unitDist = value
-                                            "unitCurr" -> unitCurr = value
-                                            "unitVol" -> unitVol = value
-                                            "dateFormat" -> dateFormat = value
-                                        }
-                                    },
-                                    onToggleVibration = {
-                                        useVibration = it
-                                        sharedPrefs.edit().putBoolean("useVibration", it).apply()
-                                    },
-                                    onToggleFuelControls = {
-                                        showFuelControls = it
-                                        sharedPrefs.edit().putBoolean("showFuelControls", it).apply()
-                                    },
+                                    onUpdatePref = { key, value -> PrefsStore.put(this@MainActivity, key, value) },
+                                    onResetAppearance = { PrefsStore.resetAppearance(this@MainActivity) },
                                     onNavigateToUserGuide = { navigateTo(AppScreen.UserGuide) },
                                     onNavigateBack = navigateBack
                                 )
@@ -152,10 +135,8 @@ class MainActivity : ComponentActivity() {
                                         when(cat) { "Repostaje" -> navigateTo(AppScreen.AddRepostaje(vId, eId)); "Avería" -> navigateTo(AppScreen.AddAveria(vId, eId)); "Trámites" -> navigateTo(AppScreen.AddTramite(vId, eId)); else -> navigateTo(AppScreen.AddMantenimiento(vId, eId)) }
                                     },
                                     onNavigateToSettingsIntervals = { vId -> navigateTo(AppScreen.ServiceIntervals(vId)) },
-                                    onUpdateDashboardOrder = { newOrder ->
-                                        dashboardOrder = newOrder
-                                        sharedPrefs.edit().putString("dashboardOrder", newOrder).apply()
-                                    }
+                                    onNavigateToHologram = { vId -> navigateTo(AppScreen.Hologram(vId)) },
+                                    onUpdateDashboardOrder = { newOrder -> PrefsStore.put(this@MainActivity, PrefKeys.DASHBOARD_ORDER, newOrder) }
                                 )
                                 is AppScreen.AddRepostaje -> AddRepostajeScreen(screen.vehicleId, screen.expenseId, viewModel, navigateBack)
                                 is AppScreen.AddMantenimiento -> AddMantenimientoScreen(screen.vehicleId, screen.expenseId, "Mantenimiento", screen.prefillTitle, viewModel, navigateBack)
@@ -163,6 +144,7 @@ class MainActivity : ComponentActivity() {
                                 is AppScreen.AddTramite -> AddTramiteScreen(screen.vehicleId, screen.expenseId, viewModel, navigateBack)
                                 is AppScreen.DocumentPanel -> DocumentPanelScreen(screen.vehicleId, viewModel, navigateBack)
                                 is AppScreen.ServiceIntervals -> ServiceIntervalsScreen(screen.vehicleId, viewModel, navigateBack)
+                                is AppScreen.Hologram -> HologramScreen(screen.vehicleId, viewModel, navigateBack)
                             }
                         }
                     }

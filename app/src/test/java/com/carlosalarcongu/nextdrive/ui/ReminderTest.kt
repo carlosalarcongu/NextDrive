@@ -13,9 +13,11 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.ConscryptMode
 
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [Build.VERSION_CODES.TIRAMISU]) // Simulamos Android 13
+@ConscryptMode(ConscryptMode.Mode.OFF)
 class ReminderTest {
 
     @Test

@@ -1,8 +1,6 @@
 package com.carlosalarcongu.nextdrive.ui
 
 import android.Manifest
-import android.app.AlarmManager
-import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -13,6 +11,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -37,9 +36,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.carlosalarcongu.nextdrive.data.Vehicle
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
+import com.carlosalarcongu.nextdrive.ui.theme.LocalCategoryColors
 
 // NUEVO MÓDULO AÑADIDO: IMAGE
 enum class DashboardModule { IMAGE, INFO_PARKING, DOCS, INTERVALS, EXPENSES }
@@ -51,6 +48,7 @@ fun VehicleDashboardScreen(
     onNavigateToEdit: (Long) -> Unit, onNavigateToDocuments: (Long) -> Unit,
     onNavigateToAdd: (Long, String) -> Unit, onNavigateToEditExpense: (Long, String, Long) -> Unit,
     onNavigateToSettingsIntervals: (Long) -> Unit,
+    onNavigateToHologram: (Long) -> Unit,
     onUpdateDashboardOrder: (String) -> Unit
 ) {
     val context = LocalContext.current
@@ -79,7 +77,6 @@ fun VehicleDashboardScreen(
     var parkingMinutes by remember { mutableStateOf("") }
 
     val locationManager = remember { context.getSystemService(Context.LOCATION_SERVICE) as LocationManager }
-    val alarmManager = remember { context.getSystemService(Context.ALARM_SERVICE) as AlarmManager }
 
     val locationPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) showParkingDialog = true else Toast.makeText(context, "Permiso GPS denegado", Toast.LENGTH_SHORT).show()
@@ -186,8 +183,20 @@ fun VehicleDashboardScreen(
                                             if (!vehicle?.colorHex.isNullOrBlank()) Color(android.graphics.Color.parseColor(vehicle?.colorHex)) else defaultBg
                                         } catch (e: Exception) { defaultBg }
                                     }
-                                    Box(modifier = Modifier.fillMaxSize().background(boxColor)) {
+                                    Box(
+                                        modifier = Modifier.fillMaxSize().background(boxColor)
+                                            .clickable(onClickLabel = "Abrir vista holográfica") { performFeedback(context, prefs, FeedbackType.SELECT); onNavigateToHologram(vehicleId) }
+                                    ) {
                                         VehicleImageLoader(vehicle = vehicle!!, modifier = Modifier.fillMaxSize().align(Alignment.Center))
+                                        FilledTonalButton(
+                                            onClick = { performFeedback(context, prefs, FeedbackType.SELECT); onNavigateToHologram(vehicleId) },
+                                            modifier = Modifier.align(Alignment.BottomEnd).padding(10.dp),
+                                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                                        ) {
+                                            Icon(Icons.Default.ViewInAr, contentDescription = null, modifier = Modifier.size(18.dp))
+                                            Spacer(Modifier.width(6.dp))
+                                            Text("Holograma", style = MaterialTheme.typography.labelLarge)
+                                        }
                                     }
                                 }
                             }
@@ -200,7 +209,7 @@ fun VehicleDashboardScreen(
                                         val displayName = vehicle?.nickname?.takeIf { it.isNotBlank() } ?: "${vehicle?.brand ?: ""} ${vehicle?.model}"
                                         Text(displayName.uppercase(), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                                         Spacer(modifier = Modifier.height(8.dp))
-                                        Text("ODÓMETRO: ${vehicle?.currentKm ?: "0"} ${prefs.unitDist.take(2).uppercase()} | ${vehicle?.fuelType?.uppercase() ?: "N/D"}", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
+                                        Text("ODÓMETRO: ${formatDistance(vehicle?.currentKm, prefs).uppercase()} | ${fuelTypeLabel(vehicle?.fuelType).uppercase()}", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
 
                                         HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
 
@@ -214,7 +223,7 @@ fun VehicleDashboardScreen(
                                                 Column(modifier = Modifier.weight(1f)) {
                                                     Text("Vehículo Aparcado", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyLarge)
                                                     if (vehicle?.parkingTimeMillis != null) {
-                                                        val timeStr = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(vehicle!!.parkingTimeMillis!!))
+                                                        val timeStr = formatTime(vehicle!!.parkingTimeMillis!!)
                                                         Text("Ticket hasta las $timeStr", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
                                                     }
                                                 }
@@ -223,9 +232,7 @@ fun VehicleDashboardScreen(
                                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                                 OutlinedButton(onClick = {
                                                     viewModel.updateVehicle(vehicle!!.copy(parkingLat = null, parkingLon = null, parkingTimeMillis = null))
-                                                    val intent = Intent(context, ParkingReceiver::class.java)
-                                                    val pendingIntent = PendingIntent.getBroadcast(context, vehicleId.toInt(), intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-                                                    alarmManager.cancel(pendingIntent)
+                                                    cancelParkingAlarm(context, vehicleId)
                                                     triggerVibration(context, prefs)
                                                 }, modifier = Modifier.weight(1f)) { Text("Liberar") }
 
@@ -267,8 +274,9 @@ fun VehicleDashboardScreen(
                         DashboardModule.EXPENSES -> {
                             item { Text("HISTORIAL DE GASTOS", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp)) }
                             items(expenses) { expense ->
+                                val categoryColors = LocalCategoryColors.current
                                 val isSelected = selectedExpenseIds.contains(expense.id)
-                                val cardColor = if (isSelected) MaterialTheme.colorScheme.primaryContainer else getCategoryColor(expense.category)
+                                val cardColor = if (isSelected) MaterialTheme.colorScheme.primaryContainer else categoryColors.forCategory(expense.category).copy(alpha = 0.15f)
 
                                 Card(
                                     modifier = Modifier.fillMaxWidth().combinedClickable(
@@ -298,10 +306,9 @@ fun VehicleDashboardScreen(
                                         Spacer(modifier = Modifier.width(16.dp))
                                         Column(modifier = Modifier.weight(1f)) {
                                             Text(expense.title.uppercase(), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
-                                            Text(expense.category, style = MaterialTheme.typography.bodySmall)
+                                            Text(categoryLabel(expense.category), style = MaterialTheme.typography.bodySmall)
                                         }
-                                        val currSymbol = if (prefs.unitCurr.contains("$")) "$" else "€"
-                                        Text("${expense.totalCost} $currSymbol", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                                        Text(formatMoney(expense.totalCost, prefs), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                                     }
                                 }
                             }
@@ -340,10 +347,17 @@ fun VehicleDashboardScreen(
                                 if (expireTime != null) {
                                     val notifyTime = expireTime - (15 * 60 * 1000)
                                     if (notifyTime > System.currentTimeMillis()) {
-                                        val intent = Intent(context, ParkingReceiver::class.java)
-                                        val pendingIntent = PendingIntent.getBroadcast(context, vehicleId.toInt(), intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-                                        alarmManager.setExact(AlarmManager.RTC_WAKEUP, notifyTime, pendingIntent)
-                                        Toast.makeText(context, "Aparcamiento y alarma guardados", Toast.LENGTH_SHORT).show()
+                                        // Antes se usaba setExact directamente: en Android 12+ sin permiso de alarmas exactas lanzaba
+                                        // una SecurityException y el aviso nunca se programaba
+                                        val v = vehicle!!
+                                        val name = v.nickname?.takeIf { it.isNotBlank() } ?: listOfNotNull(v.brand, v.model).joinToString(" ")
+                                        val exact = scheduleAlarmSafely(context, notifyTime, parkingPendingIntent(context, vehicleId, name))
+                                        val msg = when {
+                                            !hasNotificationPermission(context) -> "Aparcamiento guardado, pero las notificaciones están bloqueadas (actívalas en Ajustes > Avisos)"
+                                            exact -> "Aparcamiento y alarma guardados"
+                                            else -> "Aparcamiento guardado (el aviso puede llegar con unos minutos de retraso)"
+                                        }
+                                        Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
                                     } else {
                                         Toast.makeText(context, "Aparcamiento guardado (Tiempo muy corto para alarma)", Toast.LENGTH_SHORT).show()
                                     }
@@ -365,7 +379,7 @@ fun VehicleDashboardScreen(
     }
 }
 
-// Mantenemos FabMenuItem, getCategoryColor y DashboardIconMap IGUALES al final
+
 @Composable
 private fun FabMenuItem(title: String, icon: androidx.compose.ui.graphics.vector.ImageVector, onClick: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 12.dp)) {
@@ -374,17 +388,6 @@ private fun FabMenuItem(title: String, icon: androidx.compose.ui.graphics.vector
         }
         SmallFloatingActionButton(onClick = onClick, containerColor = MaterialTheme.colorScheme.secondaryContainer) { Icon(icon, contentDescription = title) }
     }
-}
-
-private fun getCategoryColor(category: String): androidx.compose.ui.graphics.Color {
-    val baseColor = when (category) {
-        "Repostaje" -> androidx.compose.ui.graphics.Color(0xFF4CAF50)
-        "Mantenimiento" -> androidx.compose.ui.graphics.Color(0xFFFF9800)
-        "Avería" -> androidx.compose.ui.graphics.Color(0xFFF44336)
-        "Trámites" -> androidx.compose.ui.graphics.Color(0xFF2196F3)
-        else -> androidx.compose.ui.graphics.Color(0xFF424242)
-    }
-    return baseColor.copy(alpha = 0.15f)
 }
 
 private val DashboardIconMap = mapOf(

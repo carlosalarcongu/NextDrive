@@ -1,57 +1,99 @@
 package com.carlosalarcongu.nextdrive.ui
 
+import android.Manifest
+import android.app.AlarmManager
+import android.content.Context
 import android.content.Intent
+import android.os.Build
+import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.material.icons.automirrored.filled.VolumeDown
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
+import androidx.core.net.toUri
+import com.carlosalarcongu.nextdrive.BuildConfig
+import com.carlosalarcongu.nextdrive.ui.theme.*
 import java.io.BufferedReader
 import java.io.InputStreamReader
+import kotlin.math.roundToInt
 
-@OptIn(ExperimentalMaterial3Api::class)
+/** Muestra de colores (principal, secundario, fondo oscuro) de cada paleta para el selector. */
+private data class PaletteOption(val key: String, val label: String, val colors: List<Color>)
+
+private fun paletteOptions(): List<PaletteOption> = buildList {
+    add(PaletteOption("VAMPIRIC", "Vampírico", listOf(BloodRed, DgtYellow, NightGray)))
+    add(PaletteOption("FRUTAL", "Frutal", listOf(LightGrape, LimeGreen, FruitBgDark)))
+    add(PaletteOption("MONOCROMÁTICO", "Mono", listOf(MonoDarkest, MonoLight, Color(0xFF757575))))
+    add(PaletteOption("OCEANO", "Océano", listOf(OceanBlue, OceanTeal, OceanSky)))
+    add(PaletteOption("ATARDECER", "Atardecer", listOf(SunsetOrange, SunsetPink, SunsetAmber)))
+    add(PaletteOption("DALTONICO", "Daltonismo", listOf(OkabeBlue, OkabeOrange, OkabeGreen)))
+    // Los colores dinámicos (Material You) solo existen a partir de Android 12
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) add(PaletteOption("DINAMICO", "Fondo de pantalla", listOf(Color(0xFF6750A4), Color(0xFF625B71), Color(0xFF7D5260))))
+}
+
 @Composable
 fun SettingsScreen(
     viewModel: NextDriveViewModel,
-    themeMode: String, colorPalette: String, fontSize: String,
-    unitDist: String, unitCurr: String, unitVol: String, dateFormat: String,
-    useVibration: Boolean,
-    onUpdatePref: (String, String) -> Unit,
-    onToggleVibration: (Boolean) -> Unit,
-    onToggleFuelControls: (Boolean) -> Unit, // NUEVO
+    onUpdatePref: (String, Any) -> Unit,
+    onResetAppearance: () -> Unit,
     onNavigateToUserGuide: () -> Unit,
     onNavigateBack: () -> Unit
 ) {
     val context = LocalContext.current
     val prefs = LocalUserPrefs.current
+    val feedback = rememberFeedback()
     var showDeleteDialog by remember { mutableStateOf(false) }
     var showPrivacyDialog by remember { mutableStateOf(false) }
     var showTrashDialog by remember { mutableStateOf(false) }
+    var showResetDialog by remember { mutableStateOf(false) }
 
     val deletedVehicles by viewModel.deletedVehicles.collectAsState()
     val deletedExpenses by viewModel.deletedExpenses.collectAsState()
 
+    // Estado de permisos de avisos: se vuelve a comprobar al regresar de cada pantalla del sistema
+    var notifGranted by remember { mutableStateOf(hasNotificationPermission(context)) }
+    var exactAlarms by remember { mutableStateOf(canScheduleExact(context)) }
+    val notifPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        notifGranted = granted
+        feedback(if (granted) FeedbackType.SUCCESS else FeedbackType.WARNING)
+    }
+    val systemSettingsLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        notifGranted = hasNotificationPermission(context)
+        exactAlarms = canScheduleExact(context)
+    }
+
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         uri?.let {
             viewModel.exportDatabaseToJson { jsonString ->
-                context.contentResolver.openOutputStream(it)?.use { os -> os.write(jsonString.toByteArray()) }
-                Toast.makeText(context, "Copia de seguridad exportada", Toast.LENGTH_LONG).show()
-                triggerVibration(context, prefs)
+                try {
+                    context.contentResolver.openOutputStream(it)?.use { os -> os.write(jsonString.toByteArray()) }
+                    Toast.makeText(context, "Copia de seguridad exportada", Toast.LENGTH_LONG).show()
+                    feedback(FeedbackType.SUCCESS)
+                } catch (e: Exception) {
+                    Toast.makeText(context, "No se pudo guardar la copia", Toast.LENGTH_LONG).show()
+                    feedback(FeedbackType.ERROR)
+                }
             }
         }
     }
@@ -59,87 +101,267 @@ fun SettingsScreen(
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         uri?.let {
             try {
-                val inputStream = context.contentResolver.openInputStream(it)
-                val jsonString = BufferedReader(InputStreamReader(inputStream)).use { reader -> reader.readText() }
+                val jsonString = context.contentResolver.openInputStream(it)?.use { input ->
+                    BufferedReader(InputStreamReader(input)).use { reader -> reader.readText() }
+                } ?: throw IllegalStateException("Archivo vacío")
                 viewModel.importDatabaseFromJson(jsonString) { success ->
                     if (success) {
                         Toast.makeText(context, "Datos restaurados", Toast.LENGTH_LONG).show()
-                        triggerVibration(context, prefs)
+                        feedback(FeedbackType.SUCCESS)
+                    } else {
+                        Toast.makeText(context, "El archivo no es una copia válida de NextDrive", Toast.LENGTH_LONG).show()
+                        feedback(FeedbackType.ERROR)
                     }
                 }
-            } catch (e: Exception) { Toast.makeText(context, "Error", Toast.LENGTH_SHORT).show() }
+            } catch (e: Exception) {
+                Toast.makeText(context, "No se pudo leer el archivo", Toast.LENGTH_SHORT).show()
+                feedback(FeedbackType.ERROR)
+            }
         }
     }
 
     Scaffold(
-        topBar = {
-            Surface(shadowElevation = 4.dp) {
-                TopAppBar(
-                    title = { Text("AJUSTES", fontWeight = FontWeight.Bold) },
-                    navigationIcon = { IconButton(onClick = onNavigateBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "") } },
-                    windowInsets = WindowInsets(0.dp, 0.dp, 0.dp, 0.dp) // ESTA ES LA LÍNEA QUE ARREGLA LA CABECERA GIGANTE
-                )
-            }
-        }
+        topBar = { NdTopBar(title = "AJUSTES", onBack = onNavigateBack) }
     ) { padding ->
-        Column(modifier = Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState())) {
+        Column(
+            modifier = Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Spacer(Modifier.height(4.dp))
 
-            SettingsSectionTitle("Datos y Privacidad", Icons.Default.Storage)
-            SettingsListItem("Importar Datos", "Restaura una copia de seguridad JSON") { importLauncher.launch(arrayOf("application/json")) }
-            SettingsListItem("Exportar Local", "Guarda en la memoria del dispositivo") { exportLauncher.launch("NextDrive_Backup.json") }
-            SettingsListItem("Papelera de Reciclaje", "Restaura elementos borrados", MaterialTheme.colorScheme.primary) { showTrashDialog = true }
-            SettingsListItem("Borrar Todos los Datos", "Acción destructiva e irreversible", MaterialTheme.colorScheme.error) { showDeleteDialog = true }
-            SettingsListItem("Política de Privacidad", "Consulta cómo tratamos (o no) tus datos") { showPrivacyDialog = true }
+            // ------------------------------------------------------------ Apariencia
+            SectionHeader("Apariencia", Icons.Default.ColorLens, Modifier.padding(horizontal = 16.dp))
+            SettingsCard {
+                ChoiceRow(
+                    title = "Modo", icon = Icons.Default.DarkMode,
+                    options = listOf("SYSTEM" to "Según el sistema", "LIGHT" to "Claro", "DARK" to "Oscuro"),
+                    selectedKey = prefs.themeMode
+                ) { onUpdatePref(PrefKeys.THEME, it) }
 
-            SettingsSectionTitle("Tema y Apariencia", Icons.Default.ColorLens)
-            SettingsDropdown("Modo", listOf("SYSTEM", "DARK", "LIGHT"), themeMode) { onUpdatePref("theme", it) }
-            SettingsDropdown("Tamaño de Letra", listOf("PEQUEÑO", "MEDIANO", "GRANDE"), fontSize) { onUpdatePref("fontSize", it) }
-            SettingsDropdown("Colores", listOf("VAMPIRIC", "FRUTAL", "MONOCROMÁTICO"), colorPalette) { onUpdatePref("palette", it) }
-
-            // INTERRUPTORES DE EXPERIENCIA
-            Row(modifier = Modifier.fillMaxWidth().clickable { onToggleVibration(!useVibration) }.padding(horizontal = 16.dp, vertical = 12.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text("Vibraciones Responsivas", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
-                    Text("Vibrar al realizar acciones", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    "Paleta de colores", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp)
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    paletteOptions().forEach { opt ->
+                        ColorSwatch(colors = opt.colors, selected = prefs.palette == opt.key, label = opt.label) {
+                            feedback(FeedbackType.SELECT)
+                            onUpdatePref(PrefKeys.PALETTE, opt.key)
+                        }
+                    }
                 }
-                Switch(checked = useVibration, onCheckedChange = { onToggleVibration(it) })
-            }
-
-            Row(modifier = Modifier.fillMaxWidth().clickable { onToggleFuelControls(!prefs.showFuelControls) }.padding(horizontal = 16.dp, vertical = 12.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text("Deslizador del Mapa", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
-                    Text("Ocultarlo para más espacio visual", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (prefs.palette == "DINAMICO" && prefs.highContrast) {
+                    Text(
+                        "Con alto contraste activado se usa la paleta Océano.",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 16.dp)
+                    )
                 }
-                Switch(checked = prefs.showFuelControls, onCheckedChange = { onToggleFuelControls(it) })
+
+                ChoiceRow(
+                    title = "Estilo de tarjetas", icon = Icons.Default.CropSquare,
+                    options = listOf("AFILADO" to "Afilado", "SUAVE" to "Suave", "REDONDEADO" to "Redondeado"),
+                    selectedKey = prefs.cardStyle
+                ) { onUpdatePref(PrefKeys.CARD_STYLE, it) }
+
+                ChoiceRow(
+                    title = "Tamaño de letra", icon = Icons.Default.FormatSize,
+                    options = listOf(
+                        "PEQUEÑO" to "Pequeño", "MEDIANO" to "Mediano", "GRANDE" to "Grande",
+                        "MUY_GRANDE" to "Muy grande", "ENORME" to "Enorme"
+                    ),
+                    selectedKey = prefs.fontSize
+                ) { onUpdatePref(PrefKeys.FONT_SIZE, it) }
             }
 
-            SettingsSectionTitle("Unidades de Medida", Icons.Default.Straighten)
-            SettingsDropdown("Distancia", listOf("Kilómetros", "Millas"), unitDist) { onUpdatePref("unitDist", it) }
-            SettingsDropdown("Moneda", listOf("Euros (€)", "Dólares ($)"), unitCurr) { onUpdatePref("unitCurr", it) }
-            SettingsDropdown("Volumen", listOf("Litros", "Galones"), unitVol) { onUpdatePref("unitVol", it) }
-            SettingsDropdown("Formato Fecha", listOf("Sistema", "dd/mm/yyyy", "mm/dd/yyyy", "dd/mm/yy"), dateFormat) { onUpdatePref("dateFormat", it) }
-
-            SettingsSectionTitle("Comunidad y Mejoras", Icons.Default.Share)
-            SettingsListItem("Guía de Usuario", "Aprende a exprimir NextDrive") { onNavigateToUserGuide() }
-            SettingsListItem("Compartir Aplicación", "Recomienda NextDrive a un amigo") {
-                val sendIntent = Intent(Intent.ACTION_SEND).apply { putExtra(Intent.EXTRA_TEXT, "¡Prueba NextDrive para gestionar tu coche! https://github.com/carlosalarcongu/NextDrive.git"); type = "text/plain" }
-                context.startActivity(Intent.createChooser(sendIntent, "Compartir vía..."))
+            // ------------------------------------------------------------ Accesibilidad
+            SectionHeader("Accesibilidad", Icons.Default.Accessibility, Modifier.padding(horizontal = 16.dp))
+            SettingsCard {
+                SwitchRow(
+                    title = "Alto contraste", subtitle = "Fondos puros y colores más marcados",
+                    checked = prefs.highContrast, icon = Icons.Default.Contrast
+                ) { onUpdatePref(PrefKeys.HIGH_CONTRAST, it) }
+                SwitchRow(
+                    title = "Texto en negrita", subtitle = "Aumenta el grosor de todos los textos",
+                    checked = prefs.boldText, icon = Icons.Default.FormatBold
+                ) { onUpdatePref(PrefKeys.BOLD_TEXT, it) }
+                SwitchRow(
+                    title = "Reducir animaciones", subtitle = "Elimina movimientos no esenciales",
+                    checked = prefs.reduceMotion, icon = Icons.Default.MotionPhotosOff
+                ) { onUpdatePref(PrefKeys.REDUCE_MOTION, it) }
             }
-            Spacer(modifier = Modifier.height(32.dp))
+
+            // ------------------------------------------------------------ Respuesta
+            SectionHeader("Vibración y sonido", Icons.Default.Vibration, Modifier.padding(horizontal = 16.dp))
+            SettingsCard {
+                SwitchRow(
+                    title = "Vibraciones", subtitle = "Vibrar al realizar acciones",
+                    checked = prefs.useVibration, icon = Icons.Default.Vibration
+                ) { onUpdatePref(PrefKeys.USE_VIBRATION, it) }
+                if (prefs.useVibration) {
+                    ChoiceRow(
+                        title = "Intensidad", icon = Icons.Default.Tune,
+                        options = listOf("SUAVE" to "Suave", "NORMAL" to "Normal", "FUERTE" to "Fuerte"),
+                        selectedKey = prefs.vibrationIntensity
+                    ) {
+                        onUpdatePref(PrefKeys.VIBRATION_INTENSITY, it)
+                        FeedbackEngine.preview(context, prefs.copy(vibrationIntensity = it, soundEnabled = false), FeedbackType.SUCCESS)
+                    }
+                }
+                SwitchRow(
+                    title = "Sonidos", subtitle = "Pequeños pitidos de confirmación",
+                    checked = prefs.soundEnabled, icon = Icons.AutoMirrored.Filled.VolumeUp
+                ) { onUpdatePref(PrefKeys.SOUND_ENABLED, it) }
+                if (prefs.soundEnabled) {
+                    var volume by remember(prefs.soundVolume) { mutableFloatStateOf(prefs.soundVolume.toFloat()) }
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.AutoMirrored.Filled.VolumeDown, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                        Slider(
+                            value = volume, onValueChange = { volume = it }, valueRange = 0f..100f,
+                            onValueChangeFinished = {
+                                val v = volume.roundToInt()
+                                onUpdatePref(PrefKeys.SOUND_VOLUME, v)
+                                FeedbackEngine.perform(context, prefs.copy(soundVolume = v, useVibration = false), FeedbackType.CLICK)
+                            },
+                            modifier = Modifier.weight(1f).padding(horizontal = 8.dp)
+                        )
+                        Text("${volume.roundToInt()} %", style = MaterialTheme.typography.labelLarge, modifier = Modifier.widthIn(min = 48.dp), textAlign = TextAlign.End)
+                    }
+                }
+                if (prefs.useVibration || prefs.soundEnabled) {
+                    ActionRow(title = "Probar", subtitle = "Reproduce el aviso de acción completada", icon = Icons.Default.PlayArrow, showChevron = false) {
+                        FeedbackEngine.perform(context, prefs, FeedbackType.SUCCESS)
+                    }
+                }
+            }
+
+            // ------------------------------------------------------------ Avisos
+            SectionHeader("Avisos", Icons.Default.Notifications, Modifier.padding(horizontal = 16.dp))
+            SettingsCard {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    ActionRow(
+                        title = "Notificaciones",
+                        subtitle = if (notifGranted) "Permitidas" else "Bloqueadas: no recibirás recordatorios ni avisos de parking",
+                        icon = if (notifGranted) Icons.Default.NotificationsActive else Icons.Default.NotificationsOff,
+                        tint = if (notifGranted) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.error
+                    ) {
+                        if (notifGranted) systemSettingsLauncher.launch(appNotificationSettingsIntent(context))
+                        else notifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    }
+                } else {
+                    ActionRow(title = "Notificaciones", subtitle = "Gestiona los canales de aviso", icon = Icons.Default.NotificationsActive) {
+                        systemSettingsLauncher.launch(appNotificationSettingsIntent(context))
+                    }
+                }
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    ActionRow(
+                        title = "Alarmas exactas",
+                        subtitle = if (exactAlarms) "Los avisos llegan a la hora exacta" else "Desactivadas: los avisos pueden llegar con unos minutos de retraso",
+                        icon = Icons.Default.Alarm,
+                        tint = if (exactAlarms) MaterialTheme.colorScheme.onSurface else LocalStatusColors.current.warn
+                    ) {
+                        val intent = Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, "package:${context.packageName}".toUri())
+                        try { systemSettingsLauncher.launch(intent) } catch (e: Exception) { systemSettingsLauncher.launch(appNotificationSettingsIntent(context)) }
+                    }
+                }
+            }
+
+            // ------------------------------------------------------------ Gasolineras
+            SectionHeader("Radar de gasolineras", Icons.Default.LocalGasStation, Modifier.padding(horizontal = 16.dp))
+            SettingsCard {
+                var radius by remember(prefs.radarRadiusKm) { mutableFloatStateOf(prefs.radarRadiusKm.toFloat()) }
+                Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.Radar, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                        Spacer(Modifier.width(16.dp))
+                        Text("Radio de búsqueda inicial", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                        Text("${radius.roundToInt()} km", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                    }
+                    Slider(
+                        value = radius, onValueChange = { radius = it }, valueRange = 5f..60f, steps = 10,
+                        onValueChangeFinished = { onUpdatePref(PrefKeys.RADAR_RADIUS, radius.roundToInt()) }
+                    )
+                }
+                ChoiceRow(
+                    title = "Combustible por defecto", icon = Icons.Default.LocalGasStation,
+                    options = listOf("AUTO" to "Gasolina 95 (predeterminado)", "Gasolina 95" to "Gasolina 95", "Diésel" to "Diésel", "Eléctrico" to "Eléctrico"),
+                    selectedKey = prefs.defaultFuel
+                ) { onUpdatePref(PrefKeys.DEFAULT_FUEL, it) }
+                SwitchRow(
+                    title = "Aviso al terminar de buscar", subtitle = "Vibra o suena cuando se cargan las gasolineras",
+                    checked = prefs.radarSound, icon = Icons.Default.NotificationImportant
+                ) { onUpdatePref(PrefKeys.RADAR_SOUND, it) }
+                SwitchRow(
+                    title = "Deslizador del mapa", subtitle = "Ocúltalo para tener más espacio visual",
+                    checked = prefs.showFuelControls, icon = Icons.Default.LinearScale
+                ) { onUpdatePref(PrefKeys.SHOW_FUEL_CONTROLS, it) }
+            }
+
+            // ------------------------------------------------------------ Unidades
+            SectionHeader("Unidades y formato", Icons.Default.Straighten, Modifier.padding(horizontal = 16.dp))
+            SettingsCard {
+                ChoiceRow("Distancia", listOf("Kilómetros" to "Kilómetros", "Millas" to "Millas"), prefs.unitDist, Icons.Default.Route) { onUpdatePref(PrefKeys.UNIT_DIST, it) }
+                ChoiceRow("Moneda", listOf("Euros (€)" to "Euros (€)", "Dólares ($)" to "Dólares ($)"), prefs.unitCurr, Icons.Default.Payments) { onUpdatePref(PrefKeys.UNIT_CURR, it) }
+                ChoiceRow("Volumen", listOf("Litros" to "Litros", "Galones" to "Galones"), prefs.unitVol, Icons.Default.WaterDrop) { onUpdatePref(PrefKeys.UNIT_VOL, it) }
+                ChoiceRow(
+                    "Formato de fecha",
+                    listOf("Sistema" to "Según el sistema", "dd/mm/yyyy" to "dd/mm/aaaa", "mm/dd/yyyy" to "mm/dd/aaaa", "dd/mm/yy" to "dd/mm/aa"),
+                    prefs.dateFormat, Icons.Default.CalendarMonth
+                ) { onUpdatePref(PrefKeys.DATE_FORMAT, it) }
+            }
+
+            // ------------------------------------------------------------ Datos
+            SectionHeader("Datos y privacidad", Icons.Default.Storage, Modifier.padding(horizontal = 16.dp))
+            SettingsCard {
+                ActionRow("Exportar copia de seguridad", "Guarda tus datos en un archivo JSON", Icons.Default.Upload) { exportLauncher.launch("NextDrive_Backup.json") }
+                ActionRow("Importar copia de seguridad", "Restaura un archivo JSON exportado", Icons.Default.Download) { importLauncher.launch(arrayOf("application/json")) }
+                val trashCount = deletedVehicles.size + deletedExpenses.size
+                ActionRow("Papelera de reciclaje", if (trashCount == 0) "Vacía" else "$trashCount elemento(s) para restaurar", Icons.Default.Restore) { showTrashDialog = true }
+                ActionRow("Política de privacidad", "Consulta cómo tratamos (o no) tus datos", Icons.Default.PrivacyTip) { showPrivacyDialog = true }
+                ActionRow("Borrar todos los datos", "Acción destructiva e irreversible", Icons.Default.DeleteForever, tint = MaterialTheme.colorScheme.error) { showDeleteDialog = true }
+            }
+
+            // ------------------------------------------------------------ Comunidad
+            SectionHeader("Ayuda y comunidad", Icons.Default.Share, Modifier.padding(horizontal = 16.dp))
+            SettingsCard {
+                ActionRow("Guía de usuario", "Aprende a exprimir NextDrive", Icons.AutoMirrored.Filled.MenuBook) { onNavigateToUserGuide() }
+                ActionRow("Compartir aplicación", "Recomienda NextDrive a un amigo", Icons.Default.Share) {
+                    val sendIntent = Intent(Intent.ACTION_SEND).apply { putExtra(Intent.EXTRA_TEXT, "¡Prueba NextDrive para gestionar tu coche! https://github.com/carlosalarcongu/NextDrive.git"); type = "text/plain" }
+                    context.startActivity(Intent.createChooser(sendIntent, "Compartir vía..."))
+                }
+                ActionRow("Restablecer apariencia", "Vuelve al aspecto original (no borra datos)", Icons.Default.SettingsBackupRestore) { showResetDialog = true }
+            }
+
+            Text(
+                "NextDrive ${BuildConfig.VERSION_NAME}",
+                style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 32.dp)
+            )
         }
 
+        if (showResetDialog) {
+            AlertDialog(
+                onDismissRequest = { showResetDialog = false },
+                title = { Text("¿Restablecer apariencia?") },
+                text = { Text("Se restaurarán el tema, los colores, el tamaño de letra, la accesibilidad, la vibración y el sonido. Tus vehículos y gastos no se tocan.") },
+                confirmButton = { Button(onClick = { onResetAppearance(); showResetDialog = false; feedback(FeedbackType.SUCCESS) }) { Text("Restablecer") } },
+                dismissButton = { TextButton(onClick = { showResetDialog = false }) { Text("Cancelar") } }
+            )
+        }
         if (showTrashDialog) {
-            AlertDialog(onDismissRequest = { showTrashDialog = false }, properties = DialogProperties(usePlatformDefaultWidth = false), modifier = Modifier.fillMaxWidth(0.9f).fillMaxHeight(0.8f), title = { Text("Papelera de Reciclaje") }, text = { if (deletedVehicles.isEmpty() && deletedExpenses.isEmpty()) { Text("La papelera está vacía.") } else { LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) { items(deletedVehicles) { v -> Card { Row(modifier = Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) { Text("🚗 ${v.model}", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f)); IconButton(onClick = { viewModel.restoreVehicle(v); triggerVibration(context, prefs) }) { Icon(Icons.Default.Restore, "Restaurar", tint = MaterialTheme.colorScheme.primary) }; IconButton(onClick = { viewModel.hardDeleteVehicle(v); triggerVibration(context, prefs) }) { Icon(Icons.Default.DeleteForever, "Destruir", tint = MaterialTheme.colorScheme.error) } } } }; items(deletedExpenses) { e -> Card { Row(modifier = Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) { Text("🔧 ${e.title} (${e.totalCost}€)", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f)); IconButton(onClick = { viewModel.restoreExpense(e); triggerVibration(context, prefs) }) { Icon(Icons.Default.Restore, "Restaurar", tint = MaterialTheme.colorScheme.primary) }; IconButton(onClick = { viewModel.hardDeleteExpense(e); triggerVibration(context, prefs) }) { Icon(Icons.Default.DeleteForever, "Destruir", tint = MaterialTheme.colorScheme.error) } } } } } } }, confirmButton = { TextButton(onClick = { showTrashDialog = false }) { Text("Cerrar") } }, dismissButton = { if (deletedVehicles.isNotEmpty() || deletedExpenses.isNotEmpty()) { TextButton(onClick = { viewModel.emptyTrash(); triggerVibration(context, prefs) }) { Text("Vaciar Todo", color = MaterialTheme.colorScheme.error) } } })
+            AlertDialog(onDismissRequest = { showTrashDialog = false }, properties = DialogProperties(usePlatformDefaultWidth = false), modifier = Modifier.fillMaxWidth(0.9f).fillMaxHeight(0.8f), title = { Text("Papelera de Reciclaje") }, text = { if (deletedVehicles.isEmpty() && deletedExpenses.isEmpty()) { Text("La papelera está vacía.") } else { LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) { items(deletedVehicles) { v -> Card { Row(modifier = Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) { Text("🚗 ${v.model}", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f)); IconButton(onClick = { viewModel.restoreVehicle(v); feedback(FeedbackType.SUCCESS) }) { Icon(Icons.Default.Restore, "Restaurar", tint = MaterialTheme.colorScheme.primary) }; IconButton(onClick = { viewModel.hardDeleteVehicle(v); feedback(FeedbackType.WARNING) }) { Icon(Icons.Default.DeleteForever, "Destruir", tint = MaterialTheme.colorScheme.error) } } } }; items(deletedExpenses) { e -> Card { Row(modifier = Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) { Text("🔧 ${e.title} (${e.totalCost}€)", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f)); IconButton(onClick = { viewModel.restoreExpense(e); feedback(FeedbackType.SUCCESS) }) { Icon(Icons.Default.Restore, "Restaurar", tint = MaterialTheme.colorScheme.primary) }; IconButton(onClick = { viewModel.hardDeleteExpense(e); feedback(FeedbackType.WARNING) }) { Icon(Icons.Default.DeleteForever, "Destruir", tint = MaterialTheme.colorScheme.error) } } } } } } }, confirmButton = { TextButton(onClick = { showTrashDialog = false }) { Text("Cerrar") } }, dismissButton = { if (deletedVehicles.isNotEmpty() || deletedExpenses.isNotEmpty()) { TextButton(onClick = { viewModel.emptyTrash(); feedback(FeedbackType.WARNING) }) { Text("Vaciar Todo", color = MaterialTheme.colorScheme.error) } } })
         }
         if (showPrivacyDialog) { AlertDialog(onDismissRequest = { showPrivacyDialog = false }, title = { Text("Política de Privacidad") }, text = { Text("NextDrive es una aplicación de gestión local...") }, confirmButton = { TextButton(onClick = { showPrivacyDialog = false }) { Text("Entendido") } }) }
-        if (showDeleteDialog) { AlertDialog(onDismissRequest = { showDeleteDialog = false }, title = { Text("¿BORRAR TODO?") }, text = { Text("Se eliminará todo tu garaje y gastos de forma irreversible.") }, confirmButton = { Button(onClick = { viewModel.deleteAllData(); showDeleteDialog = false; triggerVibration(context, prefs) }, colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)) { Text("BORRAR") } }, dismissButton = { TextButton(onClick = { showDeleteDialog = false }) { Text("Cancelar") } }) }
+        if (showDeleteDialog) { AlertDialog(onDismissRequest = { showDeleteDialog = false }, title = { Text("¿BORRAR TODO?") }, text = { Text("Se eliminará todo tu garaje y gastos de forma irreversible.") }, confirmButton = { Button(onClick = { viewModel.deleteAllData(); showDeleteDialog = false; feedback(FeedbackType.WARNING) }, colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)) { Text("BORRAR") } }, dismissButton = { TextButton(onClick = { showDeleteDialog = false }) { Text("Cancelar") } }) }
     }
 }
-//... (Conservas SettingsSectionTitle y los demás elementos visuales igual)
-@Composable
-fun SettingsSectionTitle(title: String, icon: androidx.compose.ui.graphics.vector.ImageVector) { Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 16.dp, top = 24.dp, bottom = 8.dp)) { Icon(icon, "", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp)); Spacer(modifier = Modifier.width(8.dp)); Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary) }; HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp)) }
-@Composable
-fun SettingsListItem(title: String, subtitle: String, color: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurface, onClick: () -> Unit) { Column(modifier = Modifier.fillMaxWidth().clickable { onClick() }.padding(horizontal = 16.dp, vertical = 12.dp)) { Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold, color = color); Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) } }
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun SettingsDropdown(label: String, options: List<String>, selected: String, onSelect: (String) -> Unit) { var expanded by remember { mutableStateOf(false) }; Row(modifier = Modifier.fillMaxWidth().clickable { expanded = true }.padding(horizontal = 16.dp, vertical = 12.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) { Text(label, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold); ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = !expanded }) { Text(selected, color = MaterialTheme.colorScheme.primary, modifier = Modifier.menuAnchor()); DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) { options.forEach { opt -> DropdownMenuItem(text = { Text(opt) }, onClick = { onSelect(opt); expanded = false }) } } } } }
+
+private fun canScheduleExact(context: Context): Boolean =
+    Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
+        (context.getSystemService(Context.ALARM_SERVICE) as AlarmManager).canScheduleExactAlarms()
+
+private fun appNotificationSettingsIntent(context: Context): Intent =
+    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)

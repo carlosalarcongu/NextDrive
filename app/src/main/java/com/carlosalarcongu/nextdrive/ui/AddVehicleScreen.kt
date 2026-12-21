@@ -37,50 +37,8 @@ import com.carlosalarcongu.nextdrive.data.Vehicle
 import java.io.File
 import java.io.FileOutputStream
 
-// ... (Conserva val carDatabaseMock y val vehicleColors exactamente igual aquí arriba)
-val carDatabaseMock = mapOf(
-    "Abarth" to listOf("595", "695"),
-    "Alfa Romeo" to listOf("Giulia", "Stelvio", "Tonale"),
-    "Aston Martin" to listOf("DB11", "DB12", "DBX", "Vantage"),
-    "Audi" to listOf("A1", "A3", "A4", "A5", "A6", "A7", "A8", "Q2", "Q3", "Q5", "Q7", "Q8", "e-tron", "TT", "R8"),
-    "BMW" to listOf("Serie 1", "Serie 2", "Serie 3", "Serie 4", "Serie 5", "Serie 7", "Serie 8", "X1", "X2", "X3", "X4", "X5", "X6", "X7", "i3", "i4", "iX", "M2", "M3", "M4"),
-    "BYD" to listOf("Atto 3", "Dolphin", "Han", "Seal", "Tang"),
-    "Citroën" to listOf("C3", "C3 Aircross", "C4", "C4 X", "C5 Aircross", "C5 X", "Berlingo"),
-    "Cupra" to listOf("Ateca", "Born", "Formentor", "Leon", "Tavascan"),
-    "Dacia" to listOf("Duster", "Jogger", "Logan", "Sandero", "Spring"),
-    "DS Automobiles" to listOf("DS 3", "DS 4", "DS 7", "DS 9"),
-    "Ferrari" to listOf("296 GTB", "812 Superfast", "Portofino M", "Roma", "Purosangue", "SF90 Stradale"),
-    "Fiat" to listOf("500", "500e", "500X", "Panda", "Tipo", "Tipo Cross"),
-    "Ford" to listOf("Fiesta", "Focus", "Puma", "Kuga", "Mustang", "Mustang Mach-E", "Explorer", "Bronco", "Ranger"),
-    "Honda" to listOf("Civic", "CR-V", "HR-V", "Jazz", "e:Ny1", "ZR-V"),
-    "Hyundai" to listOf("i10", "i20", "i30", "Kona", "Tucson", "Santa Fe", "IONIQ 5", "IONIQ 6"),
-    "Jaguar" to listOf("E-PACE", "F-PACE", "I-PACE", "XE", "XF", "XJ", "F-TYPE"),
-    "Jeep" to listOf("Avenger", "Compass", "Renegade", "Wrangler", "Grand Cherokee"),
-    "Kia" to listOf("Picanto", "Rio", "Ceed", "Stonic", "Niro", "Sportage", "Sorento", "EV6", "EV9"),
-    "Land Rover" to listOf("Defender", "Discovery", "Discovery Sport", "Range Rover", "Range Rover Evoque", "Range Rover Sport", "Range Rover Velar"),
-    "Lexus" to listOf("CT", "ES", "IS", "NX", "RX", "UX", "RZ"),
-    "Maserati" to listOf("Ghibli", "Levante", "Quattroporte", "Grecale", "MC20"),
-    "Mazda" to listOf("Mazda2", "Mazda3", "Mazda6", "CX-30", "CX-5", "CX-60", "CX-80", "MX-30", "MX-5"),
-    "Mercedes-Benz" to listOf("Clase A", "Clase B", "Clase C", "Clase CLA", "Clase E", "Clase G", "Clase GLA", "Clase GLC", "Clase GLE", "Clase S", "EQA", "EQB", "EQC", "EQE", "EQS"),
-    "MG" to listOf("MG4", "MG5", "ZS", "HS", "Marvel R"),
-    "MINI" to listOf("Cooper", "Clubman", "Countryman", "Aceman"),
-    "Mitsubishi" to listOf("ASX", "Colt", "Eclipse Cross", "Space Star", "Outlander"),
-    "Nissan" to listOf("Juke", "Leaf", "Micra", "Qashqai", "X-Trail", "Ariya"),
-    "Opel" to listOf("Astra", "Corsa", "Crossland", "Grandland", "Mokka", "Zafira"),
-    "Peugeot" to listOf("208", "2008", "308", "3008", "408", "508", "5008"),
-    "Polestar" to listOf("Polestar 2", "Polestar 3", "Polestar 4"),
-    "Porsche" to listOf("911", "Boxster", "Cayenne", "Cayman", "Macan", "Panamera", "Taycan"),
-    "Renault" to listOf("Arkana", "Austral", "Captur", "Clio", "Espace", "Kangoo", "Megane", "Zoe", "Rafale"),
-    "SEAT" to listOf("Arona", "Ateca", "Ibiza", "Leon", "Tarraco"),
-    "Skoda" to listOf("Fabia", "Kamiq", "Karoq", "Kodiaq", "Octavia", "Scala", "Superb", "Enyaq"),
-    "Smart" to listOf("Fortwo", "Forfour", "#1", "#3"),
-    "Subaru" to listOf("Crosstrek", "Forester", "Impreza", "Outback", "Solterra"),
-    "Suzuki" to listOf("Ignis", "Swift", "Vitara", "S-Cross", "Swace", "Across"),
-    "Tesla" to listOf("Model 3", "Model Y", "Model S", "Model X"),
-    "Toyota" to listOf("Aygo X", "bZ4X", "C-HR", "Corolla", "Highlander", "Hilux", "Land Cruiser", "Prius", "RAV4", "Supra", "Yaris", "Yaris Cross"),
-    "Volkswagen" to listOf("Arteon", "Golf", "ID.3", "ID.4", "ID.5", "ID.7", "Passat", "Polo", "T-Cross", "T-Roc", "Tiguan", "Touareg", "Touran"),
-    "Volvo" to listOf("C40", "EX30", "EX90", "S60", "S90", "V60", "V90", "XC40", "XC60", "XC90")
-)
+// Marcas y modelos: los 10 más típicos de cada marca, definidos en CarCatalog
+val carDatabaseMock: Map<String, List<String>> = CarCatalog.modelNames
 
 val vehicleColors = listOf(
     "#F5F5F5", "#0A0A0A", "#8B0000", "#B71C1C", "#FFC107", "#1976D2", "#388E3C", "#808080", "#FFFFFF"
@@ -217,9 +175,16 @@ fun AddVehicleScreen(vehicleId: Long? = null, viewModel: NextDriveViewModel, onN
 
             ExposedDropdownMenuBox(expanded = expandedModel, onExpandedChange = { expandedModel = !expandedModel }) {
                 OutlinedTextField(value = model, onValueChange = { model = it; expandedModel = true }, label = { Text("Modelo*") }, modifier = Modifier.menuAnchor().fillMaxWidth(), isError = model.isBlank(), trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedModel) })
-                if (filteredModels.isNotEmpty() && model.isNotBlank()) {
+                // Con la marca elegida, al tocar el campo se ven sus modelos típicos aunque aún no se haya escrito nada
+                if (filteredModels.isNotEmpty()) {
                     DropdownMenu(expanded = expandedModel, onDismissRequest = { expandedModel = false }, modifier = Modifier.exposedDropdownSize(), properties = PopupProperties(focusable = false)) {
-                        filteredModels.forEach { option -> DropdownMenuItem(text = { Text(option) }, onClick = { model = option; expandedModel = false }) }
+                        filteredModels.forEach { option ->
+                            DropdownMenuItem(
+                                text = { Text(option) },
+                                trailingIcon = { Text(CarCatalog.bodyStyleFor(brand, option).label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) },
+                                onClick = { model = option; expandedModel = false }
+                            )
+                        }
                     }
                 }
             }

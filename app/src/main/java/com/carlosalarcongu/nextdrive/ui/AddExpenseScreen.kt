@@ -176,7 +176,7 @@ fun AddExpenseScreen(vehicleId: Long, expenseId: Long? = null, defaultCategory: 
 
             Button(
                 onClick = {
-                    val finalCost = cost.toDoubleOrNull()
+                    val finalCost = parseUserDecimal(cost)
                     if (title.isNotBlank() && finalCost != null) {
                         val rType = if (notifyChecked && calendarChecked) "AMBOS" else if (calendarChecked) "CALENDARIO" else "NOTIFICACION"
                         val targetDate = if (hasReminder) calculateFutureDate() else null

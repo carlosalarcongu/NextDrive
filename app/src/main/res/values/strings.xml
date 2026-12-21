@@ -1,3 +1,65 @@
 <resources>
-    <string name="app_name">NextDrive</string>
+    <string name="app_name" translatable="false">NextDrive</string>
+
+    <!-- Acciones comunes -->
+    <string name="action_back">Volver</string>
+    <string name="action_change">Cambiar</string>
+    <string name="action_close">Cerrar</string>
+    <string name="not_available">No disponible</string>
+
+    <!-- Canales de notificación -->
+    <string name="channel_parking">Parquímetro</string>
+    <string name="channel_parking_desc">Aviso antes de que caduque el ticket de aparcamiento</string>
+    <string name="channel_reminders">Recordatorios</string>
+    <string name="channel_reminders_desc">Recordatorios de mantenimiento y trámites del vehículo</string>
+
+    <!-- Notificaciones -->
+    <string name="parking_notif_title">¡Aparcamiento a punto de caducar!</string>
+    <string name="parking_notif_text">Quedan menos de 15 minutos de tu ticket ORA.</string>
+    <string name="parking_notif_text_vehicle">Quedan menos de 15 minutos del ticket ORA de %1$s.</string>
+    <string name="reminder_default_title">Recordatorio de mantenimiento</string>
+    <string name="reminder_default_message">Es hora de revisar tu vehículo.</string>
+
+    <!-- Categorías de gasto -->
+    <string name="cat_fuel">Repostaje</string>
+    <string name="cat_maintenance">Mantenimiento</string>
+    <string name="cat_breakdown">Avería</string>
+    <string name="cat_paperwork">Trámites</string>
+    <string name="cat_part">Pieza</string>
+    <string name="cat_consumable">Consumible</string>
+
+    <!-- Servicios predefinidos -->
+    <string name="svc_periodic">Mantenimiento periódico</string>
+    <string name="svc_rims">Cambio de llantas</string>
+    <string name="svc_oil">Aceite con filtro</string>
+    <string name="svc_air_filter">Filtro de aire del motor</string>
+    <string name="svc_cabin_filter">Filtro de aire de cabina</string>
+    <string name="svc_brake_pads">Pastillas de freno</string>
+    <string name="svc_discs_pads">Discos y pastillas</string>
+    <string name="svc_brake_fluid">Líquido de frenos</string>
+    <string name="svc_spark_plugs">Bujías</string>
+    <string name="svc_wipers">Limpiaparabrisas</string>
+    <string name="svc_tyres">Ruedas</string>
+    <string name="svc_engine">Motor</string>
+    <string name="svc_suspension">Suspensión</string>
+    <string name="svc_gearbox">Caja de cambios</string>
+    <string name="svc_fluids">Líquidos generales</string>
+    <string name="svc_fuel_filter">Filtro de combustible</string>
+    <string name="svc_timing_belt">Correa de distribución</string>
+    <string name="svc_aux_belt">Correa de accesorios</string>
+    <string name="svc_coolant">Anticongelante</string>
+    <string name="svc_wash">Lavado</string>
+    <string name="svc_tyre_repair">Reparación neumáticos</string>
+    <string name="svc_electrical">Eléctrico</string>
+    <string name="svc_bodywork">Reparación de carrocería</string>
+    <string name="svc_tow">Evacuación / Grúa</string>
+    <string name="svc_km_update">Actualización KM</string>
+    <string name="svc_other">Otro servicio</string>
+
+    <!-- Combustibles -->
+    <string name="fuel_petrol">Gasolina</string>
+    <string name="fuel_diesel">Diésel</string>
+    <string name="fuel_hybrid">Híbrido</string>
+    <string name="fuel_electric">Eléctrico</string>
+    <string name="fuel_lpg">GLP</string>
 </resources>

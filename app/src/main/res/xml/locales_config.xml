@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- La interfaz solo está en español: el ajuste de idioma por app de Android 13+ no ofrece otros -->
+<locale-config xmlns:android="http://schemas.android.com/apk/res/android">
+    <locale android:name="es" />
+</locale-config>

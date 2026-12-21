@@ -17,11 +17,13 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.unit.dp
+import com.carlosalarcongu.nextdrive.ui.theme.LocalReduceMotion
 
 @Composable
 fun SpeedometerLoader(modifier: Modifier = Modifier) {
+    val reduceMotion = LocalReduceMotion.current
     val infiniteTransition = rememberInfiniteTransition(label = "speedometer")
-    val currentSpeed by infiniteTransition.animateFloat(
+    val animatedSpeed by infiniteTransition.animateFloat(
         initialValue = 0f,
         targetValue = 180f, // Medio círculo
         animationSpec = infiniteRepeatable(
@@ -31,6 +33,8 @@ fun SpeedometerLoader(modifier: Modifier = Modifier) {
         label = "needle"
     )
 
+    // Con "Reducir animaciones" la aguja queda quieta en el centro
+    val currentSpeed = if (reduceMotion) 90f else animatedSpeed
     val primaryColor = MaterialTheme.colorScheme.primary
 
     Box(modifier = modifier.size(80.dp), contentAlignment = Alignment.Center) {

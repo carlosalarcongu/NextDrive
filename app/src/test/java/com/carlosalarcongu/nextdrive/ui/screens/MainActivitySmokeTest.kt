@@ -1,0 +1,40 @@
+package com.carlosalarcongu.nextdrive.ui.screens
+
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.carlosalarcongu.nextdrive.MainActivity
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.ConscryptMode
+
+/**
+ * Arranca la app real (base de datos, ajustes, tema) y recorre la navegación principal.
+ * Un único test: la base de datos de la app es un singleton y no debe compartirse entre tests.
+ */
+@RunWith(AndroidJUnit4::class)
+@ConscryptMode(ConscryptMode.Mode.OFF)
+class MainActivitySmokeTest {
+    @get:Rule val compose = createAndroidComposeRule<MainActivity>()
+
+    @Test fun `la app arranca y se navega por todas las secciones sin fallos`() {
+        compose.onNodeWithText("MI GARAJE").assertIsDisplayed()
+        compose.onNodeWithText("Tu garaje está vacío").assertIsDisplayed()
+
+        compose.onNodeWithContentDescription("Ajustes").performClick()
+        compose.onNodeWithText("AJUSTES").assertIsDisplayed()
+        // Cambiar un ajuste se aplica al momento en toda la app
+        compose.onNodeWithText("Texto en negrita").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("Volver").performClick()
+        compose.onNodeWithText("MI GARAJE").assertIsDisplayed()
+
+        compose.onNodeWithText("Gráficas").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Próximos").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Garaje").performClick()
+        compose.onNodeWithText("Añadir vehículo").performClick()
+        compose.onNodeWithText("AÑADIR VEHÍCULO").assertIsDisplayed()
+    }
+}

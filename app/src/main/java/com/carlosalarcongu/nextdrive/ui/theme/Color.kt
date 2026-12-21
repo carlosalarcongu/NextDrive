@@ -27,3 +27,21 @@ val MonoDark = Color(0xFF121212)
 val MonoMedium = Color(0xFF242424)
 val MonoLight = Color(0xFFE0E0E0)
 val MonoWhite = Color(0xFFFFFFFF)
+
+// Tonos "Océano"
+val OceanBlue = Color(0xFF1565C0)
+val OceanSky = Color(0xFF64B5F6)
+val OceanTeal = Color(0xFF00897B)
+
+// Tonos "Atardecer"
+val SunsetOrange = Color(0xFFE65100)
+val SunsetAmber = Color(0xFFFFB74D)
+val SunsetPink = Color(0xFFD81B60)
+
+// Paleta segura para daltonismo (Okabe-Ito)
+val OkabeBlue = Color(0xFF0072B2)
+val OkabeSky = Color(0xFF56B4E9)
+val OkabeOrange = Color(0xFFE69F00)
+val OkabeGreen = Color(0xFF009E73)
+val OkabeVermillion = Color(0xFFD55E00)
+val OkabeYellow = Color(0xFFF0E442)

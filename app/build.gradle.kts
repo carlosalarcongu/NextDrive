@@ -13,8 +13,8 @@ android {
         applicationId = "com.carlosalarcongu.nextdrive"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "2.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -41,6 +41,12 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
+    }
+    androidResources {
+        // La app solo está en español: descarta las traducciones de las librerías a otros
+        // idiomas (APK más ligero). Si se traduce la app, añadir aquí el idioma nuevo.
+        localeFilters += listOf("es")
     }
     testOptions {
         unitTests.isIncludeAndroidResources = true
@@ -77,10 +83,18 @@ dependencies {
 
     implementation("org.osmdroid:osmdroid-android:6.1.18")
 
+    // Reconocimiento de texto en tickets (OCR en el dispositivo, sin conexión)
+    implementation("com.google.mlkit:text-recognition:16.0.1")
+    // Recorte del coche en la foto para proyectar su diseño real en el holograma
+    implementation("com.google.android.gms:play-services-mlkit-subject-segmentation:16.0.0-beta1")
+
 
     // Robolectric (Test Local)
-    testImplementation("org.robolectric:robolectric:4.11.1")
+    testImplementation("org.robolectric:robolectric:4.18.1")
     testImplementation("androidx.test.ext:junit-ktx:1.1.5")
+    // Tests de interfaz Compose ejecutados en local con Robolectric
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.ui.test.junit4)
 
     // Espresso, Compose Tests y MockK (Test Instrumentado)
     androidTestImplementation("androidx.test.espresso:espresso-intents:3.5.1")

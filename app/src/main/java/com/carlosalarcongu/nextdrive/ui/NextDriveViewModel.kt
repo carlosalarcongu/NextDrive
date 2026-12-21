@@ -15,13 +15,18 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import com.carlosalarcongu.nextdrive.data.DocumentFolder
 import com.carlosalarcongu.nextdrive.data.ServiceInterval
 
 data class DatabaseBackup(
     val vehicles: List<Vehicle>,
     val expenses: List<Expense>,
-    val documents: List<Document>
+    val documents: List<Document>,
+    // Añadidos en la versión 2.0: las copias antiguas no los traen y se importan igual
+    val folders: List<DocumentFolder>? = null,
+    val serviceIntervals: List<ServiceInterval>? = null,
+    val backupVersion: Int = 2
 )
 
 class NextDriveViewModel(private val dao: NextDriveDao) : ViewModel() {
@@ -87,31 +92,30 @@ class NextDriveViewModel(private val dao: NextDriveDao) : ViewModel() {
             val expenses = dao.getAllExpensesSync()
             val documents = dao.getAllDocumentsSync()
 
-            val backup = DatabaseBackup(vehicles, expenses, documents)
+            val backup = DatabaseBackup(vehicles, expenses, documents, dao.getAllFoldersSync(), dao.getAllServiceIntervalsSync())
             val jsonString = Gson().toJson(backup)
-            onResult(jsonString)
+            // El resultado se entrega en el hilo principal: quien llama muestra Toasts y escribe en la UI
+            withContext(Dispatchers.Main) { onResult(jsonString) }
         }
     }
 
     fun importDatabaseFromJson(jsonString: String, onResult: (Boolean) -> Unit) {
         viewModelScope.launch(Dispatchers.IO) {
-            try {
+            val ok = try {
                 val backupType = object : TypeToken<DatabaseBackup>() {}.type
-                val backup: DatabaseBackup = Gson().fromJson(jsonString, backupType)
-
-                dao.deleteAllDocuments()
-                dao.deleteAllExpenses()
-                dao.deleteAllVehicles()
-
-                dao.insertAllVehicles(backup.vehicles)
-                dao.insertAllExpenses(backup.expenses)
-                dao.insertAllDocuments(backup.documents)
-
-                onResult(true)
+                val backup: DatabaseBackup? = Gson().fromJson(jsonString, backupType)
+                val clean = backup?.let { sanitizeBackup(it) }
+                if (clean == null) false else {
+                    dao.replaceAllData(clean.vehicles, clean.expenses, clean.documents, clean.folders.orEmpty(), clean.serviceIntervals.orEmpty())
+                    true
+                }
             } catch (e: Exception) {
+                // JSON mal formado, tipos incorrectos o restricciones de la base de datos:
+                // la transacción se deshace y los datos actuales no se tocan
                 e.printStackTrace()
-                onResult(false)
+                false
             }
+            withContext(Dispatchers.Main) { onResult(ok) }
         }
     }
 
@@ -212,4 +216,45 @@ class NextDriveViewModelFactory(private val dao: NextDriveDao) : ViewModelProvid
         }
         throw IllegalArgumentException("Clase ViewModel desconocida")
     }
+}
+
+/** Devuelve [default] si [value] es nulo. Gson ignora la nulabilidad de Kotlin, así que hay que comprobarlo a mano. */
+private fun <T : Any> orDefault(value: T?, default: T): T = value ?: default
+
+/**
+ * Valida y repara una copia antes de importarla. Gson crea los objetos sin pasar por el
+ * constructor, así que un campo ausente llega como null aunque en Kotlin no sea nullable;
+ * insertarlo rompía la base de datos. También descarta registros huérfanos (de un vehículo
+ * que no está en la copia), que violarían las claves ajenas.
+ * Devuelve null si el archivo no parece una copia de NextDrive.
+ */
+internal fun sanitizeBackup(b: DatabaseBackup): DatabaseBackup? {
+    val rawVehicles: List<Vehicle?> = orDefault(b.vehicles, emptyList())
+    val rawExpenses: List<Expense?> = orDefault(b.expenses, emptyList())
+    val rawDocuments: List<Document?> = orDefault(b.documents, emptyList())
+    if (rawVehicles.isEmpty() && rawExpenses.isEmpty() && rawDocuments.isEmpty()) {
+        // Un JSON cualquiera ({} o de otra app) se lee como copia vacía: no borrar los datos por eso
+        return null
+    }
+    val vehicles = rawVehicles.filterNotNull().filter { it.id > 0 }.map { v ->
+        v.copy(model = orDefault(v.model, "Vehículo"), type = orDefault(v.type, "Turismo"))
+    }
+    val ids = vehicles.map { it.id }.toSet()
+    val expenses = rawExpenses.filterNotNull().filter { it.vehicleId in ids }.map { e ->
+        e.copy(
+            title = orDefault(e.title, "Gasto"), category = orDefault(e.category, "Mantenimiento"),
+            iconName = orDefault(e.iconName, "Herramientas")
+        )
+    }
+    val folders = b.folders.orEmpty().filterNotNull().filter { it.vehicleId in ids }.map { f -> f.copy(name = orDefault(f.name, "Carpeta")) }
+    val folderIds = folders.map { it.id }.toSet()
+    val documents = rawDocuments.filterNotNull().filter { it.vehicleId in ids }.map { d ->
+        d.copy(
+            name = orDefault(d.name, "Documento"), uriString = orDefault(d.uriString, ""),
+            mimeType = orDefault(d.mimeType, "application/octet-stream"),
+            folderId = d.folderId?.takeIf { it in folderIds }
+        )
+    }
+    val intervals = b.serviceIntervals.orEmpty().filterNotNull().filter { it.vehicleId in ids }.map { i -> i.copy(serviceName = orDefault(i.serviceName, "Otro servicio")) }
+    return DatabaseBackup(vehicles, expenses, documents, folders, intervals)
 }

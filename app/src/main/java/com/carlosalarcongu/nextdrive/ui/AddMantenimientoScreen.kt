@@ -203,6 +203,13 @@ fun AddMantenimientoScreen(vehicleId: Long, expenseId: Long? = null, initialCate
                     label = { Text("Nombre del registro") }, modifier = Modifier.fillMaxWidth()
                 )
 
+                ReceiptScanCard(fuelMode = false, onResult = { r ->
+                    r.data.total?.let { cost = "%.2f".format(Locale.US, it) }
+                    r.data.dateMillis?.let { executionDateMillis = it }
+                    r.data.station?.let { st -> if (observations.isBlank()) observations = st else if (!observations.contains(st)) observations = "$st. $observations" }
+                    r.savedImageUri?.let { uris = uris + it }
+                })
+
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
                         value = currentKm, onValueChange = { currentKm = it.filter { c -> c.isDigit() } },
@@ -277,7 +284,7 @@ fun AddMantenimientoScreen(vehicleId: Long, expenseId: Long? = null, initialCate
 
                 Spacer(modifier = Modifier.weight(1f))
                 Button(onClick = {
-                    val finalCost = cost.toDoubleOrNull()
+                    val finalCost = parseUserDecimal(cost)
                     val km = currentKm.toIntOrNull()
 
                     if (customTitle.isNotBlank() && finalCost != null && km != null) {

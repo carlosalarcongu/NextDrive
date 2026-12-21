@@ -42,6 +42,33 @@ interface NextDriveDao {
     @Query("DELETE FROM vehicles") fun deleteAllVehicles()
     @Query("DELETE FROM expenses") fun deleteAllExpenses()
     @Query("DELETE FROM documents") fun deleteAllDocuments()
+    @Query("DELETE FROM document_folders") fun deleteAllFolders()
+    @Query("DELETE FROM service_intervals") fun deleteAllServiceIntervals()
+    @Query("SELECT * FROM document_folders") fun getAllFoldersSync(): List<DocumentFolder>
+    @Query("SELECT * FROM service_intervals") fun getAllServiceIntervalsSync(): List<ServiceInterval>
+    @Insert(onConflict = OnConflictStrategy.REPLACE) fun insertAllFolders(folders: List<DocumentFolder>)
+    @Insert(onConflict = OnConflictStrategy.REPLACE) fun insertAllServiceIntervals(intervals: List<ServiceInterval>)
+
+    /**
+     * Sustituye todos los datos por los de una copia de seguridad en UNA transacción:
+     * si algo falla, se deshace todo y los datos anteriores quedan intactos.
+     */
+    @Transaction
+    fun replaceAllData(
+        vehicles: List<Vehicle>, expenses: List<Expense>, documents: List<Document>,
+        folders: List<DocumentFolder>, intervals: List<ServiceInterval>
+    ) {
+        deleteAllDocuments()
+        deleteAllFolders()
+        deleteAllServiceIntervals()
+        deleteAllExpenses()
+        deleteAllVehicles()
+        insertAllVehicles(vehicles)
+        insertAllExpenses(expenses)
+        insertAllFolders(folders)
+        insertAllDocuments(documents)
+        insertAllServiceIntervals(intervals)
+    }
 
     @Query("SELECT * FROM expenses WHERE isDeleted = 0 ORDER BY dateMillis DESC")
     fun getAllExpensesSyncFlow(): Flow<List<Expense>>

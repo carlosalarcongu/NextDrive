@@ -42,7 +42,7 @@ fun AddTramiteScreen(vehicleId: Long, expenseId: Long? = null, viewModel: NextDr
 
             Spacer(modifier = Modifier.weight(1f))
             Button(onClick = {
-                val t = cost.toDoubleOrNull() ?: 0.0
+                val t = parseUserDecimal(cost) ?: 0.0
                 if (title.isNotBlank()) {
                     val exp = Expense(id = expenseId ?: 0, vehicleId = vehicleId, title = title, dateMillis = System.currentTimeMillis(), totalCost = t, category = "Trámites", attachedDocumentsUris = uris.joinToString(","), iconName = "Multa/Tasas")
                     if (expenseId == null) viewModel.addExpense(exp) else viewModel.updateExpense(exp)
