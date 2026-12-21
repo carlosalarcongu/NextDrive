@@ -54,6 +54,8 @@
     <string name="svc_bodywork">Reparación de carrocería</string>
     <string name="svc_tow">Evacuación / Grúa</string>
     <string name="svc_km_update">Actualización KM</string>
+    <string name="svc_battery">Batería</string>
+    <string name="svc_alignment">Alineación y equilibrado</string>
     <string name="svc_other">Otro servicio</string>
 
     <!-- Combustibles -->

@@ -130,4 +130,79 @@ class FuelRadarTest {
         assertTrue("tardó $ms ms", ms < 3000)
         assertTrue(list.all { it.distanceMeters <= 60_000f })
     }
+
+    // ------------------------------------------------------------------ Fuentes de datos
+
+    /** Respuesta del geoportal en su formato real (un producto). */
+    private fun geo(vararg st: Triple<Long, String, Double>, lat: Double = 43.4623, lon: Double = -3.81) = """{"bbox":{},"estaciones":[${
+        st.joinToString(",") { (id, rotulo, precio) -> """{"id":null,"precio":$precio,"estacion":{"id":$id,"rotulo":"$rotulo","direccion":"CALLE $id","municipio":"Santander","horario":"L-D: 24H","coordenadaX_dec":${lon + id * 0.001},"coordenadaY_dec":$lat,"precio":null}}""" }
+    }]}"""
+
+    @Test fun `provincias cercanas en vez del listado nacional`() {
+        val santander = FuelRadar.provincesNear(lat, lon)
+        assertEquals("39", santander.first())
+        assertTrue(santander.containsAll(listOf("48", "01", "09")))
+        assertTrue(santander.size <= 6)
+        assertEquals("Tenerife solo descarga Canarias", listOf("38", "35"), FuelRadar.provincesNear(28.46, -16.25))
+        assertEquals("28", FuelRadar.provincesNear(40.42, -3.70).first())
+    }
+
+    @Test fun `el geoportal une los precios de cada producto por estacion`() {
+        val list = FuelRadar.parseGeoportal(mapOf(
+            "Gasolina 95" to geo(Triple(1, "BEROIL", 1.229), Triple(2, "REPSOL", 1.539)),
+            "Diésel" to geo(Triple(1, "BEROIL", 1.379)),
+            "Gasolina 98" to """{"estaciones":[{"precio":null,"estacion":{"id":2}}]}"""
+        ), lat, lon)
+        assertEquals(2, list.size)
+        val beroil = list.first { it.name == "BEROIL" }
+        assertEquals(1.229, beroil.price95, 1e-9); assertEquals(1.379, beroil.priceDiesel, 1e-9); assertEquals(0.0, beroil.price98, 0.0)
+        assertEquals("CALLE 1, Santander", beroil.address)
+        assertEquals(0.0, list.first { it.name == "REPSOL" }.priceDiesel, 0.0)
+    }
+
+    @Test fun `se usa el REST oficial cuando responde`() {
+        val gets = mutableListOf<String>()
+        val r = FuelRadar.fetch(lat, lon, get = { gets += it; if (it.endsWith("/39")) sample else json() }, post = { _, _ -> error("no debería usarse") })
+        assertTrue(gets.first().startsWith("https://energia.serviciosmin.gob.es/"))
+        assertTrue(gets.first().endsWith("FiltroProvincia/39"))
+        assertEquals(setOf(FuelRadar.Source.REST), r.sources)
+        assertTrue(r.stations.map { it.name }.containsAll(listOf("REPSOL", "BALLENOIL", "CEPSA")))
+    }
+
+    @Test fun `si el REST llega vacio o falla se pasa al geoportal`() {
+        val posts = mutableListOf<String>()
+        val r = FuelRadar.fetch(lat, lon,
+            get = { if (it.endsWith("/39")) json() else throw java.io.IOException("503") },
+            post = { url, body -> posts += body; assertEquals(FuelRadar.GEOPORTAL_URL, url); if (body.contains("\"39\"") && body.contains(":1}")) geo(Triple(7, "EASYGAS", 1.299)) else """{"estaciones":[]}""" })
+        assertTrue(posts.any { it == FuelRadar.geoportalBody("39", 4) })
+        assertEquals(setOf(FuelRadar.Source.GEOPORTAL), r.sources)
+        assertEquals(listOf("EASYGAS"), r.stations.map { it.name })
+    }
+
+    @Test fun `sin conexion se usa la ultima copia y sin copia hay error`() {
+        val dir = tmp.newFolder("radar")
+        var clock = 0L
+        val cache = RadarCache(dir, now = { clock })
+        FuelRadar.fetch(lat, lon, get = { if (it.endsWith("/39")) sample else json() }, post = { _, _ -> "{}" }, cache = cache)
+        clock = 24 * 3600 * 1000L // un día después y sin red
+        val offline = FuelRadar.fetch(lat, lon, get = { throw java.io.IOException("sin red") }, post = { _, _ -> throw java.io.IOException("sin red") }, cache = cache)
+        assertTrue(FuelRadar.Source.CACHE in offline.sources)
+        assertTrue(offline.stations.any { it.name == "REPSOL" })
+        try {
+            FuelRadar.fetch(lat, lon, get = { throw java.io.IOException("sin red") }, post = { _, _ -> throw java.io.IOException("sin red") }, cache = RadarCache(tmp.newFolder("vacia")))
+            org.junit.Assert.fail("debía fallar")
+        } catch (e: java.io.IOException) { assertEquals("sin red", e.message) }
+    }
+
+    @Test fun `la cache reutiliza la respuesta durante una hora`() {
+        var clock = 1_000_000L
+        val cache = RadarCache(tmp.newFolder("c"), now = { clock })
+        var calls = 0
+        repeat(2) { FuelRadar.fetch(lat, lon, get = { calls++; if (it.endsWith("/39")) sample else json(station("X", "43,46", "-3,81", p95 = "1,4")) }, post = { _, _ -> "{}" }, cache = cache) }
+        val perFetch = FuelRadar.provincesNear(lat, lon).size
+        assertEquals("la segunda vez no descarga", perFetch, calls)
+        clock += 61 * 60 * 1000L
+        FuelRadar.fetch(lat, lon, get = { calls++; sample }, post = { _, _ -> "{}" }, cache = cache)
+        assertEquals(perFetch * 2, calls)
+    }
 }

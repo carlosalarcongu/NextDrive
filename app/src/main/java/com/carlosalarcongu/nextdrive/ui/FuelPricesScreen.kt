@@ -1,5 +1,29 @@
 package com.carlosalarcongu.nextdrive.ui
 
+import androidx.compose.material.icons.filled.Directions
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Navigation
+import com.carlosalarcongu.nextdrive.ui.theme.LocalReduceMotion
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.rotate
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.AnimatedVisibility
 import android.Manifest
 import android.content.Context
 import android.content.Intent
@@ -204,30 +228,16 @@ fun FuelPricesScreen(onNavigateToSettings: () -> Unit) {
 
         isLoading = true
         loadError = null
+        val forceRefresh = refreshTrigger > 0
         val result = withContext(Dispatchers.IO) {
-            // Copia del día en un fichero (el listado de toda España pesa varios MB)
-            val sharedPrefs = context.getSharedPreferences("FuelCache", Context.MODE_PRIVATE)
-            val cacheFile = File(context.cacheDir, "radar/precios.json")
-            val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
-            val cachedDay = sharedPrefs.getString("day", null)
-            runCatching {
-                val (json, day) = if (FuelRadar.isCacheFresh(cachedDay, today, cacheFile)) {
-                    cacheFile.readText() to today
-                } else {
-                    try {
-                        val fresh = URL(FuelRadar.API_URL).readText()
-                        cacheFile.parentFile?.mkdirs(); cacheFile.writeText(fresh)
-                        sharedPrefs.edit().remove("json").remove("date").putString("day", today).apply()
-                        fresh to today
-                    } catch (e: Exception) {
-                        // Sin conexión: se usa la última copia aunque sea de otro día
-                        if (cacheFile.exists() && cacheFile.length() > 0) cacheFile.readText() to cachedDay else throw e
-                    }
-                }
-                FuelRadar.parseStations(json, refLat, refLon) to day
-            }
+            // Solo las provincias cercanas, con caché de una hora (al refrescar a mano se ignora)
+            val cache = RadarCache(File(context.cacheDir, "radar"), maxAgeMs = if (forceRefresh) 0L else 60 * 60 * 1000L)
+            runCatching { FuelRadar.fetch(refLat, refLon, ::radarHttpGet, ::radarHttpPost, cache) }
         }
-        result.onSuccess { (list, day) -> stations = list; pricesDay = day }
+        result.onSuccess { r ->
+            stations = r.stations
+            pricesDay = r.sources.joinToString(" + ") { it.label } + " · " + SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
+        }
             .onFailure { loadError = "No se han podido descargar los precios. Comprueba la conexión y pulsa refrescar." }
         isLoading = false
 
@@ -242,40 +252,93 @@ fun FuelPricesScreen(onNavigateToSettings: () -> Unit) {
 
     // FILTRADO INSTANTÁNEO POR RADIO Y TIPO
     val visibleStations = remember(sortBy, searchRadiusKm, stations) { FuelRadar.visible(stations, sortBy, searchRadiusKm) }
+    // Estación tocada: saca el GPS con "Poner rumbo"; una segunda pulsación abre la navegación
+    var routeTo by remember { mutableStateOf<GasStationData?>(null) }
+    LaunchedEffect(visibleStations) { if (routeTo !in visibleStations) routeTo = null }
+    val onStationTap: (GasStationData) -> Unit = { st ->
+        if (routeTo == st) navigateToStation(context, st)
+        else { routeTo = st; FeedbackEngine.perform(context, currentPrefs, FeedbackType.SELECT) }
+    }
     val summary = remember(visibleStations, sortBy) { FuelRadar.summary(visibleStations, sortBy) }
 
-    Scaffold(
-        topBar = {
-            Surface(shadowElevation = 4.dp) {
-                TopAppBar(
-                    title = { Text("ESTACIONES CERCANAS", fontWeight = FontWeight.Bold) },
-                    actions = {
-                        IconButton(onClick = {
-                            context.getSharedPreferences("FuelCache", Context.MODE_PRIVATE).edit().clear().apply()
-                            isLoading = true
-                            userLocation = null
-                            refreshTrigger++
-                        }) { Icon(Icons.Default.Refresh, "Refrescar") }
-                        IconButton(onClick = onNavigateToSettings) { Icon(Icons.Default.Settings, "Ajustes") }
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
-                    windowInsets = WindowInsets(0.dp, 0.dp, 0.dp, 0.dp) // CABECERA ESTRECHA
-                )
-            }
+    val prefs = LocalUserPrefs.current // Pillamos preferencias para saber si ocultar controles
+    val bottomSpace = LocalBottomSpace.current
+    val showMap = viewMode == "MAPA" && hasLocationPermission && loadError == null && !isLoading
+    // El mapa ocupa toda la pantalla, también bajo el menú; los controles flotan encima
+    Box(Modifier.fillMaxSize().clipToBounds()) {
+        if (showMap) {
+            val darkMap = LocalIsDarkTheme.current
+            AndroidView(
+                factory = { ctx ->
+                    configureOsmdroid(ctx)
+                    MapView(ctx).apply {
+                        setTileSource(TileSourceFactory.MAPNIK)
+                        setMultiTouchControls(true)
+                        isTilesScaledToDpi = true
+                        minZoomLevel = 5.0
+                        maxZoomLevel = 19.0
+                        controller.setZoom(14.0)
+                        zoomController.setVisibility(CustomZoomButtonsController.Visibility.NEVER)
+                        onResume()
+                    }
+                },
+                onRelease = { map -> map.onPause(); map.onDetach() },
+                update = { map ->
+                    // Mapa oscuro solo con el tema oscuro (antes se invertía siempre)
+                    if (darkMap) {
+                        val inverseMatrix = ColorMatrix(floatArrayOf(-1f, 0f, 0f, 0f, 255f, 0f, -1f, 0f, 0f, 255f, 0f, 0f, -1f, 0f, 255f, 0f, 0f, 0f, 1f, 0f))
+                        val grayscaleMatrix = ColorMatrix().apply { setSaturation(0f) }
+                        grayscaleMatrix.postConcat(inverseMatrix)
+                        map.overlayManager.tilesOverlay.setColorFilter(ColorMatrixColorFilter(grayscaleMatrix))
+                    } else {
+                        map.overlayManager.tilesOverlay.setColorFilter(null)
+                    }
+                    map.overlays.clear()
+                    val centerPoint = GeoPoint(userLocation?.latitude ?: 43.4623, userLocation?.longitude ?: -3.8100)
+                    // Centrar solo cuando cambia la ubicación: antes se recentraba en cada
+                    // actualización y era imposible desplazarse por el mapa
+                    val centerKey = "${centerPoint.latitude},${centerPoint.longitude}"
+                    if (map.tag != centerKey) { map.controller.setCenter(centerPoint); map.tag = centerKey }
+                    if (userLocation != null) map.overlays.add(Marker(map).apply { position = centerPoint; icon = ContextCompat.getDrawable(context, android.R.drawable.ic_menu_mylocation); setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER) })
+
+                    visibleStations.forEach { station ->
+                        val currentPrice = when(mapFuelType) { "Diésel" -> station.priceDiesel; "Eléctrico" -> station.priceElectric; else -> station.price95 }
+                        if (currentPrice > 0.0) {
+                            map.overlays.add(Marker(map).apply {
+                                position = GeoPoint(station.lat, station.lon)
+                                title = station.name
+                                val priceText = if (mapFuelType == "Eléctrico") "${currentPrice}€/kWh" else "${currentPrice}€"
+                                icon = createPriceMarkerDrawable(context, priceText, currentPrice, getBrandColor(station.brand), mapFuelType == "Eléctrico")
+                                setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
+                                setOnMarkerClickListener { _, _ -> onStationTap(station); true }
+                            })
+                        }
+                    }
+                    map.invalidate()
+                },
+                modifier = Modifier.fillMaxSize()
+            )
         }
-    ) { paddingValues ->
-        val prefs = LocalUserPrefs.current // Pillamos preferencias para saber si ocultar controles
-        Column(modifier = Modifier.fillMaxSize().padding(paddingValues)) {
-            TabRow(selectedTabIndex = if (viewMode == "LISTA") 0 else 1) {
-                Tab(selected = viewMode == "LISTA", onClick = { viewMode = "LISTA" }, text = { Text("LISTADO", fontWeight = FontWeight.Bold) }, icon = { Icon(Icons.Default.FormatListBulleted, "") })
-                Tab(selected = viewMode == "MAPA", onClick = { viewMode = "MAPA" }, text = { Text("MAPA", fontWeight = FontWeight.Bold) }, icon = { Icon(Icons.Default.Map, "") })
+        Column(Modifier.fillMaxWidth().then(if (showMap) Modifier else Modifier.fillMaxHeight()).statusBarsPadding()) {
+            Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                ViewSwitch(
+                    listOf(Triple("LISTA", "Listado", Icons.Default.FormatListBulleted), Triple("MAPA", "Mapa", Icons.Default.Map)),
+                    viewMode, Modifier.weight(1f)
+                ) { viewMode = it }
+                FloatingAction(Icons.Default.Refresh, "Refrescar") {
+                    context.getSharedPreferences("FuelCache", Context.MODE_PRIVATE).edit().clear().apply()
+                    isLoading = true
+                    userLocation = null
+                    refreshTrigger++
+                }
+                SettingsAction(onNavigateToSettings)
             }
 
             // CONTROLES DE RADIO: Ahora súper finos y ocultables
             if (prefs.showFuelControls) {
                 Card(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 8.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.88f)),
                     shape = RoundedCornerShape(8.dp)
                 ) {
                     Row(
@@ -295,8 +358,15 @@ fun FuelPricesScreen(onNavigateToSettings: () -> Unit) {
                 }
             }
 
-            Box(modifier = Modifier.weight(1f).fillMaxWidth().clipToBounds()) {
-                // ... (Todo el mapa y listado idéntico) ...
+            if (showMap) {
+                Surface(modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 8.dp), shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.88f)) {
+                    Row(modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(selected = mapFuelType == "Gasolina 95", onClick = { mapFuelType = "Gasolina 95"; sortBy = "Gasolina 95" }, label = { Text("95") })
+                        FilterChip(selected = mapFuelType == "Diésel", onClick = { mapFuelType = "Diésel"; sortBy = "Diésel" }, label = { Text("Diésel") })
+                        FilterChip(selected = mapFuelType == "Eléctrico", onClick = { mapFuelType = "Eléctrico"; sortBy = "Eléctrico" }, label = { Text("Eléctrico", color = if (mapFuelType == "Eléctrico") Color(0xFF00BCD4) else Color.Unspecified) })
+                    }
+                }
+            } else Box(Modifier.weight(1f).fillMaxWidth()) {
                 if (!hasLocationPermission) {
                     RadarMessage("Activa la ubicación", "El radar necesita saber dónde estás para buscar las gasolineras más baratas cerca de ti.", "Permitir ubicación") {
                         permisoGPSLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
@@ -305,7 +375,7 @@ fun FuelPricesScreen(onNavigateToSettings: () -> Unit) {
                     RadarMessage("Sin precios", loadError!!, "Reintentar") { loadError = null; refreshTrigger++ }
                 } else if (isLoading) {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { SpeedometerLoader() }
-                } else if (viewMode == "LISTA") {
+                } else {
                     Column(modifier = Modifier.fillMaxSize()) {
                         Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -315,86 +385,124 @@ fun FuelPricesScreen(onNavigateToSettings: () -> Unit) {
                                 FilterChip(selected = sortBy == "Eléctrico", onClick = { sortBy = "Eléctrico" }, label = { Text("Eléctrico", color = if (sortBy == "Eléctrico") Color(0xFF00BCD4) else Color.Unspecified) })
                             }
                         }
-                        LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = (if (routeTo != null) 150.dp else 16.dp) + bottomSpace), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             item { RadarSummaryCard(summary, sortBy, pricesDay, searchRadiusKm.toInt()) }
-                            items(visibleStations) { station -> GasStationCard(station, sortBy) }
-                        }
-                    }
-                } else {
-                    Box(modifier = Modifier.fillMaxSize().clipToBounds()) {
-                        val darkMap = LocalIsDarkTheme.current
-                        AndroidView(
-                            factory = { ctx ->
-                                configureOsmdroid(ctx)
-                                MapView(ctx).apply {
-                                    setTileSource(TileSourceFactory.MAPNIK)
-                                    setMultiTouchControls(true)
-                                    isTilesScaledToDpi = true
-                                    minZoomLevel = 5.0
-                                    maxZoomLevel = 19.0
-                                    controller.setZoom(14.0)
-                                    zoomController.setVisibility(CustomZoomButtonsController.Visibility.NEVER)
-                                    onResume()
-                                }
-                            },
-                            onRelease = { map -> map.onPause(); map.onDetach() },
-                            update = { map ->
-                                // Mapa oscuro solo con el tema oscuro (antes se invertía siempre)
-                                if (darkMap) {
-                                    val inverseMatrix = ColorMatrix(floatArrayOf(-1f, 0f, 0f, 0f, 255f, 0f, -1f, 0f, 0f, 255f, 0f, 0f, -1f, 0f, 255f, 0f, 0f, 0f, 1f, 0f))
-                                    val grayscaleMatrix = ColorMatrix().apply { setSaturation(0f) }
-                                    grayscaleMatrix.postConcat(inverseMatrix)
-                                    map.overlayManager.tilesOverlay.setColorFilter(ColorMatrixColorFilter(grayscaleMatrix))
-                                } else {
-                                    map.overlayManager.tilesOverlay.setColorFilter(null)
-                                }
-                                map.overlays.clear()
-                                val centerPoint = GeoPoint(userLocation?.latitude ?: 43.4623, userLocation?.longitude ?: -3.8100)
-                                // Centrar solo cuando cambia la ubicación: antes se recentraba en cada
-                                // actualización y era imposible desplazarse por el mapa
-                                val centerKey = "${centerPoint.latitude},${centerPoint.longitude}"
-                                if (map.tag != centerKey) { map.controller.setCenter(centerPoint); map.tag = centerKey }
-                                if (userLocation != null) map.overlays.add(Marker(map).apply { position = centerPoint; icon = ContextCompat.getDrawable(context, android.R.drawable.ic_menu_mylocation); setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER) })
-
-                                visibleStations.forEach { station ->
-                                    val currentPrice = when(mapFuelType) { "Diésel" -> station.priceDiesel; "Eléctrico" -> station.priceElectric; else -> station.price95 }
-                                    if (currentPrice > 0.0) {
-                                        map.overlays.add(Marker(map).apply {
-                                            position = GeoPoint(station.lat, station.lon)
-                                            title = station.name
-                                            val priceText = if (mapFuelType == "Eléctrico") "${currentPrice}€/kWh" else "${currentPrice}€"
-                                            icon = createPriceMarkerDrawable(context, priceText, currentPrice, getBrandColor(station.brand), mapFuelType == "Eléctrico")
-                                            setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
-                                            setOnMarkerClickListener { _, _ -> openStationInMaps(context, station); true }
-                                        })
-                                    }
-                                }
-                                map.invalidate()
-                            },
-                            modifier = Modifier.fillMaxSize()
-                        )
-                        Surface(modifier = Modifier.align(Alignment.TopCenter).padding(16.dp), shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.9f)) {
-                            Row(modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                FilterChip(selected = mapFuelType == "Gasolina 95", onClick = { mapFuelType = "Gasolina 95"; sortBy = "Gasolina 95" }, label = { Text("95") })
-                                FilterChip(selected = mapFuelType == "Diésel", onClick = { mapFuelType = "Diésel"; sortBy = "Diésel" }, label = { Text("Diésel") })
-                                FilterChip(selected = mapFuelType == "Eléctrico", onClick = { mapFuelType = "Eléctrico"; sortBy = "Eléctrico" }, label = { Text("Eléctrico", color = if (mapFuelType == "Eléctrico") Color(0xFF00BCD4) else Color.Unspecified) })
-                            }
+                            items(visibleStations) { station -> GasStationCard(station, sortBy, selected = routeTo == station) { onStationTap(station) } }
                         }
                     }
                 }
             }
         }
+        RoutePopup(
+            station = routeTo.takeIf { !isLoading && loadError == null }, fuel = sortBy,
+            onGo = { navigateToStation(context, it) }, onClose = { routeTo = null },
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = bottomSpace)
+        )
     }
 }
 
-/** Abre la estación en Google Maps o, si no está instalado, en cualquier app de mapas. */
-internal fun openStationInMaps(context: Context, station: GasStationData) {
-    val uri = Uri.parse("geo:0,0?q=${station.lat},${station.lon}(${Uri.encode(station.name)})")
-    val google = Intent(Intent.ACTION_VIEW, uri).setPackage("com.google.android.apps.maps")
-    try { context.startActivity(google) } catch (e: Exception) {
-        try { context.startActivity(Intent(Intent.ACTION_VIEW, uri)) } catch (_: Exception) {}
+private fun radarConnection(url: String): java.net.HttpURLConnection =
+    (URL(url).openConnection() as java.net.HttpURLConnection).apply {
+        connectTimeout = 10_000; readTimeout = 30_000
+        setRequestProperty("Accept", "application/json")
+        setRequestProperty("User-Agent", "NextDrive-Android")
+    }
+
+private fun radarRead(c: java.net.HttpURLConnection): String {
+    try {
+        if (c.responseCode !in 200..299) throw java.io.IOException("HTTP ${c.responseCode}")
+        return c.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+    } finally { c.disconnect() }
+}
+
+internal fun radarHttpGet(url: String): String = radarRead(radarConnection(url))
+
+internal fun radarHttpPost(url: String, body: String): String = radarRead(radarConnection(url).apply {
+    requestMethod = "POST"; doOutput = true
+    setRequestProperty("Content-Type", "application/json")
+    outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
+})
+
+/** Destinos a probar, en orden: navegación de Google Maps, cualquier app de mapas y la web de Google Maps. */
+internal fun navigationIntents(station: GasStationData): List<Intent> {
+    val at = "${station.lat},${station.lon}"
+    return listOf(
+        Intent(Intent.ACTION_VIEW, Uri.parse("google.navigation:q=$at&mode=d")).setPackage("com.google.android.apps.maps"),
+        Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=$at(${Uri.encode(station.name)})")),
+        Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/maps/dir/?api=1&destination=$at&travelmode=driving"))
+    )
+}
+
+/** Pone rumbo a la estación en Google Maps (o en lo que haya instalado). */
+internal fun navigateToStation(context: Context, station: GasStationData) {
+    for (intent in navigationIntents(station)) if (runCatching { context.startActivity(intent) }.isSuccess) return
+}
+
+/**
+ * GPS saliente: al tocar una gasolinera emerge desde abajo con su precio y distancia y el botón
+ * "Poner rumbo". Pulsarlo (en cualquier parte del panel) abre la navegación en Google Maps.
+ */
+@Composable
+internal fun RoutePopup(station: GasStationData?, fuel: String, onGo: (GasStationData) -> Unit, onClose: () -> Unit, modifier: Modifier = Modifier) {
+    val prefs = LocalUserPrefs.current
+    val reduceMotion = LocalReduceMotion.current
+    // Conserva la última estación mientras el panel se esconde
+    var last by remember { mutableStateOf<GasStationData?>(null) }
+    if (station != null) last = station
+    AnimatedVisibility(
+        visible = station != null, modifier = modifier,
+        enter = if (reduceMotion) fadeIn() else slideInVertically(spring(dampingRatio = 0.62f, stiffness = 320f)) { it } + scaleIn(initialScale = 0.8f) + fadeIn(),
+        exit = if (reduceMotion) fadeOut() else slideOutVertically { it } + fadeOut()
+    ) {
+        val st = last ?: return@AnimatedVisibility
+        val brand = getBrandColor(st.brand)
+        val accent = MaterialTheme.colorScheme.primary
+        val pulse = if (reduceMotion) 0.4f else rememberInfiniteTransition(label = "gps").animateFloat(0f, 1f, infiniteRepeatable(tween(1600)), label = "pulse").value
+        val shape = RoundedCornerShape(26.dp)
+        Column(
+            Modifier.fillMaxWidth().padding(12.dp).shadow(18.dp, shape).clip(shape)
+                .background(Brush.linearGradient(listOf(Color(0xFF17202B), Color(0xFF0C1118))))
+                .border(1.5.dp, Brush.linearGradient(listOf(accent, brand)), shape)
+                .clickable(onClickLabel = "Poner rumbo") { onGo(st) }
+                .padding(14.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                // Radar GPS con la flecha de navegación
+                Box(Modifier.size(62.dp), contentAlignment = Alignment.Center) {
+                    Canvas(Modifier.fillMaxSize()) {
+                        drawCircle(accent.copy(alpha = 0.35f * (1f - pulse)), radius = size.minDimension / 2 * (0.45f + 0.55f * pulse))
+                        drawCircle(Color.White.copy(alpha = 0.10f), radius = size.minDimension * 0.36f)
+                        drawCircle(accent, radius = size.minDimension * 0.36f, style = Stroke(2.dp.toPx()))
+                    }
+                    Icon(Icons.Default.Navigation, null, tint = Color.White, modifier = Modifier.size(28.dp).rotate(35f))
+                }
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(st.name, color = Color.White, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    val price = FuelRadar.priceFor(st, fuel)
+                    Text(
+                        listOfNotNull(if (price > 0) formatUnitPrice(price, prefs) else null, "A ${stationDistance(st)} de ti").joinToString(" · "),
+                        color = Color.White.copy(alpha = 0.8f), style = MaterialTheme.typography.bodyMedium, maxLines = 1
+                    )
+                }
+                IconButton(onClick = onClose) { Icon(Icons.Default.Close, I18n.tr("Cerrar"), tint = Color.White.copy(alpha = 0.7f)) }
+            }
+            Spacer(Modifier.height(10.dp))
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(accent).padding(vertical = 13.dp),
+                horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically
+            ) {
+                val on = MaterialTheme.colorScheme.onPrimary
+                Icon(Icons.Default.Directions, null, tint = on)
+                Spacer(Modifier.width(8.dp))
+                Text("Poner rumbo", color = on, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+            }
+        }
     }
 }
+
+private fun stationDistance(st: GasStationData) =
+    if (st.distanceMeters > 1000) "%.1f km".format(st.distanceMeters / 1000) else "${st.distanceMeters.toInt()} m"
 
 @Composable
 private fun RadarMessage(title: String, text: String, action: String, onAction: () -> Unit) {
@@ -430,18 +538,20 @@ internal fun RadarSummaryCard(summary: RadarSummary, fuel: String, pricesDay: St
                     Text("Ahorras ${formatMoney(it, prefs)} por depósito de 50 L frente a la media", style = MaterialTheme.typography.bodySmall, color = LocalStatusColors.current.ok)
                 }
             }
-            pricesDay?.let { Text("Precios oficiales del $it", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp)) }
+            pricesDay?.let { Text("Fuente: $it", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp)) }
         }
     }
 }
 
 @Composable
-fun GasStationCard(station: GasStationData, highlightedSort: String) {
-    val context = LocalContext.current
+fun GasStationCard(station: GasStationData, highlightedSort: String, selected: Boolean = false, onClick: () -> Unit = {}) {
     val brandColor = getBrandColor(station.brand)
     val isElectricOnly = station.priceElectric > 0 && station.price95 == 0.0
 
-    Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+    Card(
+        onClick = onClick, modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+        border = if (selected) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null
+    ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Box(modifier = Modifier.size(48.dp).clip(RoundedCornerShape(8.dp)).background(brandColor.copy(alpha = 0.2f)), contentAlignment = Alignment.Center) {
@@ -450,14 +560,13 @@ fun GasStationCard(station: GasStationData, highlightedSort: String) {
                 Spacer(modifier = Modifier.width(16.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(station.name, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium, maxLines = 1)
-                    val distStr = if (station.distanceMeters > 1000) "%.1f km".format(station.distanceMeters / 1000) else "${station.distanceMeters.toInt()} m"
-                    Text("A $distStr de ti", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("A ${stationDistance(station)} de ti", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     if (station.address.isNotBlank()) Text(station.address, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 }
-                IconButton(
-                    onClick = { openStationInMaps(context, station) },
-                    modifier = Modifier.background(MaterialTheme.colorScheme.primary.copy(alpha = 0.1f), CircleShape)
-                ) { Icon(Icons.Default.Place, "Ver en mapa", tint = MaterialTheme.colorScheme.primary) }
+                Icon(
+                    Icons.Default.Navigation, null, tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.background(MaterialTheme.colorScheme.primary.copy(alpha = if (selected) 0.25f else 0.1f), CircleShape).padding(10.dp).size(22.dp)
+                )
             }
             Spacer(modifier = Modifier.height(12.dp))
             HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))

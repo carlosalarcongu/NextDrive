@@ -52,6 +52,6 @@ class CarCatalogTest {
     @Test
     fun `el formulario sugiere exactamente los modelos del catalogo`() {
         assertEquals(CarCatalog.modelNames, carDatabaseMock)
-        assertEquals(41, carDatabaseMock.size)
+        assertEquals(42, carDatabaseMock.size) // 41 marcas de coches y KTM
     }
 }

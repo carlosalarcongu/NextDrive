@@ -70,10 +70,12 @@ class ScreensTest {
         compose.onNodeWithText("P-01").assertExists()
         compose.onNodeWithText("P-02").assertExists()
         compose.onNodeWithText("PLAZA LIBRE").assertExists()
-        compose.onNodeWithText("SUV · 2021 · GASOLINA").assertExists()
+        // El panel inferior muestra el coche que tienes delante; las flechas pasan al siguiente
         compose.onNodeWithText("COMPACTO · GASOLINA").assertExists()
+        compose.onNodeWithContentDescription("Plaza siguiente").performClick()
+        compose.onNodeWithText("SUV · 2021 · GASOLINA").assertExists()
         compose.onNodeWithText("1234ABC").assertExists()
-        compose.onNodeWithContentDescription("Holograma de Toyota RAV4 (SUV), silueta orientativa", substring = true).assertExists()
+        compose.onNodeWithContentDescription("Holograma de Toyota RAV4 (SUV), diseño de fábrica", substring = true).assertExists()
         compose.onNodeWithText("TOYOTA RAV4").performClick()
         assertEquals(1L, opened)
     }

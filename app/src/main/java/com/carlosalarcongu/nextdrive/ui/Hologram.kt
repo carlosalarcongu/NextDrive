@@ -1,5 +1,7 @@
 package com.carlosalarcongu.nextdrive.ui
 
+import androidx.compose.foundation.clickable
+import android.content.Intent
 import android.content.Context
 import android.graphics.BitmapFactory
 import android.hardware.Sensor
@@ -21,6 +23,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Delete
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -29,6 +32,7 @@ import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -90,9 +94,11 @@ fun HologramScreen(vehicleId: Long, viewModel: NextDriveViewModel, onNavigateBac
     val context = LocalContext.current
     val feedback = rememberFeedback()
 
-    var tintKey by rememberSaveable { mutableStateOf(HoloTint.CIAN.name) }
+    // Sin elegir otra cosa, el holograma lleva el color del vehículo (y lo sigue si se cambia)
+    var pickedTint by rememberSaveable { mutableStateOf<String?>(null) }
     val themePrimary = MaterialTheme.colorScheme.primary
     val carColor = remember(vehicle?.colorHex) { parseHoloColor(vehicle?.colorHex) }
+    val tintKey = pickedTint ?: (if (carColor != null) HoloTint.COCHE else HoloTint.CIAN).name
     val tint = when (HoloTint.valueOf(tintKey)) {
         HoloTint.CIAN -> HoloCyan
         HoloTint.COCHE -> carColor ?: HoloCyan
@@ -111,7 +117,7 @@ fun HologramScreen(vehicleId: Long, viewModel: NextDriveViewModel, onNavigateBac
         if (v == null) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { SpeedometerLoader() }
         } else {
-            Column(Modifier.fillMaxSize()) {
+            Column(Modifier.fillMaxSize().systemBarsPadding()) {
                 // Cabecera fija: el botón de cerrar siempre a mano aunque se desplace el contenido
                 Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = { feedback(FeedbackType.SELECT); onNavigateBack() }) {
@@ -164,7 +170,7 @@ fun HologramScreen(vehicleId: Long, viewModel: NextDriveViewModel, onNavigateBac
                                 .clip(MaterialTheme.shapes.small)
                                 .border(if (selected) 2.dp else 1.dp, optionColor.copy(alpha = if (selected) 1f else 0.4f), MaterialTheme.shapes.small)
                                 .background(optionColor.copy(alpha = if (selected) 0.16f else 0.04f))
-                                .selectable(selected = selected, role = Role.RadioButton) { feedback(FeedbackType.SELECT); tintKey = option.name }
+                                .selectable(selected = selected, role = Role.RadioButton) { feedback(FeedbackType.SELECT); pickedTint = option.name }
                                 .heightIn(min = 48.dp)
                                 .padding(horizontal = 8.dp, vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically
@@ -193,27 +199,38 @@ fun HologramScreen(vehicleId: Long, viewModel: NextDriveViewModel, onNavigateBac
  * foto: una silueta orientativa de su generación, e invita a hacer la foto.
  */
 @Composable
-private fun RealDesignPanel(v: Vehicle, tint: Color, onPhoto: (String) -> Unit) {
+private fun RealDesignPanel(v: Vehicle, tint: Color, onPhoto: (String?) -> Unit) {
     val context = LocalContext.current
     var pendingCamera by remember { mutableStateOf<Uri?>(null) }
     fun keep(uri: Uri) { HoloCutout.keepVehiclePhoto(context, uri, v.id)?.let(onPhoto) }
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok -> if (ok) pendingCamera?.let { keep(it) } }
     val gallery = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> uri?.let { keep(it) } }
     val hasPhoto = !v.imageUri.isNullOrBlank()
+    val factory = remember(v.brand, v.model, v.year, hasPhoto) { if (hasPhoto) null else FactoryDesigns.find(context, v.brand, v.model, v.year) }
 
     Column(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
             .border(1.dp, tint.copy(alpha = 0.35f), MaterialTheme.shapes.small).padding(12.dp)
     ) {
         Text(
-            if (hasPhoto) "DISEÑO REAL · PROYECTADO DESDE SU FOTO" else "SILUETA ORIENTATIVA",
+            if (hasPhoto) "DISEÑO REAL · PROYECTADO DESDE SU FOTO" else if (factory != null) "DISEÑO DE FÁBRICA" else "SILUETA ORIENTATIVA",
             color = tint, fontFamily = FontFamily.Monospace, fontSize = 11.sp, letterSpacing = 2.sp, fontWeight = FontWeight.Bold
         )
         Text(
             if (hasPhoto) "El coche se recorta de la foto en el propio móvil. Para un mejor resultado: foto lateral, coche entero y fondo despejado."
-            else "Haz una foto lateral de tu coche para proyectar su diseño exacto de fábrica, con sus llantas, faros y molduras.",
+            else if (factory != null) "Es una foto real de este modelo y generación. El color, las llantas y el acabado pueden variar: para ver el tuyo exacto, hazle una foto lateral."
+            else "Aún no hay una foto libre de este modelo. Haz una foto lateral de tu coche para proyectar su diseño exacto de fábrica, con sus llantas, faros y molduras.",
             color = Color.White.copy(alpha = 0.7f), fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp, bottom = 8.dp)
         )
+        if (factory != null) {
+            factory.note?.let { Text(it, color = Color.White.copy(alpha = 0.7f), fontSize = 12.sp, modifier = Modifier.padding(bottom = 6.dp)) }
+            Text(
+                "Foto: ${factory.author} · ${factory.license} · recortada y en grises", color = tint.copy(alpha = 0.85f), fontSize = 11.sp,
+                modifier = Modifier.clickable(onClickLabel = "Ver foto original") {
+                    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(factory.sourceUrl))) }
+                }.padding(vertical = 6.dp)
+            )
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(
                 onClick = {
@@ -228,6 +245,9 @@ private fun RealDesignPanel(v: Vehicle, tint: Color, onPhoto: (String) -> Unit) 
                 border = BorderStroke(1.dp, tint.copy(alpha = 0.6f)), modifier = Modifier.weight(1f)
             ) { Icon(Icons.Default.PhotoLibrary, null, tint = tint, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Galería", color = Color.White) }
         }
+        if (hasPhoto) TextButton(onClick = { onPhoto(null) }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+            Icon(Icons.Default.Delete, null, tint = Color(0xFFFF8A80), modifier = Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Quitar foto", color = Color(0xFFFF8A80))
+        }
     }
 }
 
@@ -239,12 +259,18 @@ private fun RealDesignPanel(v: Vehicle, tint: Color, onPhoto: (String) -> Unit) 
  * en el garaje ([interactive] = false: solo flota y emite, sin sensores ni gestos).
  */
 @Composable
-fun VehicleHologram(vehicle: Vehicle, tint: Color, modifier: Modifier = Modifier, interactive: Boolean = true, showStage: Boolean = true) {
+fun VehicleHologram(vehicle: Vehicle, tint: Color, modifier: Modifier = Modifier, interactive: Boolean = true, showStage: Boolean = true, scanIn: Boolean = true) {
     val reduceMotion = LocalReduceMotion.current
+    val context = LocalContext.current
     val image = rememberHoloImage(vehicle.imageUri)
     val bitmap = image?.bitmap
     val design = remember(vehicle.brand, vehicle.model, vehicle.year) { CarDesigns.designFor(vehicle.brand, vehicle.model, vehicle.year) }
     val bodyStyle = design.body
+    // Sin foto propia: el diseño de fábrica de su generación, si la app incluye una foto libre de ella
+    val factory = remember(vehicle.brand, vehicle.model, vehicle.year, vehicle.imageUri) {
+        if (vehicle.imageUri.isNullOrBlank()) FactoryDesigns.find(context, vehicle.brand, vehicle.model, vehicle.year) else null
+    }
+    val factoryImage = rememberFactoryImage(factory)
 
     // Giro manual (arrastre) y auto-balanceo suave cuando no se toca
     var dragAngle by remember { mutableFloatStateOf(0f) }
@@ -255,8 +281,8 @@ fun VehicleHologram(vehicle: Vehicle, tint: Color, modifier: Modifier = Modifier
     val scan by infinite.animateFloat(0f, 1f, infiniteRepeatable(tween(2600, easing = LinearEasing)), label = "scan")
 
     // Barrido de aparición al abrir
-    val reveal = remember { Animatable(if (reduceMotion) 1f else 0f) }
-    LaunchedEffect(Unit) { if (!reduceMotion) reveal.animateTo(1f, tween(1400, easing = FastOutSlowInEasing)) }
+    val reveal = remember { Animatable(if (reduceMotion || !scanIn) 1f else 0f) }
+    LaunchedEffect(Unit) { if (!reduceMotion && scanIn) reveal.animateTo(1f, tween(1400, easing = FastOutSlowInEasing)) }
 
     // Parpadeo ocasional de "interferencia"
     var glitch by remember { mutableFloatStateOf(0f) }
@@ -290,7 +316,7 @@ fun VehicleHologram(vehicle: Vehicle, tint: Color, modifier: Modifier = Modifier
             .then(gestures)
             .semantics {
                 contentDescription = "Holograma de ${holoDisplayName(vehicle)} (${bodyStyle.label})" +
-                    (if (image?.isCutout == true) ", proyectado desde su foto" else if (bitmap == null) ", silueta orientativa" else "") +
+                    (if (image?.isCutout == true) ", proyectado desde su foto" else if (factory != null) ", diseño de fábrica" else if (bitmap == null) ", silueta orientativa" else "") +
                     if (interactive) ". Arrastra horizontalmente para girarlo." else ""
             },
         contentAlignment = Alignment.Center
@@ -332,9 +358,20 @@ fun VehicleHologram(vehicle: Vehicle, tint: Color, modifier: Modifier = Modifier
                     colorFilter = ColorFilter.colorMatrix(if (image.isCutout) cutoutMatrix(tint) else hologramMatrix(tint)),
                     modifier = Modifier.fillMaxSize()
                 )
+            } else if (factory != null) {
+                // Apoyado en el suelo del escenario; una moto ocupa menos que un coche
+                if (factoryImage != null) Box(Modifier.fillMaxWidth().aspectRatio(2.3f), contentAlignment = Alignment.BottomCenter) {
+                    Image(
+                        bitmap = factoryImage, contentDescription = null, contentScale = ContentScale.Fit, alignment = Alignment.BottomCenter,
+                        colorFilter = ColorFilter.colorMatrix(cutoutMatrix(tint)),
+                        modifier = Modifier.fillMaxWidth(0.96f).fillMaxHeight(if (bodyStyle == BodyStyle.MOTO) 0.78f else 1f).padding(bottom = 2.dp)
+                    )
+                }
             } else {
                 // Sin foto: silueta orientativa de su generación (no es el diseño exacto)
-                Canvas(Modifier.fillMaxWidth().aspectRatio(2.3f)) { drawHoloCar(design, tint, time, reduceMotion, HoloBackground) }
+                Canvas(Modifier.fillMaxWidth().aspectRatio(2.3f)) {
+                    if (bodyStyle == BodyStyle.MOTO) drawHoloMoto(tint) else drawHoloCar(design, tint, time, reduceMotion, HoloBackground)
+                }
             }
             // Líneas de barrido sobre el objeto
             Canvas(Modifier.fillMaxSize()) { drawScanlines(tint, if (reduceMotion) -1f else scan) }

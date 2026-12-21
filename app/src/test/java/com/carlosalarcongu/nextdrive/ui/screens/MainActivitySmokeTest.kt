@@ -7,19 +7,23 @@ import com.carlosalarcongu.nextdrive.MainActivity
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
 import org.robolectric.annotation.ConscryptMode
 
 /**
  * Arranca la app real (base de datos, ajustes, tema) y recorre la navegación principal.
  * Un único test: la base de datos de la app es un singleton y no debe compartirse entre tests.
  */
+// Móvil en español: con el idioma "Según el sistema" la app sale en el del teléfono
+@Config(qualifiers = "es")
 @RunWith(AndroidJUnit4::class)
 @ConscryptMode(ConscryptMode.Mode.OFF)
 class MainActivitySmokeTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
 
     @Test fun `la app arranca y se navega por todas las secciones sin fallos`() {
-        compose.onNodeWithText("MI GARAJE").assertIsDisplayed()
+        compose.onNodeWithText("GARAJE").assertIsDisplayed()
+        compose.onNodeWithText("MI GARAJE").assertDoesNotExist()
         compose.onNodeWithText("Tu garaje está vacío").assertIsDisplayed()
 
         compose.onNodeWithContentDescription("Ajustes").performClick()
@@ -27,7 +31,8 @@ class MainActivitySmokeTest {
         // Cambiar un ajuste se aplica al momento en toda la app
         compose.onNodeWithText("Texto en negrita").performScrollTo().performClick()
         compose.onNodeWithContentDescription("Volver").performClick()
-        compose.onNodeWithText("MI GARAJE").assertIsDisplayed()
+        compose.onNodeWithText("GARAJE").assertIsDisplayed()
+        compose.onNodeWithText("MI GARAJE").assertDoesNotExist()
 
         compose.onNodeWithText("Gráficas").performClick()
         compose.waitForIdle()

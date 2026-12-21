@@ -22,6 +22,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertFalse
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -73,7 +74,7 @@ class RadarGarageHoloTest {
         compose.onNodeWithText("Más barata: BALLENOIL", substring = true).assertExists()
         compose.onNodeWithText("Media de la zona", substring = true).assertExists()
         compose.onNodeWithText("por depósito de 50 L frente a la media", substring = true).assertExists()
-        compose.onNodeWithText("Precios oficiales del 2025-03-20").assertExists()
+        compose.onNodeWithText("Fuente: 2025-03-20").assertExists()
     }
 
     @Test fun `el radar explica que no hay precios oficiales de recarga electrica`() {
@@ -90,12 +91,15 @@ class RadarGarageHoloTest {
         show { FuelPricesScreen(onNavigateToSettings = {}) }
         compose.onNodeWithText("Activa la ubicación").assertExists()
         compose.onNodeWithText("Permitir ubicación").assertExists()
-        compose.onNodeWithText("ESTACIONES CERCANAS").assertExists()
+        compose.onNodeWithText("Listado").assertExists()
+        compose.onNodeWithContentDescription("Refrescar").assertExists()
+        compose.onNodeWithContentDescription("Ajustes").assertExists()
+        compose.onNodeWithText("ESTACIONES CERCANAS").assertDoesNotExist()
     }
 
     // ------------------------------------------------------------------ Garaje
 
-    @Test @Config(qualifiers = "w400dp-h1500dp")
+    @Test @Config(qualifiers = "w400dp-h820dp")
     fun `el garaje aparca cada coche en su plaza con una plaza libre al final`() {
         dao.insertVehicle(vehicle(1, model = "Golf", brand = "Volkswagen").copy(year = 2016, licensePlate = "1234ABC"))
         dao.insertVehicle(vehicle(2, model = "Clase G", brand = "Mercedes-Benz", colorHex = "#FFB300").copy(year = 2019))
@@ -109,8 +113,29 @@ class RadarGarageHoloTest {
         compose.onNodeWithText("P-03").assertExists()
         compose.onNodeWithText("PLAZA LIBRE").assertExists()
         screenshot("garaje")
-        compose.onNodeWithText("Añadir vehículo").performScrollTo().performClick()
+        // El más reciente queda delante; avanzar por el pasillo pasa el panel al siguiente
+        compose.onNodeWithText("TODOTERRENO · 2019 · GASOLINA").assertExists()
+        compose.onNodeWithContentDescription("Plaza siguiente").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("COMPACTO · 2016 · GASOLINA").assertExists()
+        compose.onNodeWithText("Añadir vehículo").performClick()
         assertTrue(add)
+    }
+
+    @Test @Config(qualifiers = "w400dp-h820dp")
+    fun `el pasillo crece con el numero de vehiculos y se puede recorrer`() {
+        val cars = listOf("SEAT" to "León", "BMW" to "Serie 3", "Toyota" to "RAV4", "Peugeot" to "208", "Tesla" to "Model 3")
+        cars.forEachIndexed { i, (b, m) -> dao.insertVehicle(vehicle(i + 1L, model = m, brand = b, colorHex = listOf("#00E5FF", "#FF5252", "#69F0AE", "#FFD740", "#E040FB")[i]).copy(year = 2020)) }
+        show { GarageScreen(vm, onNavigateToAddVehicle = {}, onNavigateToEditVehicle = {}, onNavigateToAddRepostaje = {}, onVehicleClick = {}, onNavigateToSettings = {}) }
+        compose.waitUntil(5000) { compose.onAllNodesWithText("5 VEHÍCULOS · 5 PLAZAS OCUPADAS").fetchSemanticsNodes().isNotEmpty() }
+        listOf("P-01", "P-02", "P-03", "P-04", "P-05", "P-06").forEach { compose.onNodeWithText(it).assertExists() }
+        screenshot("garaje5")
+        repeat(4) { compose.onNodeWithContentDescription("Plaza siguiente").performClick() }
+        compose.mainClock.advanceTimeBy(1000)
+        compose.waitForIdle()
+        compose.onNodeWithText("SEAT León").assertExists()
+        compose.onNodeWithContentDescription("Plaza siguiente").assertIsNotEnabled()
+        screenshot("garaje5_fondo")
     }
 
     @Test fun `las acciones rapidas de la plaza siguen funcionando`() {
@@ -118,7 +143,7 @@ class RadarGarageHoloTest {
         var refuel: Long? = null
         show { GarageScreen(vm, onNavigateToAddVehicle = {}, onNavigateToEditVehicle = {}, onNavigateToAddRepostaje = { refuel = it }, onVehicleClick = {}, onNavigateToSettings = {}) }
         compose.waitUntil(5000) { compose.onAllNodesWithContentDescription("Repostaje rápido").fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithContentDescription("Repostaje rápido").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("Repostaje rápido").performClick()
         assertEquals(1L, refuel)
         compose.onNodeWithContentDescription("Actualizar kilómetros").performClick()
         compose.onNodeWithText("Actualizar Odómetro").assertExists()
@@ -137,11 +162,33 @@ class RadarGarageHoloTest {
     }
 
     @Test fun `sin foto la vista holografica avisa de que la silueta es orientativa`() {
-        dao.insertVehicle(vehicle(1, model = "Golf", brand = "Volkswagen").copy(year = 2016))
+        dao.insertVehicle(vehicle(1, model = "Dokker", brand = "Dacia").copy(year = 2015))
         show { HologramScreen(1L, vm) {} }
         compose.waitUntil(5000) { compose.onAllNodesWithText("SILUETA ORIENTATIVA").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("Haz una foto lateral de tu coche", substring = true).assertExists()
         compose.onNodeWithText("Hacer foto").assertExists()
+    }
+
+    @Test @Config(qualifiers = "w400dp-h820dp")
+    fun `un modelo con foto libre proyecta su diseno de fabrica y cita al autor`() {
+        dao.insertVehicle(vehicle(1, model = "Prius+", brand = "Toyota").copy(year = 2010))
+        show { HologramScreen(1L, vm) {} }
+        compose.waitUntil(5000) { compose.onAllNodesWithText("DISEÑO DE FÁBRICA").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("recortada y en grises", substring = true).assertExists()
+        compose.onNodeWithContentDescription("diseño de fábrica", substring = true).assertExists()
+        compose.onNodeWithText("SILUETA ORIENTATIVA").assertDoesNotExist()
+        Thread.sleep(300)
+        screenshot("holo_prius")
+    }
+
+    @Test @Config(qualifiers = "w400dp-h820dp")
+    fun `garaje con los disenos de fabrica`() {
+        listOf(Triple("KTM", "125 Duke", 2017), Triple("Renault", "5", 2025), Triple("Volkswagen", "T-Roc", 2020), Triple("Mercedes-Benz", "Clase CLA", 2020), Triple("Toyota", "Prius+", 2010))
+            .forEachIndexed { i, (b, m, y) -> dao.insertVehicle(vehicle(i + 1L, model = m, brand = b, colorHex = listOf("#FF7A00", "#FFD740", "#69F0AE", "#E040FB", "#00E5FF")[i]).copy(year = y)) }
+        show { GarageScreen(vm, onNavigateToAddVehicle = {}, onNavigateToEditVehicle = {}, onNavigateToAddRepostaje = {}, onVehicleClick = {}, onNavigateToSettings = {}) }
+        compose.waitUntil(5000) { compose.onAllNodesWithContentDescription("diseño de fábrica", substring = true).fetchSemanticsNodes().size == 5 }
+        Thread.sleep(500)
+        screenshot("garaje_real")
     }
 
     @Test fun `con foto se proyecta el diseño real del coche`() {
@@ -187,5 +234,53 @@ class RadarGarageHoloTest {
         assertNull(runBlocking { HoloCutout.cutout(appContext, uri) })
         assertNotNull(HoloCutout.loadScaled(appContext, uri))
         assertNull(HoloCutout.cached(appContext, uri))
+    }
+
+    @Test fun `cada coche acaba la maniobra exactamente en su plaza y de mas lejos a mas cerca`() {
+        for (count in 1..8) for (i in 0 until count) {
+            val end = GarageIntro.pose(i, count, 1f)
+            assertEquals(GarageCamera.slotX(i), end.x, 1e-3f); assertEquals(GarageCamera.slotZ(i, count), end.z, 1e-3f)
+            assertEquals(GarageCamera.side(i) * -GarageCamera.PARK_ANGLE, end.angle, 1e-3f); assertEquals(1f, end.alpha, 0f)
+            assertEquals(1f, GarageIntro.progress(i, count, GarageIntro.total(count).toFloat()), 1e-3f)
+        }
+        assertTrue(GarageIntro.progress(0, 5, 500f) > GarageIntro.progress(4, 5, 500f))
+        assertTrue("la espera está acotada", GarageIntro.total(30) <= 4800)
+    }
+
+    private fun introGarage(prefs: UserPrefs) {
+        listOf("Prius+" to "Toyota", "Golf" to "Volkswagen", "León" to "SEAT").forEachIndexed { i, (m, b) -> dao.insertVehicle(vehicle(i + 1L, model = m, brand = b).copy(year = 2016)) }
+        GarageIntro.pending = true
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            NextDriveTheme(reduceMotion = false) { CompositionLocalProvider(LocalUserPrefs provides prefs) {
+                GarageScreen(vm, onNavigateToAddVehicle = {}, onNavigateToEditVehicle = {}, onNavigateToAddRepostaje = {}, onVehicleClick = {}, onNavigateToSettings = {})
+            } }
+        }
+        repeat(60) { compose.mainClock.advanceTimeBy(16); Thread.sleep(15); org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle() }
+    }
+
+    @Test @Config(qualifiers = "w400dp-h820dp")
+    fun `al abrir la app los coches entran a aparcar`() {
+        introGarage(UserPrefs(useVibration = false))
+        compose.onNodeWithText("P-03").assertDoesNotExist()
+        for (k in 1..5) { screenshot("intro$k"); compose.mainClock.advanceTimeBy(420) }
+        assertFalse("no se repite al volver al garaje", GarageIntro.pending)
+        compose.mainClock.advanceTimeBy(4000)
+        listOf("P-01", "P-02", "P-03").forEach { compose.onNodeWithText(it).assertExists() }
+    }
+
+    @Test @Config(qualifiers = "w400dp-h820dp")
+    fun `un toque en el garaje salta la entrada`() {
+        introGarage(UserPrefs(useVibration = false, parkingAnim = "LENTA"))
+        compose.onNodeWithText("P-03").assertDoesNotExist()
+        compose.onRoot().performTouchInput { click(androidx.compose.ui.geometry.Offset(centerX, height * 0.7f)) }
+        compose.mainClock.advanceTimeBy(100)
+        listOf("P-01", "P-02", "P-03").forEach { compose.onNodeWithText(it).assertExists() }
+    }
+
+    @Test @Config(qualifiers = "w400dp-h820dp")
+    fun `la animacion de aparcar se puede quitar en ajustes`() {
+        introGarage(UserPrefs(useVibration = false, parkingAnim = "NO"))
+        listOf("P-01", "P-02", "P-03").forEach { compose.onNodeWithText(it).assertExists() }
     }
 }

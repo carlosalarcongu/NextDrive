@@ -29,7 +29,11 @@ data class UserPrefs(
     // Accesibilidad
     val highContrast: Boolean = false,
     val reduceMotion: Boolean = false,
+    /** Interfaz de cristal líquido: fondo fluido y superficies translúcidas con desenfoque. */
+    val liquidGlass: Boolean = true,
     val boldText: Boolean = false,
+    /** Coches entrando a aparcar al abrir la app: LENTA, NORMAL, RAPIDA o NO. */
+    val parkingAnim: String = "NORMAL",
     // Respuesta háptica y sonora
     val useVibration: Boolean = true,
     val vibrationIntensity: String = "NORMAL",
@@ -64,7 +68,9 @@ object PrefKeys {
     const val LANGUAGE = "language"
     const val HIGH_CONTRAST = "highContrast"
     const val REDUCE_MOTION = "reduceMotion"
+    const val LIQUID_GLASS = "liquidGlass"
     const val BOLD_TEXT = "boldText"
+    const val PARKING_ANIM = "parkingAnim"
     const val USE_VIBRATION = "useVibration"
     const val VIBRATION_INTENSITY = "vibrationIntensity"
     const val SOUND_ENABLED = "soundEnabled"
@@ -95,6 +101,8 @@ object PrefsStore {
             language = sp.getString(PrefKeys.LANGUAGE, d.language) ?: d.language,
             highContrast = sp.getBoolean(PrefKeys.HIGH_CONTRAST, d.highContrast),
             reduceMotion = sp.getBoolean(PrefKeys.REDUCE_MOTION, d.reduceMotion),
+            liquidGlass = sp.getBoolean(PrefKeys.LIQUID_GLASS, d.liquidGlass),
+            parkingAnim = sp.getString(PrefKeys.PARKING_ANIM, d.parkingAnim) ?: d.parkingAnim,
             boldText = sp.getBoolean(PrefKeys.BOLD_TEXT, d.boldText),
             useVibration = sp.getBoolean(PrefKeys.USE_VIBRATION, d.useVibration),
             vibrationIntensity = sp.getString(PrefKeys.VIBRATION_INTENSITY, d.vibrationIntensity) ?: d.vibrationIntensity,
@@ -126,7 +134,7 @@ object PrefsStore {
     fun resetAppearance(context: Context) {
         val keys = listOf(
             PrefKeys.THEME, PrefKeys.PALETTE, PrefKeys.FONT_SIZE, PrefKeys.CARD_STYLE,
-            PrefKeys.HIGH_CONTRAST, PrefKeys.REDUCE_MOTION, PrefKeys.BOLD_TEXT,
+            PrefKeys.HIGH_CONTRAST, PrefKeys.REDUCE_MOTION, PrefKeys.BOLD_TEXT, PrefKeys.LIQUID_GLASS, PrefKeys.PARKING_ANIM,
             PrefKeys.USE_VIBRATION, PrefKeys.VIBRATION_INTENSITY, PrefKeys.SOUND_ENABLED, PrefKeys.SOUND_VOLUME
         )
         val editor = prefs(context).edit()

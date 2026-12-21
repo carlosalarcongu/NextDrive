@@ -30,16 +30,18 @@ class HoloContactSheetTest {
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
 
     private val cars = listOf(
-        Triple("Volkswagen", "Golf", 1978), Triple("Volkswagen", "Golf", 2014), Triple("Volkswagen", "Golf", 2022),
-        Triple("Fiat", "500", 1965), Triple("Fiat", "500", 2010), Triple("SEAT", "Ibiza", 2019),
-        Triple("BMW", "Serie 3", 1988), Triple("BMW", "Serie 3", 2020), Triple("Mercedes-Benz", "Clase S", 2021),
-        Triple("Porsche", "911", 1985), Triple("Porsche", "911", 2021), Triple("Ferrari", "F40", 1990),
-        Triple("Ferrari", "458 Italia", 2012), Triple("Mazda", "MX-5", 1991), Triple("Tesla", "Model 3", 2024),
-        Triple("Toyota", "RAV4", 1996), Triple("Toyota", "RAV4", 2021), Triple("Land Rover", "Defender 110", 1995),
-        Triple("Mercedes-Benz", "Clase G", 2019), Triple("Dacia", "Duster", 2020), Triple("Audi", "A6 Avant", 2016),
-        Triple("Renault", "Scénic", 2005), Triple("Volkswagen", "Transporter", 2018), Triple("Toyota", "Hilux", 2018),
-        Triple("Smart", "Fortwo", 2016), Triple("Ford", "Mustang", 1966), Triple("Renault", "Megane", 2010),
-        Triple("Peugeot", "3008", 2024), Triple("Porsche", "Boxster", 2018), Triple("Volvo", "240", 1985)
+        // Compactos parecidos: cada uno debe verse distinto
+        Triple("Volkswagen", "Golf", 2016), Triple("Volkswagen", "Polo", 2019), Triple("Audi", "A3", 2017),
+        Triple("SEAT", "León", 2018), Triple("BMW", "Serie 1", 2017), Triple("Mercedes-Benz", "Clase A", 2019),
+        Triple("Peugeot", "308", 2019), Triple("Toyota", "Corolla", 2020), Triple("Kia", "Ceed", 2019),
+        Triple("Ford", "Focus", 2019), Triple("Renault", "Megane", 2018), Triple("Mazda", "3", 2020),
+        // Otras épocas y carrocerías
+        Triple("Volkswagen", "Golf", 1978), Triple("Fiat", "500", 2010), Triple("BMW", "Serie 3", 2020),
+        Triple("Mercedes-Benz", "Clase S", 2021), Triple("Porsche", "911", 2021), Triple("Ferrari", "458 Italia", 2012),
+        Triple("Tesla", "Model 3", 2024), Triple("Toyota", "RAV4", 2021), Triple("Land Rover", "Defender 110", 1995),
+        Triple("Mercedes-Benz", "Clase G", 2019), Triple("Audi", "A6 Avant", 2016), Triple("Volkswagen", "Transporter", 2018),
+        Triple("Toyota", "Hilux", 2018), Triple("Mini", "Cooper", 2016), Triple("Citroën", "C4", 2021),
+        Triple("Peugeot", "3008", 2024), Triple("Volvo", "XC60", 2019), Triple("Cupra", "Formentor", 2021)
     )
 
     @Test @Config(qualifiers = "w720dp-h1700dp")
@@ -65,5 +67,25 @@ class HoloContactSheetTest {
         val bmp = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
         view.draw(android.graphics.Canvas(bmp))
         File(dir, "holo_sheet.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    @Test @Config(qualifiers = "w720dp-h900dp")
+    fun `comparativa de compactos en grande`() {
+        val trio = listOf(Triple("Volkswagen", "Golf", 2016), Triple("Volkswagen", "Polo", 2019), Triple("Audi", "A3", 2017))
+        compose.setContent {
+            Column(Modifier.fillMaxSize().background(Color(0xFF050B14)).padding(8.dp)) {
+                trio.forEach { (brand, model, year) ->
+                    val d = CarDesigns.designFor(brand, model, year)
+                    Text("$brand $model $year · ${d.generationLabel}", color = Color.White, fontSize = 12.sp)
+                    Canvas(Modifier.fillMaxWidth().height(260.dp)) { drawHoloCar(d, Color(0xFF00E5FF), 0f, true, Color(0xFF050B14)) }
+                }
+            }
+        }
+        compose.waitForIdle()
+        val dir = System.getenv("CLAUDE_JOB_DIR")?.let { File(it, "tmp") } ?: return
+        val view = compose.activity.window.decorView
+        val bmp = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+        view.draw(android.graphics.Canvas(bmp))
+        File(dir, "holo_trio.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 }

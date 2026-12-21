@@ -16,11 +16,11 @@ import java.util.Locale
 
 /** Aplica el idioma elegido en ajustes ("SYSTEM" = idioma del teléfono). */
 object LocaleHelper {
-    val supported = listOf("SYSTEM", "es")
+    val supported = listOf("SYSTEM") + I18n.languages.keys
 
     fun wrap(base: Context, language: String): Context {
         if (language == "SYSTEM" || language.isBlank()) return base
-        val locale = Locale.forLanguageTag(language)
+        val locale = I18n.localeFor(I18n.resolve(language, base))
         Locale.setDefault(locale)
         val config = Configuration(base.resources.configuration)
         config.setLocale(locale)
@@ -140,6 +140,8 @@ fun serviceLabelRes(name: String): Int? = when (name) {
     "Reparación corporal" -> R.string.svc_bodywork
     "Evacuación / Grúa" -> R.string.svc_tow
     "Actualización KM" -> R.string.svc_km_update
+    "Batería" -> R.string.svc_battery
+    "Alineación y equilibrado" -> R.string.svc_alignment
     "Otro servicio" -> R.string.svc_other
     else -> null
 }

@@ -2,6 +2,8 @@ package com.carlosalarcongu.nextdrive.ui
 
 import androidx.compose.ui.geometry.Offset
 import java.text.Normalizer
+import kotlin.math.cos
+import kotlin.math.sin
 import kotlin.math.tan
 
 /** Una generación concreta de un modelo (por ejemplo, Golf VII 2012-2019, restyling 2017). */
@@ -64,7 +66,17 @@ data class CarGeometry(
     val spareWheel: Pair<Offset, Float>?,
     val minX: Float,
     val maxX: Float,
-    val maxY: Float
+    val maxY: Float,
+    /** Rasgos propios de la marca y del modelo (ver [CarSignatures]). */
+    val signature: ModelSignature? = null,
+    val creases: List<List<Offset>> = emptyList(),
+    val haunches: List<List<Offset>> = emptyList(),
+    val handles: List<Pair<Offset, Offset>> = emptyList(),
+    val mirror: List<Offset> = emptyList(),
+    val sill: Pair<Offset, Offset>? = null,
+    val pillarFill: List<Offset>? = null,
+    val drlLeg: Pair<Offset, Offset>? = null,
+    val windowCorner: Float = 0.4f
 )
 
 object CarDesigns {
@@ -137,6 +149,8 @@ object CarDesigns {
      */
     fun geometry(d: CarDesign): CarGeometry {
         val L = d.lengthM; val H = d.heightM; val WB = d.wheelbaseM.coerceAtMost(L * 0.82f)
+        val sig = CarSignatures.signatureFor(d)
+        val lang = sig.language
         val t = ((d.styleYear - 1970) / 55f).coerceIn(0f, 1f)
         val sporty = H < 1.32f
         val box = d.has("box")
@@ -270,6 +284,7 @@ object CarDesigns {
 
         // Ventanillas
         val windows = mutableListOf<List<Offset>>()
+        var pillarFill: List<Offset>? = null
         val doorLines = mutableListOf<Pair<Offset, Offset>>()
         val top = H - 0.05f
         val bottom = yb + 0.03f
@@ -281,7 +296,10 @@ object CarDesigns {
             // Ventanilla delantera
             windows += listOf(p(bX + 0.04f, bottom), p(bX + 0.04f, top), p(aTopX, top), p(aBottomX, bottom))
             val rearStartX = bX - 0.06f
-            val wrTop = windowRear.second; val wrBottom = windowRear.first
+            // Pilar C según la marca: grueso (Golf), codo Hofmeister (BMW), afilado o "flotante"
+            val pillarShift = when (lang.cPillar) { CPillar.THICK -> 0.32f; CPillar.SHARK -> -0.06f; else -> 0f } * sig.pillarFactor
+            val wrTop = windowRear.second.copy(x = windowRear.second.x + pillarShift)
+            val wrBottom = windowRear.first.copy(x = windowRear.first.x + pillarShift * 0.4f)
             if (rearStartX - maxOf(wrBottom.x, wrTop.x) > 0.25f) {
                 val hasQuarter = !d.threeDoor && d.body in setOf(BodyStyle.ESTATE, BodyStyle.SUV, BodyStyle.MPV, BodyStyle.OFFROAD) && rearStartX - wrTop.x > 1.15f
                 if (hasQuarter) {
@@ -291,6 +309,14 @@ object CarDesigns {
                 } else {
                     windows += listOf(wrBottom, wrTop, p(rearStartX, top), p(rearStartX, bottom))
                 }
+                if (lang.cPillar == CPillar.HOFMEISTER) {
+                    // Codo Hofmeister: la esquina inferior trasera de la ventanilla sube hacia delante
+                    val last = windows.last().toMutableList()
+                    val i = last.indexOf(wrBottom)
+                    if (i >= 0) { last[i] = p(wrBottom.x + 0.22f, bottom); last.add(i + 1, p(wrBottom.x + 0.06f, bottom + 0.09f)) }
+                    windows[windows.size - 1] = last
+                }
+                if (lang.cPillar == CPillar.FLOATING) pillarFill = listOf(wrBottom, wrTop, p(roofRearX + 0.02f, H - 0.012f), p((roofRearX - 0.02f).coerceAtMost(wrBottom.x - 0.04f), bottom))
             }
         }
         // Puertas
@@ -328,22 +354,70 @@ object CarDesigns {
         val headlight = when (d.headlights) {
             LightStyle.ROUND -> circle(hx - 0.04f, hy, 0.085f)
             LightStyle.RECT -> listOf(p(hx - 0.22f, hy + 0.05f), p(hx + 0.04f, hy + 0.05f), p(hx + 0.04f, hy - 0.05f), p(hx - 0.22f, hy - 0.05f))
-            LightStyle.SWEPT -> listOf(p(hx + 0.06f, hy - 0.04f), p(hx - 0.42f, hy + 0.06f), p(hx - 0.30f, hy - 0.03f), p(hx + 0.04f, hy - 0.08f))
-            LightStyle.SLIM -> listOf(p(hx + 0.07f, hy + 0.02f), p(hx - 0.40f, hy + 0.05f), p(hx - 0.40f, hy + 0.025f), p(hx + 0.07f, hy - 0.01f))
+            LightStyle.SWEPT -> listOf(p(hx + 0.06f, hy - 0.04f), p(hx - 0.42f * sig.lightLength, hy + 0.06f), p(hx - 0.30f * sig.lightLength, hy - 0.03f), p(hx + 0.04f, hy - 0.08f))
+            LightStyle.SLIM -> listOf(p(hx + 0.07f, hy + 0.02f), p(hx - 0.40f * sig.lightLength, hy + 0.05f), p(hx - 0.40f * sig.lightLength, hy + 0.025f), p(hx + 0.07f, hy - 0.01f))
             LightStyle.POPUP -> listOf(p(hx - 0.40f, noseY + 0.035f), p(hx - 0.12f, noseY + 0.015f), p(hx - 0.12f, noseY + 0.005f), p(hx - 0.40f, noseY + 0.025f))
         }
         val drl = if (d.styleYear >= 2008 && d.headlights != LightStyle.POPUP) p(hx - 0.30f, hy - 0.10f) to p(hx + 0.02f, hy - 0.13f) else null
         val ty = yb - 0.04f
         val taillight = when {
             d.has("lb") -> listOf(p(0f, ty + 0.03f), p(0.28f, ty + 0.05f), p(0.28f, ty + 0.03f), p(0f, ty + 0.01f))
-            d.rear == RearShape.SQUARE || d.rear == RearShape.HATCH -> listOf(p(0.005f, ty + 0.10f), p(0.06f, ty + 0.10f), p(0.04f, ty - 0.14f), p(0.005f, ty - 0.14f))
-            else -> listOf(p(0f, ty + 0.05f), p(0.18f, ty + 0.06f), p(0.16f, ty - 0.02f), p(0f, ty - 0.03f))
+            d.rear == RearShape.SQUARE || d.rear == RearShape.HATCH -> {
+                val reach = if (lang.wrapTail) 0.22f else 0.06f
+                listOf(p(0.005f, ty + 0.10f), p(reach, ty + 0.10f), p(reach - 0.03f, ty + (if (lang.wrapTail) 0.02f else -0.14f)), p(0.005f, ty - 0.14f))
+            }
+            else -> { val reach = if (lang.wrapTail) 0.30f else 0.18f; listOf(p(0f, ty + 0.05f), p(reach, ty + 0.06f), p(reach - 0.02f, ty - 0.02f), p(0f, ty - 0.03f)) }
         }
         val spare = if (d.has("sw")) p(-0.09f, gc + (yb - gc) * 0.75f) to 0.30f else null
 
+        // El techo cae y la línea de ventanillas sube hacia atrás según el modelo
+        val roofSpan = (roofFrontX - roofRearX).coerceAtLeast(0.1f)
+        fun dropAt(x: Float) = sig.roofDrop * ((roofFrontX - x) / roofSpan).coerceIn(0f, 1f)
+        fun kickAt(x: Float) = sig.beltKick * ((cowlX - x) / cowlX).coerceIn(0f, 1f)
+        if (d.rear != RearShape.OPEN && d.body != BodyStyle.VAN) {
+            for (i in pts.indices) if (pts[i].y >= H - 0.001f && pts[i].x < roofFrontX - 0.01f) pts[i] = pts[i].copy(y = pts[i].y - dropAt(pts[i].x))
+            for (w in windows.indices) windows[w] = windows[w].map { pt ->
+                when {
+                    pt.y >= top - 0.001f -> pt.copy(y = pt.y - dropAt(pt.x))
+                    pt.y <= bottom + 0.001f -> pt.copy(y = pt.y + kickAt(pt.x))
+                    else -> pt
+                }
+            }
+            pillarFill = pillarFill?.map { pt -> if (pt.y >= H - 0.02f) pt.copy(y = pt.y - dropAt(pt.x)) else pt.copy(y = pt.y + kickAt(pt.x)) }
+        }
+
+        // Líneas de carácter de la marca (con la variación propia del modelo)
+        val creases = mutableListOf<List<Offset>>()
+        if (lang.shoulderCrease > 0f) {
+            val yc = gc + (yb - gc) * lang.shoulderCrease + sig.creaseOffset
+            creases += listOf(p(0.12f, yc + lang.creaseRise), p(L * 0.5f, yc + lang.creaseRise * 0.45f), p(L - 0.38f, yc))
+        }
+        if (lang.lowerCrease) {
+            val yl = gc + 0.16f + sig.creaseOffset * 0.5f
+            creases += listOf(p(xr + r + 0.12f, yl + 0.06f), p(xf - r - 0.15f, yl))
+        }
+        val haunches = if (lang.haunches) listOf(xr, xf).map { cx ->
+            (0..10).map { i -> val a = Math.toRadians(25.0 + i * 13.0); p(cx + ((r + 0.11f) * cos(a)).toFloat(), r + ((r + 0.11f) * sin(a)).toFloat()) }
+        } else emptyList()
+        val handleY = yb - 0.07f
+        val handleLen = if (lang.flushHandles) 0.20f else 0.14f
+        val handles = buildList {
+            add(p(bX + 0.14f, handleY) to p(bX + 0.14f + handleLen, handleY))
+            if (!d.threeDoor && d.body != BodyStyle.VAN) {
+                val rearDoorEnd = maxOf(xr + r + 0.05f, bX - 0.95f)
+                add(p(rearDoorEnd + 0.12f, handleY) to p(rearDoorEnd + 0.12f + handleLen, handleY))
+            }
+        }
+        val ms = sig.mirrorSize
+        val mirror = listOf(p(cowlX - 0.04f, yb + 0.03f), p(cowlX - 0.04f - ms, yb + 0.05f), p(cowlX - 0.05f - ms * 0.9f, yb + 0.11f), p(cowlX - 0.02f, yb + 0.10f))
+        val sill = if (d.body != BodyStyle.PICKUP) p(xr + r + 0.08f, gc + sig.sillHeight) to p(xf - r - 0.08f, gc + sig.sillHeight) else null
+        val drlLeg = if (lang.lDrl && drl != null) drl.second to p(drl.second.x - 0.03f, drl.second.y + 0.10f) else null
+
         val minX = minOf(0f, spare?.let { it.first.x - it.second } ?: 0f)
         return CarGeometry(pts, windows, doorLines, p(0.08f, yb) to p(L - 0.25f, yb), listOf(p(xr, r), p(xf, r)), r,
-            headlight, drl, taillight, extras, spare, minX, L, H + if (d.has("rr")) 0.06f else 0.015f)
+            headlight, drl, taillight, extras, spare, minX, L, H + if (d.has("rr")) 0.06f else 0.015f,
+            signature = sig, creases = creases, haunches = haunches, handles = handles, mirror = mirror, sill = sill,
+            pillarFill = pillarFill, drlLeg = drlLeg, windowCorner = if (lang.roundWindows) 1.2f else 0.4f)
     }
 
     private fun circle(cx: Float, cy: Float, rad: Float): List<Offset> =
@@ -407,6 +481,7 @@ object CarDesigns {
             BodyStyle.MPV -> Triple(4.40f, 1.65f, 2.70f)
             BodyStyle.VAN -> Triple(4.60f, 1.85f, 2.80f)
             BodyStyle.PICKUP -> Triple(5.30f, 1.82f, 3.10f)
+            BodyStyle.MOTO -> Triple(2.05f, 1.10f, 1.40f)
         }
         return Triple(l * f, h, wb * f)
     }

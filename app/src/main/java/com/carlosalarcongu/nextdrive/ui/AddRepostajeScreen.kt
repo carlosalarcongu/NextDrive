@@ -1,15 +1,18 @@
 package com.carlosalarcongu.nextdrive.ui
 
-import android.app.DatePickerDialog
 import android.widget.Toast
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import com.carlosalarcongu.nextdrive.ui.theme.LocalCategoryColors
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.AttachFile
-import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -18,7 +21,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.carlosalarcongu.nextdrive.data.Expense
-import java.util.Calendar
 import java.util.Locale
 
 /** Convierte lo escrito por el usuario ("1,589", "56.3 ") en número, o null. */
@@ -66,62 +68,113 @@ fun AddRepostajeScreen(vehicleId: Long, expenseId: Long? = null, viewModel: Next
         r.savedImageUri?.let { attachments = attachments + it }
     }
 
-    Scaffold(topBar = { TopAppBar(title = { Text("REPOSTAJE") }, navigationIcon = { IconButton(onClick = onNavigateBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Volver") } }, windowInsets = WindowInsets(0.dp, 0.dp, 0.dp, 0.dp)) }) { paddingValues ->
+    // Lógica omnidireccional: con dos valores cualesquiera se calcula el tercero
+    fun onPrice(text: String) {
+        pricePerLiter = text.replace(",", ".")
+        val p = parseUserDecimal(pricePerLiter); val l = parseUserDecimal(liters); val t = parseUserDecimal(totalCost)
+        if (p != null && l != null) totalCost = "%.2f".format(Locale.US, p * l)
+        else if (p != null && t != null && p > 0) liters = "%.2f".format(Locale.US, t / p)
+    }
+    fun onLiters(text: String) {
+        liters = text.replace(",", ".")
+        val l = parseUserDecimal(liters); val p = parseUserDecimal(pricePerLiter); val t = parseUserDecimal(totalCost)
+        if (l != null && p != null) totalCost = "%.2f".format(Locale.US, p * l)
+        else if (l != null && t != null && l > 0) pricePerLiter = "%.3f".format(Locale.US, t / l)
+    }
+    fun onTotal(text: String) {
+        totalCost = text.replace(",", ".")
+        val t = parseUserDecimal(totalCost); val l = parseUserDecimal(liters); val p = parseUserDecimal(pricePerLiter)
+        if (t != null && l != null && l > 0) pricePerLiter = "%.3f".format(Locale.US, t / l)
+        else if (t != null && p != null && p > 0) liters = "%.2f".format(Locale.US, t / p)
+    }
+    // Botón de importe rápido: el precio por litro manda; si no lo hay, solo se fija el total
+    fun quickAmount(euros: Int) {
+        totalCost = "%.2f".format(Locale.US, euros.toDouble())
+        val p = parseUserDecimal(pricePerLiter)
+        if (p != null && p > 0) liters = "%.2f".format(Locale.US, euros / p)
+        else parseUserDecimal(liters)?.takeIf { it > 0 }?.let { pricePerLiter = "%.3f".format(Locale.US, euros / it) }
+    }
+
+    fun save() {
+        val t = parseUserDecimal(totalCost)
+        val km = odometer.toIntOrNull()
+        when {
+            title.isBlank() || t == null || t <= 0 -> Toast.makeText(context, I18n.tr("Indica al menos el coste total"), Toast.LENGTH_SHORT).show()
+            else -> {
+                // Al editar se conservan el resto de campos del gasto (comentarios, grupo…)
+                val base = expenseToEdit ?: Expense(vehicleId = vehicleId, title = "", dateMillis = dateMillis, totalCost = t, category = "Repostaje", iconName = "Gasolinera")
+                val exp = base.copy(
+                    id = expenseId ?: 0, title = title.trim(), dateMillis = dateMillis, totalCost = t,
+                    pricePerLiter = parseUserDecimal(pricePerLiter), liters = parseUserDecimal(liters), registeredKm = km,
+                    attachedDocumentsUris = attachments.joinToString(",").ifBlank { null }
+                )
+                if (expenseId == null) viewModel.addExpense(exp) else viewModel.updateExpense(exp)
+                // El odómetro del repostaje actualiza los km del vehículo si son más recientes
+                val v = vehicle
+                if (km != null && v != null && km > (v.currentKm ?: 0)) viewModel.updateVehicle(v.copy(currentKm = km))
+                onNavigateBack()
+            }
+        }
+    }
+
+    val accent = LocalCategoryColors.current.fuel
+    // Capacidad aproximada del depósito según el modelo ("45 L"); desconocida en motos y eléctricos
+    val tank = remember(vehicle) {
+        vehicle?.let { v -> VehicleSpecsEngine.fuelTank(CarDesigns.designFor(v.brand, v.model, v.year), v.fuelType)?.filter(Char::isDigit)?.toIntOrNull() }
+    }
+
+    Scaffold(
+        bottomBar = { SaveBar(parseUserDecimal(totalCost)?.let { formatMoney(it, prefs) }, accent, ::save) },
+        topBar = { NdTopBar("REPOSTAJE", onBack = onNavigateBack) }
+    ) { paddingValues ->
         Column(
             modifier = Modifier.padding(paddingValues).fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            ReceiptScanCard(onResult = ::applyScan, scanner = scanner)
-
-            OutlinedTextField(value = title, onValueChange = { title = it }, label = { Text("Nombre (Ej: Repostaje Repsol)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
-                    value = formatDate(dateMillis, prefs), onValueChange = {}, readOnly = true,
-                    label = { Text("Fecha") },
-                    trailingIcon = {
-                        IconButton(onClick = {
-                            val cal = Calendar.getInstance().apply { timeInMillis = dateMillis }
-                            DatePickerDialog(context, { _, y, m, d ->
-                                cal.set(y, m, d); dateMillis = cal.timeInMillis.coerceAtMost(System.currentTimeMillis())
-                            }, cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), cal.get(Calendar.DAY_OF_MONTH)).apply {
-                                datePicker.maxDate = System.currentTimeMillis()
-                            }.show()
-                        }) { Icon(Icons.Default.CalendarMonth, "Cambiar fecha") }
-                    },
-                    modifier = Modifier.weight(1f)
-                )
-                OutlinedTextField(
-                    value = odometer, onValueChange = { odometer = it.filter { c -> c.isDigit() }.take(7) },
-                    label = { Text("Odómetro (${prefs.distUnit})") },
-                    placeholder = { vehicle?.currentKm?.let { Text("$it") } },
-                    supportingText = { Text("Para calcular el consumo") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword), singleLine = true,
-                    modifier = Modifier.weight(1f)
-                )
+            ExpenseHero(
+                color = accent, icon = Icons.Default.LocalGasStation, title = "Repostaje", vehicleName = vehicle?.let { holoDisplayName(it) } ?: "",
+                amount = totalCost, amountLabel = "Coste total (€)", onAmount = ::onTotal
+            ) {
+                Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(20, 30, 50, 70).forEach { euros ->
+                        Surface(
+                            onClick = { quickAmount(euros) }, shape = RoundedCornerShape(50), color = Color.White.copy(alpha = 0.2f), contentColor = Color.White,
+                            modifier = Modifier.weight(1f)
+                        ) { Text("$euros €", fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 1, modifier = Modifier.padding(vertical = 10.dp)) }
+                    }
+                }
             }
 
-            // Lógica omnidireccional: con dos valores cualesquiera se calcula el tercero
-            OutlinedTextField(value = pricePerLiter, onValueChange = {
-                pricePerLiter = it.replace(",", ".")
-                val p = parseUserDecimal(pricePerLiter); val l = parseUserDecimal(liters); val t = parseUserDecimal(totalCost)
-                if (p != null && l != null) totalCost = "%.2f".format(Locale.US, p * l)
-                else if (p != null && t != null && p > 0) liters = "%.2f".format(Locale.US, t / p)
-            }, label = { Text("Precio por litro (€/L)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, modifier = Modifier.fillMaxWidth())
+            ReceiptScanCard(onResult = ::applyScan, scanner = scanner)
 
-            OutlinedTextField(value = liters, onValueChange = {
-                liters = it.replace(",", ".")
-                val l = parseUserDecimal(liters); val p = parseUserDecimal(pricePerLiter); val t = parseUserDecimal(totalCost)
-                if (l != null && p != null) totalCost = "%.2f".format(Locale.US, p * l)
-                else if (l != null && t != null && l > 0) pricePerLiter = "%.3f".format(Locale.US, t / l)
-            }, label = { Text("Cantidad (litros)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, modifier = Modifier.fillMaxWidth())
+            FormSection("Combustible", Icons.Default.LocalGasStation, accent) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    TankGauge(parseUserDecimal(liters) ?: 0.0, tank, accent)
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        OutlinedTextField(
+                            value = liters, onValueChange = ::onLiters, label = { Text("Cantidad (litros)") }, leadingIcon = { Icon(Icons.Default.WaterDrop, null) },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, modifier = Modifier.fillMaxWidth()
+                        )
+                        OutlinedTextField(
+                            value = pricePerLiter, onValueChange = ::onPrice, label = { Text("Precio por litro (€/L)") }, leadingIcon = { Icon(Icons.Default.Euro, null) },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                }
+                Text("Con dos datos cualesquiera se calcula el tercero", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
 
-            OutlinedTextField(value = totalCost, onValueChange = {
-                totalCost = it.replace(",", ".")
-                val t = parseUserDecimal(totalCost); val l = parseUserDecimal(liters); val p = parseUserDecimal(pricePerLiter)
-                if (t != null && l != null && l > 0) pricePerLiter = "%.3f".format(Locale.US, t / l)
-                else if (t != null && p != null && p > 0) liters = "%.2f".format(Locale.US, t / p)
-            }, label = { Text("Coste total (€)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, modifier = Modifier.fillMaxWidth())
+            FormSection("Cuándo y dónde", Icons.Default.Place, accent) {
+                DateStrip(dateMillis, prefs, allowFuture = false) { dateMillis = it }
+                OutlinedTextField(
+                    value = odometer, onValueChange = { odometer = it.filter { c -> c.isDigit() }.take(7) },
+                    label = { Text("Odómetro (${prefs.distUnit})") }, leadingIcon = { Icon(Icons.Default.Speed, null) },
+                    placeholder = { vehicle?.currentKm?.let { Text("$it") } },
+                    supportingText = { Text("Para calcular el consumo") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword), singleLine = true, modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(value = title, onValueChange = { title = it }, label = { Text("Nombre (Ej: Repostaje Repsol)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            }
 
             if (attachments.isNotEmpty()) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -132,29 +185,6 @@ fun AddRepostajeScreen(vehicleId: Long, expenseId: Long? = null, viewModel: Next
                     TextButton(onClick = { attachments = emptyList() }) { Text("Quitar") }
                 }
             }
-
-            Spacer(modifier = Modifier.height(8.dp))
-            Button(onClick = {
-                val t = parseUserDecimal(totalCost)
-                val km = odometer.toIntOrNull()
-                when {
-                    title.isBlank() || t == null || t <= 0 -> Toast.makeText(context, "Indica al menos el coste total", Toast.LENGTH_SHORT).show()
-                    else -> {
-                        // Al editar se conservan el resto de campos del gasto (comentarios, grupo…)
-                        val base = expenseToEdit ?: Expense(vehicleId = vehicleId, title = "", dateMillis = dateMillis, totalCost = t, category = "Repostaje", iconName = "Gasolinera")
-                        val exp = base.copy(
-                            id = expenseId ?: 0, title = title.trim(), dateMillis = dateMillis, totalCost = t,
-                            pricePerLiter = parseUserDecimal(pricePerLiter), liters = parseUserDecimal(liters), registeredKm = km,
-                            attachedDocumentsUris = attachments.joinToString(",").ifBlank { null }
-                        )
-                        if (expenseId == null) viewModel.addExpense(exp) else viewModel.updateExpense(exp)
-                        // El odómetro del repostaje actualiza los km del vehículo si son más recientes
-                        val v = vehicle
-                        if (km != null && v != null && km > (v.currentKm ?: 0)) viewModel.updateVehicle(v.copy(currentKm = km))
-                        onNavigateBack()
-                    }
-                }
-            }, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text("GUARDAR") }
         }
     }
 }

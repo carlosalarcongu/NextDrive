@@ -1,5 +1,6 @@
 package com.carlosalarcongu.nextdrive.ui
 
+import android.net.Uri
 import android.Manifest
 import android.app.AlarmManager
 import android.content.Context
@@ -67,6 +68,7 @@ fun SettingsScreen(
     var showPrivacyDialog by remember { mutableStateOf(false) }
     var showTrashDialog by remember { mutableStateOf(false) }
     var showResetDialog by remember { mutableStateOf(false) }
+    var showCreditsDialog by remember { mutableStateOf(false) }
 
     val deletedVehicles by viewModel.deletedVehicles.collectAsState()
     val deletedExpenses by viewModel.deletedExpenses.collectAsState()
@@ -88,10 +90,10 @@ fun SettingsScreen(
             viewModel.exportDatabaseToJson { jsonString ->
                 try {
                     context.contentResolver.openOutputStream(it)?.use { os -> os.write(jsonString.toByteArray()) }
-                    Toast.makeText(context, "Copia de seguridad exportada", Toast.LENGTH_LONG).show()
+                    Toast.makeText(context, I18n.tr("Copia de seguridad exportada"), Toast.LENGTH_LONG).show()
                     feedback(FeedbackType.SUCCESS)
                 } catch (e: Exception) {
-                    Toast.makeText(context, "No se pudo guardar la copia", Toast.LENGTH_LONG).show()
+                    Toast.makeText(context, I18n.tr("No se pudo guardar la copia"), Toast.LENGTH_LONG).show()
                     feedback(FeedbackType.ERROR)
                 }
             }
@@ -106,15 +108,15 @@ fun SettingsScreen(
                 } ?: throw IllegalStateException("Archivo vacío")
                 viewModel.importDatabaseFromJson(jsonString) { success ->
                     if (success) {
-                        Toast.makeText(context, "Datos restaurados", Toast.LENGTH_LONG).show()
+                        Toast.makeText(context, I18n.tr("Datos restaurados"), Toast.LENGTH_LONG).show()
                         feedback(FeedbackType.SUCCESS)
                     } else {
-                        Toast.makeText(context, "El archivo no es una copia válida de NextDrive", Toast.LENGTH_LONG).show()
+                        Toast.makeText(context, I18n.tr("El archivo no es una copia válida de NextDrive"), Toast.LENGTH_LONG).show()
                         feedback(FeedbackType.ERROR)
                     }
                 }
             } catch (e: Exception) {
-                Toast.makeText(context, "No se pudo leer el archivo", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, I18n.tr("No se pudo leer el archivo"), Toast.LENGTH_SHORT).show()
                 feedback(FeedbackType.ERROR)
             }
         }
@@ -189,9 +191,19 @@ fun SettingsScreen(
                     checked = prefs.boldText, icon = Icons.Default.FormatBold
                 ) { onUpdatePref(PrefKeys.BOLD_TEXT, it) }
                 SwitchRow(
+                    title = "Cristal líquido", subtitle = "Fondo fluido y paneles translúcidos con desenfoque",
+                    checked = prefs.liquidGlass, icon = Icons.Default.BlurOn
+                ) { onUpdatePref(PrefKeys.LIQUID_GLASS, it) }
+                SwitchRow(
                     title = "Reducir animaciones", subtitle = "Elimina movimientos no esenciales",
                     checked = prefs.reduceMotion, icon = Icons.Default.MotionPhotosOff
                 ) { onUpdatePref(PrefKeys.REDUCE_MOTION, it) }
+                ChoiceRow(
+                    title = "Coches aparcando al abrir", icon = Icons.Default.DirectionsCar,
+                    subtitle = if (prefs.reduceMotion) "Desactivado por Reducir animaciones" else "Toca el garaje para saltarla",
+                    options = listOf("LENTA" to "Lenta", "NORMAL" to "Normal", "RAPIDA" to "Rápida", "NO" to "Desactivada"),
+                    selectedKey = prefs.parkingAnim
+                ) { onUpdatePref(PrefKeys.PARKING_ANIM, it) }
             }
 
             // ------------------------------------------------------------ Respuesta
@@ -301,8 +313,13 @@ fun SettingsScreen(
             }
 
             // ------------------------------------------------------------ Unidades
-            SectionHeader("Unidades y formato", Icons.Default.Straighten, Modifier.padding(horizontal = 16.dp))
+            SectionHeader("Idioma y formato", Icons.Default.Straighten, Modifier.padding(horizontal = 16.dp))
             SettingsCard {
+                ChoiceRow(
+                    "Idioma",
+                    listOf("SYSTEM" to "Según el sistema") + I18n.languages.map { (code, name) -> code to name },
+                    prefs.language, Icons.Default.Translate
+                ) { onUpdatePref(PrefKeys.LANGUAGE, it) }
                 ChoiceRow("Distancia", listOf("Kilómetros" to "Kilómetros", "Millas" to "Millas"), prefs.unitDist, Icons.Default.Route) { onUpdatePref(PrefKeys.UNIT_DIST, it) }
                 ChoiceRow("Moneda", listOf("Euros (€)" to "Euros (€)", "Dólares ($)" to "Dólares ($)"), prefs.unitCurr, Icons.Default.Payments) { onUpdatePref(PrefKeys.UNIT_CURR, it) }
                 ChoiceRow("Volumen", listOf("Litros" to "Litros", "Galones" to "Galones"), prefs.unitVol, Icons.Default.WaterDrop) { onUpdatePref(PrefKeys.UNIT_VOL, it) }
@@ -332,6 +349,7 @@ fun SettingsScreen(
                     val sendIntent = Intent(Intent.ACTION_SEND).apply { putExtra(Intent.EXTRA_TEXT, "¡Prueba NextDrive para gestionar tu coche! https://github.com/carlosalarcongu/NextDrive.git"); type = "text/plain" }
                     context.startActivity(Intent.createChooser(sendIntent, "Compartir vía..."))
                 }
+                ActionRow("Créditos de las fotos", "Autores y licencias de los diseños de fábrica", Icons.Default.PhotoLibrary) { showCreditsDialog = true }
                 ActionRow("Restablecer apariencia", "Vuelve al aspecto original (no borra datos)", Icons.Default.SettingsBackupRestore) { showResetDialog = true }
             }
 
@@ -342,6 +360,25 @@ fun SettingsScreen(
             )
         }
 
+        if (showCreditsDialog) {
+            val designs = remember { FactoryDesigns.all(context) }
+            AlertDialog(
+                onDismissRequest = { showCreditsDialog = false },
+                title = { Text("Créditos de las fotos") },
+                text = {
+                    LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        item { Text("Fotografías de Wikimedia Commons, recortadas y pasadas a escala de grises. Cada imagen modificada mantiene la licencia de su original.", style = MaterialTheme.typography.bodySmall) }
+                        items(designs) { d ->
+                            Column(Modifier.fillMaxWidth().clickable { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(d.sourceUrl))) } }) {
+                                Text(d.title, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
+                                Text("${d.author} · ${d.license}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                    }
+                },
+                confirmButton = { TextButton(onClick = { showCreditsDialog = false }) { Text("Cerrar") } }
+            )
+        }
         if (showResetDialog) {
             AlertDialog(
                 onDismissRequest = { showResetDialog = false },

@@ -65,6 +65,16 @@ class NextDriveViewModel(private val dao: NextDriveDao) : ViewModel() {
         dao.updateExpense(expense.copy(isAttended = true))
     }
 
+    val allServiceIntervals: StateFlow<List<ServiceInterval>> = dao.getAllServiceIntervals().stateIn(scope = viewModelScope, started = SharingStarted.WhileSubscribed(5000), initialValue = emptyList())
+
+    /** Fija o cambia el recordatorio de un registro (también convierte en firme una estimación). */
+    fun setReminder(expense: Expense, dateMillis: Long, km: Int?) = viewModelScope.launch(Dispatchers.IO) {
+        dao.updateExpense(expense.copy(hasReminder = true, isAttended = false, reminderType = "AMBOS", reminderDateMillis = dateMillis, reminderKm = km, reminderTimePeriod = null))
+    }
+    fun clearReminder(expense: Expense) = viewModelScope.launch(Dispatchers.IO) {
+        dao.updateExpense(expense.copy(hasReminder = false, reminderType = null, reminderDateMillis = null, reminderKm = null, reminderTimePeriod = null))
+    }
+
     fun getExpenseById(id: Long): Flow<Expense> = dao.getExpenseById(id)
     fun getExpensesForVehicle(vehicleId: Long): Flow<List<Expense>> = dao.getExpensesForVehicle(vehicleId)
     fun getUniqueExpensesHistory(): Flow<List<Expense>> = dao.getUniqueExpensesHistory()

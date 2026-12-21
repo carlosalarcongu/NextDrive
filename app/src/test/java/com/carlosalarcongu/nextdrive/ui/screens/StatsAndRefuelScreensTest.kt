@@ -1,5 +1,13 @@
 package com.carlosalarcongu.nextdrive.ui.screens
 
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.BarChart
+import androidx.compose.material.icons.filled.DirectionsCar
+import androidx.compose.material.icons.filled.EventNote
+import androidx.compose.material.icons.filled.LocalGasStation
+import com.carlosalarcongu.nextdrive.ui.theme.LiquidGlassBackground
+import dev.chrisbanes.haze.haze
 import android.graphics.Bitmap
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.*
@@ -145,5 +153,53 @@ class StatsAndRefuelScreensTest {
         assertEquals(60.0, e.totalCost, 0.001)
         assertEquals(1650, e.registeredKm)
         assertNotNull(e.pricePerLiter)
+    }
+
+    // ------------------------------------------------------------------ Cristal líquido
+
+    private fun showGlass(dark: Boolean, content: @androidx.compose.runtime.Composable () -> Unit) = compose.setContent {
+        NextDriveTheme(themeMode = if (dark) "DARK" else "LIGHT", reduceMotion = true, liquidGlass = true) {
+            CompositionLocalProvider(LocalUserPrefs provides UserPrefs(useVibration = false)) { GlassFrame(dark, content) }
+        }
+    }
+
+    @Test fun `interfaz de cristal liquido en claro y oscuro`() {
+        seedYear()
+        showGlass(dark = false) { StatisticsPanelScreen(vehicleId = null, viewModel = vm, onNavigateBack = {}, onNavigateToForecast = {}, onNavigateToSettings = {}) }
+        compose.waitUntil(5000) { compose.onAllNodesWithText("Gráficas").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Gráficas").assertExists()
+        saveScreenshot("glass_claro")
+    }
+
+    @Test fun `interfaz de cristal liquido en oscuro con el formulario de intervenciones`() {
+        dao.insertVehicle(vehicle(1, model = "León", brand = "SEAT"))
+        showGlass(dark = true) { InterventionScreen(1, null, null, null, vm, onNavigateBack = {}) }
+        compose.waitUntil(5000) { compose.onAllNodesWithText("¿Qué quieres registrar?").fetchSemanticsNodes().isNotEmpty() }
+        saveScreenshot("glass_oscuro")
+    }
+}
+
+/** Marco de la app con cristal líquido: fondo fluido, contenido y barra flotante desenfocada. */
+@androidx.compose.runtime.Composable
+private fun GlassFrame(dark: Boolean, content: @androidx.compose.runtime.Composable () -> Unit) {
+    val scheme = androidx.compose.material3.MaterialTheme.colorScheme
+    val haze = androidx.compose.runtime.remember { dev.chrisbanes.haze.HazeState() }
+    androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize()) {
+        LiquidGlassBackground(
+            base = if (dark) androidx.compose.ui.graphics.Color(0xFF070A10) else androidx.compose.ui.graphics.Color(0xFFF3F5FA),
+            colors = listOf(scheme.primary, scheme.tertiary, scheme.secondary), reduceMotion = true, dark = dark
+        )
+        androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize().haze(haze)) { content() }
+        androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize(), contentAlignment = androidx.compose.ui.Alignment.BottomCenter) {
+            GlassNavigationBar(
+                hazeState = haze,
+                items = listOf(
+                    GlassNavItem("Garaje", Icons.Default.DirectionsCar, false) {},
+                    GlassNavItem("Precios", Icons.Default.LocalGasStation, false) {},
+                    GlassNavItem("Gráficas", Icons.Default.BarChart, true) {},
+                    GlassNavItem("Próximos", Icons.Default.EventNote, false) {}
+                )
+            )
+        }
     }
 }

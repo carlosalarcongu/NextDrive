@@ -39,13 +39,7 @@ fun ForecastScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text("ESTIMACIÓN ANUAL", fontWeight = FontWeight.Bold) },
-                navigationIcon = {
-                    IconButton(onClick = onNavigateBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "") }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background), windowInsets = WindowInsets(0.dp, 0.dp, 0.dp, 0.dp)
-            )
+            NdTopBar("ESTIMACIÓN ANUAL", onBack = onNavigateBack)
         }
     ) { paddingValues ->
         Column(modifier = Modifier.fillMaxSize().padding(paddingValues)) {

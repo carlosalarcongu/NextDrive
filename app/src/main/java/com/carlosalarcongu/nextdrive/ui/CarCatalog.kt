@@ -4,7 +4,7 @@ package com.carlosalarcongu.nextdrive.ui
 enum class BodyStyle(val label: String) {
     MICRO("Urbano"), HATCHBACK("Compacto"), SEDAN("Berlina"), ESTATE("Familiar"),
     SUV("SUV"), OFFROAD("Todoterreno"), COUPE("Coupé"), CONVERTIBLE("Descapotable"),
-    MPV("Monovolumen"), VAN("Furgoneta"), PICKUP("Pick-up")
+    MPV("Monovolumen"), VAN("Furgoneta"), PICKUP("Pick-up"), MOTO("Moto")
 }
 
 data class CatalogModel(val name: String, val body: BodyStyle)
@@ -181,8 +181,40 @@ object CarCatalog {
         )
     )
 
+    /** Más modelos allá de los 10 típicos: clásicos extendidos, el resto de la gama Mercedes y las motos KTM. */
+    val more: Map<String, List<CatalogModel>> = linkedMapOf(
+        "KTM" to listOf(
+            m("125 Duke", MOTO), m("390 Duke", MOTO), m("690 Duke", MOTO), m("790 Duke", MOTO), m("890 Duke", MOTO),
+            m("1290 Super Duke R", MOTO), m("RC 125", MOTO), m("RC 390", MOTO), m("390 Adventure", MOTO), m("890 Adventure", MOTO)
+        ),
+        "Toyota" to listOf(m("Prius+", MPV), m("Auris", HB), m("Corolla Sedan", SD)),
+        "Audi" to listOf(m("A2", HB), m("A8", SD), m("R8", CP), m("TT Roadster", CV)),
+        "Volkswagen" to listOf(m("Scirocco", CP), m("Sharan", MPV), m("Amarok", PU)),
+        "Peugeot" to listOf(m("307", HB), m("206 SD", SD)),
+        "Renault" to listOf(m("5", HB), m("Laguna", HB)),
+        "Mercedes-Benz" to listOf(
+            m("190", SD), m("190 SL", CV), m("560 SEC", CP), m("Clase CLS", SD), m("Clase CLK", CP), m("Clase GLB", SUV), m("Clase GLK", SUV), m("Clase GL", SUV), m("Clase GLS", SUV),
+            m("Clase M", SUV), m("Clase R", MPV), m("Clase SL", CV), m("Clase SLK", CV), m("Clase V", VAN), m("Clase X", PU),
+            m("Vito", VAN), m("Viano", VAN), m("300 SL", CP), m("SLS AMG", CP), m("AMG GT", CP),
+            m("EQA", SUV), m("EQB", SUV), m("EQC", SUV), m("EQE", SD), m("EQS", SD)
+        )
+    )
+
+    /** Fabricantes que solo hacen motos: aunque el modelo no esté en el catálogo, no es un coche. */
+    private val motorcycleBrands = setOf(
+        "ktm", "yamaha", "kawasaki", "ducati", "harley-davidson", "harley davidson", "triumph", "vespa", "piaggio", "aprilia", "royal enfield",
+        "kymco", "sym", "husqvarna", "benelli", "moto guzzi", "mv agusta", "gasgas", "gas gas", "rieju", "derbi", "keeway", "indian", "cfmoto", "bmw motorrad"
+    )
+
+    private fun modelsOf(brand: String?): List<CatalogModel>? {
+        val key = normalize(brand)
+        val found = (brands.entries + more.entries).filter { normalize(it.key) == key }
+        return if (found.isEmpty()) null else found.flatMap { it.value }
+    }
+
     /** Nombres de modelos por marca, para las sugerencias del formulario. */
-    val modelNames: Map<String, List<String>> = brands.mapValues { (_, list) -> list.map { it.name } }
+    val modelNames: Map<String, List<String>> =
+        (brands.keys + more.keys).sortedBy { normalize(it) }.associateWith { b -> (brands[b].orEmpty() + more[b].orEmpty()).map { it.name } }
 
     /**
      * Carrocería de un vehículo: primero se busca en el catálogo (sin distinguir mayúsculas
@@ -191,7 +223,8 @@ object CarCatalog {
     fun bodyStyleFor(brand: String?, model: String?): BodyStyle {
         val modelKey = normalize(model)
         if (modelKey.isEmpty()) return BodyStyle.HATCHBACK
-        val brandModels = brands.entries.firstOrNull { normalize(it.key) == normalize(brand) }?.value
+        if (normalize(brand) in motorcycleBrands) return BodyStyle.MOTO
+        val brandModels = modelsOf(brand)
         brandModels?.firstOrNull { normalize(it.name) == modelKey }?.let { return it.body }
         // Palabras que fijan la carrocería aunque el modelo base esté en el catálogo ("Astra Cabrio")
         val words = modelKey.split(Regex("[^a-z0-9]+")).filter { it.isNotEmpty() }.toSet()
@@ -234,3 +267,4 @@ private val MPV = BodyStyle.MPV
 private val VAN = BodyStyle.VAN
 private val PU = BodyStyle.PICKUP
 private val MICRO = BodyStyle.MICRO
+private val MOTO = BodyStyle.MOTO

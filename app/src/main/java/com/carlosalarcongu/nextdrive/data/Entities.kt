@@ -14,7 +14,9 @@ data class Vehicle(
     val imageUri: String? = null, val nickname: String? = null, val engineName: String? = null,
     val horsepower: Int? = null, val colorHex: String? = null,
     val isDeleted: Boolean = false, val parkingLat: Double? = null,
-    val parkingLon: Double? = null, val parkingTimeMillis: Long? = null
+    val parkingLon: Double? = null, val parkingTimeMillis: Long? = null,
+    /** Ficha técnica editada por el usuario (JSON de [com.carlosalarcongu.nextdrive.ui.VehicleSpecs]); null = valores de referencia. */
+    val specsJson: String? = null
 )
 
 @Entity(tableName = "expenses", foreignKeys = [ForeignKey(entity = Vehicle::class, parentColumns = ["id"], childColumns = ["vehicleId"], onDelete = ForeignKey.CASCADE)])
@@ -31,7 +33,9 @@ data class Expense(
     val attachedDocumentsUris: String? = null,
     val registeredKm: Int? = null,
     val isDeleted: Boolean = false,
-    val isAttended: Boolean = false
+    val isAttended: Boolean = false,
+    /** Datos propios del tipo de intervención (JSON de [com.carlosalarcongu.nextdrive.ui.InterventionDetails]). */
+    val details: String? = null
 )
 
 @Entity(tableName = "document_folders", foreignKeys = [ForeignKey(entity = Vehicle::class, parentColumns = ["id"], childColumns = ["vehicleId"], onDelete = ForeignKey.CASCADE)])
@@ -86,5 +90,7 @@ val predefinedServices = listOf(
     ServiceDef("Reparación corporal", 0, 0),
     ServiceDef("Evacuación / Grúa", 100000, 72),
     ServiceDef("Actualización KM", 10000, 6),
+    ServiceDef("Batería", 60000, 48),
+    ServiceDef("Alineación y equilibrado", 20000, 12),
     ServiceDef("Otro servicio", 20000, 12)
 )

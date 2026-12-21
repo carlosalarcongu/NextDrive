@@ -114,4 +114,38 @@ class CarDesignTest {
         assertTrue(CarDesigns.geometry(unknown).body.size > 6)
         assertNull(CarDesigns.designFor("SEAT", "", 2010).generation)
     }
+
+    @Test fun `Golf, Polo y A3 no se dibujan igual`() {
+        val golf = CarDesigns.designFor("Volkswagen", "Golf", 2016)
+        val polo = CarDesigns.designFor("Volkswagen", "Polo", 2019)
+        val a3 = CarDesigns.designFor("Audi", "A3", 2017)
+        val geos = listOf(golf, polo, a3).map { CarDesigns.geometry(it) }
+        assertEquals("llantas distintas", 3, geos.map { it.signature!!.wheel }.toSet().size)
+        assertEquals("perfiles distintos", 3, geos.map { it.body }.toSet().size)
+        // Rasgos de marca: Audi lleva caderas marcadas y luz diurna en L; VW, el pilar C grueso
+        assertTrue(geos[2].haunches.isNotEmpty() && geos[2].drlLeg != null)
+        assertTrue(geos[0].haunches.isEmpty())
+        assertEquals(CPillar.THICK, geos[0].signature!!.language.cPillar)
+        assertEquals(CPillar.HOFMEISTER, CarDesigns.geometry(CarDesigns.designFor("BMW", "Serie 3", 2020)).signature!!.language.cPillar)
+    }
+
+    @Test fun `dentro de cada marca no hay dos modelos con el mismo dibujo`() {
+        val problems = CarCatalog.brands.mapNotNull { (brand, models) ->
+            val drawings = models.map { m ->
+                val g = CarDesigns.geometry(CarDesigns.designFor(brand, m.name, 2020))
+                m.name to Triple(g.body.map { Math.round(it.x * 100) to Math.round(it.y * 100) }, g.signature!!.wheel, g.windows.size)
+            }
+            val dupes = drawings.groupBy { it.second }.filter { it.value.size > 1 }.map { it.value.map { p -> p.first } }
+            if (dupes.isEmpty()) null else "$brand: $dupes"
+        }
+        assertTrue("mismos dibujos: $problems", problems.isEmpty())
+    }
+
+    @Test fun `la firma es estable para el mismo coche`() {
+        val a = CarSignatures.signatureFor(CarDesigns.designFor("SEAT", "León", 2018))
+        val b = CarSignatures.signatureFor(CarDesigns.designFor("SEAT", "León", 2018))
+        assertEquals(a, b)
+        val other = CarSignatures.signatureFor(CarDesigns.designFor("SEAT", "León", 2005))
+        assertTrue("otra generación, otra firma", a.fingerprint != other.fingerprint)
+    }
 }

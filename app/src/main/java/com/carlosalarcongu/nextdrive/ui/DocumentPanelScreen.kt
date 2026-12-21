@@ -52,17 +52,15 @@ fun DocumentPanelScreen(vehicleId: Long, viewModel: NextDriveViewModel, onNaviga
             val mimeType = context.contentResolver.getType(it) ?: "application/octet-stream"
             val name = it.lastPathSegment ?: "Nuevo Documento"
             viewModel.addDocument(Document(vehicleId = vehicleId, folderId = currentFolderId, name = name, uriString = it.toString(), mimeType = mimeType))
-            Toast.makeText(context, "Guardado", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, I18n.tr("Guardado"), Toast.LENGTH_SHORT).show()
         }
     }
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(if (currentFolderId == null) "DOCUMENTACIÓN" else allFolders.find{it.id == currentFolderId}?.name?.uppercase() ?: "CARPETA") },
-                navigationIcon = {
-                    IconButton(onClick = { if (currentFolderId != null) currentFolderId = null else onNavigateBack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "") }
-                }, windowInsets = WindowInsets(0.dp, 0.dp, 0.dp, 0.dp)
+            NdTopBar(
+                title = if (currentFolderId == null) "DOCUMENTACIÓN" else allFolders.find { it.id == currentFolderId }?.name?.uppercase() ?: "CARPETA",
+                onBack = { if (currentFolderId != null) currentFolderId = null else onNavigateBack() }
             )
         },
         floatingActionButton = {
@@ -97,7 +95,7 @@ fun DocumentPanelScreen(vehicleId: Long, viewModel: NextDriveViewModel, onNaviga
             } else {
                 items(docsToShow) { doc ->
                     Card(modifier = Modifier.fillMaxWidth().clickable {
-                        try { context.startActivity(Intent(Intent.ACTION_VIEW).apply { setDataAndType(Uri.parse(doc.uriString), doc.mimeType); flags = Intent.FLAG_GRANT_READ_URI_PERMISSION }) } catch (e: Exception) { Toast.makeText(context, "Sin app", Toast.LENGTH_SHORT).show() }
+                        try { context.startActivity(Intent(Intent.ACTION_VIEW).apply { setDataAndType(Uri.parse(doc.uriString), doc.mimeType); flags = Intent.FLAG_GRANT_READ_URI_PERMISSION }) } catch (e: Exception) { Toast.makeText(context, I18n.tr("Sin app"), Toast.LENGTH_SHORT).show() }
                     }) {
                         Row(modifier = Modifier.padding(8.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             // VISTA PREVIA DEL DOCUMENTO

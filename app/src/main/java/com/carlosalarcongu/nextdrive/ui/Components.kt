@@ -32,39 +32,27 @@ import androidx.compose.ui.unit.dp
 import com.carlosalarcongu.nextdrive.R
 
 /**
- * Barra superior común a toda la app: compacta, con título marcado como encabezado
- * para TalkBack y botón de volver accesible.
+ * Cabecera de las pantallas secundarias. No es una barra: el botón de volver, el título y las
+ * acciones van directamente sobre el fondo de la pantalla.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NdTopBar(
     title: String,
     onBack: (() -> Unit)? = null,
-    containerColor: Color = MaterialTheme.colorScheme.background,
     navigationIcon: (@Composable () -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {}
 ) {
     val feedback = rememberFeedback()
-    Surface(shadowElevation = 3.dp, color = containerColor) {
-        TopAppBar(
-            title = {
-                Text(
-                    title, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.semantics { heading() }
-                )
-            },
-            navigationIcon = {
-                when {
-                    navigationIcon != null -> navigationIcon()
-                    onBack != null -> IconButton(onClick = { feedback(FeedbackType.SELECT); onBack() }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
-                    }
-                }
-            },
-            actions = actions,
-            colors = TopAppBarDefaults.topAppBarColors(containerColor = containerColor),
-            windowInsets = WindowInsets(0.dp, 0.dp, 0.dp, 0.dp)
+    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+        when {
+            navigationIcon != null -> navigationIcon()
+            onBack != null -> FloatingAction(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.action_back)) { feedback(FeedbackType.SELECT); onBack() }
+        }
+        Text(
+            title, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onBackground, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f).padding(horizontal = 12.dp).semantics { heading() }
         )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), content = actions)
     }
 }
 

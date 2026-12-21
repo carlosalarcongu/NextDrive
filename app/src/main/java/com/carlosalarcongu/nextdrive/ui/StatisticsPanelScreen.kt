@@ -82,25 +82,21 @@ fun StatisticsPanelScreen(
     val years = remember(relevant) { StatsEngine.yearComparison(relevant, now) }
     val perVehicle = remember(inPeriod, allVehicles) { StatsEngine.vehicleTotals(inPeriod, allVehicles) }
 
-    Scaffold(
-        topBar = {
-            NdTopBar(
-                title = if (vehicleId == null) "GRÁFICAS" else "ESTADÍSTICAS DEL VEHÍCULO",
-                onBack = if (vehicleId != null) onNavigateBack else null,
-                actions = { if (vehicleId == null) IconButton(onClick = onNavigateToSettings) { Icon(Icons.Default.Settings, "Ajustes") } }
-            )
-        }
-    ) { padding ->
+    Column(Modifier.fillMaxSize().statusBarsPadding()) {
+        if (vehicleId != null) NdTopBar("ESTADÍSTICAS DEL VEHÍCULO", onBack = onNavigateBack)
         Column(
-            Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp + LocalBottomSpace.current),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Filtros: en una sola fila sobre las gráficas
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                StatsPeriod.entries.forEach { p ->
-                    FilterChip(selected = period == p, onClick = { period = p }, label = { Text(p.label) })
+            // Filtros y ajustes, en una sola fila sobre las gráficas
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    StatsPeriod.entries.forEach { p ->
+                        FilterChip(selected = period == p, onClick = { period = p }, label = { Text(p.label) })
+                    }
+                    if (vehicleId == null && activeVehicles.size > 1) VehicleFilter(activeVehicles, selectedVehicle) { selectedVehicle = it }
                 }
-                if (vehicleId == null && activeVehicles.size > 1) VehicleFilter(activeVehicles, selectedVehicle) { selectedVehicle = it }
+                if (vehicleId == null) { Spacer(Modifier.width(10.dp)); SettingsAction(onNavigateToSettings) }
             }
 
             if (inPeriod.isEmpty()) {

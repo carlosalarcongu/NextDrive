@@ -1,0 +1,710 @@
+# es	en	fr	it	ar · clave: el texto en español tal como aparece en la app; {} marca un dato variable
+Garaje	Garage	Garage	Garage	المرآب
+Precios	Prices	Prix	Prezzi	الأسعار
+Gráficas	Charts	Graphiques	Grafici	الرسوم البيانية
+Próximos	Upcoming	À venir	In arrivo	القادمة
+Ajustes	Settings	Paramètres	Impostazioni	الإعدادات
+AJUSTES	SETTINGS	PARAMÈTRES	IMPOSTAZIONI	الإعدادات
+Volver	Back	Retour	Indietro	رجوع
+Cambiar	Change	Modifier	Cambia	تغيير
+Cerrar	Close	Fermer	Chiudi	إغلاق
+No disponible	Not available	Non disponible	Non disponibile	غير متاح
+Aceptar	OK	OK	OK	موافق
+Cancelar	Cancel	Annuler	Annulla	إلغاء
+Guardar	Save	Enregistrer	Salva	حفظ
+GUARDAR	SAVE	ENREGISTRER	SALVA	حفظ
+Guardado	Saved	Enregistré	Salvato	تم الحفظ
+Borrar	Delete	Supprimer	Elimina	حذف
+Editar	Edit	Modifier	Modifica	تعديل
+Añadir	Add	Ajouter	Aggiungi	إضافة
+Quitar	Remove	Retirer	Rimuovi	إزالة
+Crear	Create	Créer	Crea	إنشاء
+Renombrar	Rename	Renommer	Rinomina	إعادة تسمية
+Restablecer	Reset	Réinitialiser	Ripristina	إعادة تعيين
+Restaurar	Restore	Restaurer	Ripristina	استعادة
+Reintentar	Retry	Réessayer	Riprova	إعادة المحاولة
+Refrescar	Refresh	Actualiser	Aggiorna	تحديث
+Seleccionar	Select	Sélectionner	Seleziona	تحديد
+Seleccionado	Selected	Sélectionné	Selezionato	محدد
+Elegido	Chosen	Choisi	Scelto	مختار
+Establecer	Set	Définir	Imposta	تعيين
+Entendido	Got it	Compris	Capito	فهمت
+Probar	Try	Essayer	Prova	تجربة
+Opcional	Optional	Facultatif	Facoltativo	اختياري
+Atención	Attention	Attention	Attenzione	تنبيه
+Correcto	Correct	Correct	Corretto	صحيح
+Subir	Move up	Monter	Sposta su	نقل لأعلى
+Bajar	Move down	Descendre	Sposta giù	نقل لأسفل
+Desplegar	Expand	Déplier	Espandi	توسيع
+Organizar	Arrange	Organiser	Organizza	ترتيب
+Liberar	Release	Libérer	Libera	تحرير
+Foto	Photo	Photo	Foto	صورة
+Logo	Logo	Logo	Logo	الشعار
+Galería	Gallery	Galerie	Galleria	المعرض
+Hacer foto	Take photo	Prendre une photo	Scatta foto	التقاط صورة
+Nueva foto	New photo	Nouvelle photo	Nuova foto	صورة جديدة
+Fecha	Date	Date	Data	التاريخ
+Cambiar fecha	Change date	Changer la date	Cambia data	تغيير التاريخ
+Total	Total	Total	Totale	المجموع
+Total: {}	Total: {}	Total : {}	Totale: {}	المجموع: {}
+Estado	Status	État	Stato	الحالة
+Resultado	Result	Résultat	Risultato	النتيجة
+Observaciones	Notes	Observations	Note	ملاحظات
+Adjuntar	Attach	Joindre	Allega	إرفاق
+1 adjunto	1 attachment	1 pièce jointe	1 allegato	مرفق واحد
+{} adjuntos	{} attachments	{} pièces jointes	{} allegati	{} مرفقات
+Ticket adjunto	Receipt attached	Ticket joint	Scontrino allegato	الإيصال مرفق
+Sin app	No app	Aucune app	Nessuna app	لا يوجد تطبيق
+MI GARAJE	MY GARAGE	MON GARAGE	IL MIO GARAGE	مرآبي
+GARAJE	GARAGE	GARAGE	GARAGE	المرآب
+SIN VEHÍCULOS	NO VEHICLES	AUCUN VÉHICULE	NESSUN VEICOLO	لا توجد مركبات
+1 VEHÍCULO	1 VEHICLE	1 VÉHICULE	1 VEICOLO	مركبة واحدة
+{} VEHÍCULOS	{} VEHICLES	{} VÉHICULES	{} VEICOLI	{} مركبات
+1 PLAZA OCUPADA	1 BAY TAKEN	1 PLACE OCCUPÉE	1 POSTO OCCUPATO	موقف واحد مشغول
+{} PLAZAS OCUPADAS	{} BAYS TAKEN	{} PLACES OCCUPÉES	{} POSTI OCCUPATI	{} مواقف مشغولة
+PLAZA LIBRE	FREE BAY	PLACE LIBRE	POSTO LIBERO	موقف شاغر
+PLAZA {}/{}	BAY {}/{}	PLACE {}/{}	POSTO {}/{}	الموقف {}/{}
+Tu garaje está vacío	Your garage is empty	Votre garage est vide	Il tuo garage è vuoto	مرآبك فارغ
+Añade tu primer vehículo para aparcarlo aquí en holograma.	Add your first vehicle to park it here as a hologram.	Ajoutez votre premier véhicule pour le garer ici en hologramme.	Aggiungi il tuo primo veicolo per parcheggiarlo qui in ologramma.	أضف مركبتك الأولى لركنها هنا كصورة ثلاثية الأبعاد.
+Añadir vehículo	Add vehicle	Ajouter un véhicule	Aggiungi veicolo	إضافة مركبة
+Plaza anterior	Previous bay	Place précédente	Posto precedente	الموقف السابق
+Plaza siguiente	Next bay	Place suivante	Posto successivo	الموقف التالي
+Abrir panel	Open dashboard	Ouvrir le tableau de bord	Apri pannello	فتح اللوحة
+Actualizar kilómetros	Update mileage	Mettre à jour le kilométrage	Aggiorna chilometri	تحديث العداد
+Actualizar Odómetro	Update odometer	Mettre à jour le compteur	Aggiorna contachilometri	تحديث عداد المسافة
+Repostaje rápido	Quick refuel	Plein rapide	Rifornimento rapido	تزود سريع بالوقود
+Aparcamiento guardado	Parking saved	Stationnement enregistré	Parcheggio salvato	تم حفظ موقع الركن
++ Sumar	+ Add	+ Ajouter	+ Somma	+ إضافة
+¿Cuántos {} has hecho?	How many {} have you driven?	Combien de {} avez-vous parcourus ?	Quanti {} hai percorso?	كم {} قطعت؟
+Nuevo valor ({})	New value ({})	Nouvelle valeur ({})	Nuovo valore ({})	قيمة جديدة ({})
+1 seleccionado	1 selected	1 sélectionné	1 selezionato	عنصر واحد محدد
+{} seleccionados	{} selected	{} sélectionnés	{} selezionati	{} محددة
+Garaje en primera persona con {} vehículos. Arrastra hacia arriba para avanzar.	First-person garage with {} vehicles. Drag up to move forward.	Garage en vue subjective avec {} véhicules. Faites glisser vers le haut pour avancer.	Garage in prima persona con {} veicoli. Trascina verso l'alto per avanzare.	مرآب بمنظور الشخص الأول يضم {} مركبات. اسحب لأعلى للتقدم.
+ODÓMETRO	ODOMETER	COMPTEUR	CONTACHILOMETRI	عداد المسافة
+ODÓMETRO: {}	ODOMETER: {}	COMPTEUR : {}	CONTACHILOMETRI: {}	عداد المسافة: {}
+Kilómetros	Kilometres	Kilomètres	Chilometri	كيلومترات
+Millas	Miles	Miles	Miglia	أميال
+Litros	Litres	Litres	Litri	لترات
+Galones	Gallons	Gallons	Galloni	غالونات
+Euros (€)	Euros (€)	Euros (€)	Euro (€)	يورو (€)
+Dólares ($)	Dollars ($)	Dollars ($)	Dollari ($)	دولار ($)
+Berlina	Saloon	Berline	Berlina	سيدان
+Compacto	Hatchback	Compacte	Compatta	هاتشباك
+Todoterreno	Off-roader	Tout-terrain	Fuoristrada	سيارة طرق وعرة
+Familiar	Estate	Break	Station wagon	ستيشن
+Monovolumen	MPV	Monospace	Monovolume	ميني فان
+Coupé	Coupé	Coupé	Coupé	كوبيه
+Descapotable	Convertible	Cabriolet	Cabrio	مكشوفة
+Pick-up	Pick-up	Pick-up	Pick-up	بيك أب
+SUV	SUV	SUV	SUV	SUV
+Gasolina	Petrol	Essence	Benzina	بنزين
+GASOLINA	PETROL	ESSENCE	BENZINA	بنزين
+Diésel	Diesel	Diesel	Diesel	ديزل
+Híbrido	Hybrid	Hybride	Ibrido	هجين
+Eléctrico	Electric	Électrique	Elettrico	كهربائي
+GLP	LPG	GPL	GPL	غاز البترول المسال
+Gasolina 95	Petrol 95	Essence SP95	Benzina 95	بنزين 95
+Gasolina 98	Petrol 98	Essence SP98	Benzina 98	بنزين 98
+Gasolina 95 (predeterminado)	Petrol 95 (default)	Essence SP95 (par défaut)	Benzina 95 (predefinita)	بنزين 95 (افتراضي)
+Recarga	Charging	Recharge	Ricarica	الشحن
+Otro Combustible	Other fuel	Autre carburant	Altro carburante	وقود آخر
+Especificar combustible	Specify fuel	Préciser le carburant	Specifica carburante	حدد نوع الوقود
+Tipo de Combustible:	Fuel type:	Type de carburant :	Tipo di carburante:	نوع الوقود:
+Combustible por defecto	Default fuel	Carburant par défaut	Carburante predefinito	الوقود الافتراضي
+Urbano	City car	Citadine	Citycar	سيارة مدينة
+Apariencia	Appearance	Apparence	Aspetto	المظهر
+Accesibilidad	Accessibility	Accessibilité	Accessibilità	إمكانية الوصول
+Modo	Mode	Mode	Modalità	الوضع
+Claro	Light	Clair	Chiaro	فاتح
+Oscuro	Dark	Sombre	Scuro	داكن
+Sistema	System	Système	Sistema	النظام
+Según el sistema	Follow system	Selon le système	Come il sistema	حسب النظام
+Paleta de colores	Colour palette	Palette de couleurs	Tavolozza colori	لوحة الألوان
+Vampírico	Vampire	Vampire	Vampiro	مصاص الدماء
+Océano	Ocean	Océan	Oceano	المحيط
+Atardecer	Sunset	Coucher de soleil	Tramonto	الغروب
+Frutal	Fruity	Fruité	Fruttato	فاكهي
+Mono	Mono	Mono	Mono	أحادي
+MONOCROMÁTICO	MONOCHROME	MONOCHROME	MONOCROMATICO	أحادي اللون
+Monocromático	Monochrome	Monochrome	Monocromatico	أحادي اللون
+Daltonismo	Colour-blind	Daltonisme	Daltonismo	عمى الألوان
+Dinámico	Dynamic	Dynamique	Dinamico	ديناميكي
+Con alto contraste activado se usa la paleta Océano.	With high contrast on, the Ocean palette is used.	Avec le contraste élevé, la palette Océan est utilisée.	Con il contrasto elevato si usa la tavolozza Oceano.	عند تفعيل التباين العالي تُستخدم لوحة المحيط.
+Tamaño de letra	Text size	Taille du texte	Dimensione testo	حجم الخط
+Pequeño	Small	Petit	Piccolo	صغير
+Mediano	Medium	Moyen	Medio	متوسط
+Grande	Large	Grand	Grande	كبير
+Muy grande	Very large	Très grand	Molto grande	كبير جدًا
+Enorme	Huge	Énorme	Enorme	ضخم
+Estilo de tarjetas	Card style	Style des cartes	Stile schede	نمط البطاقات
+Suave	Soft	Doux	Morbido	ناعم
+Afilado	Sharp	Anguleux	Squadrato	حاد
+Redondeado	Rounded	Arrondi	Arrotondato	مستدير
+Fondo de pantalla	Wallpaper	Fond d'écran	Sfondo	الخلفية
+Cristal líquido	Liquid glass	Verre liquide	Vetro liquido	الزجاج السائل
+Fondo fluido y paneles translúcidos con desenfoque	Flowing background and frosted translucent panels	Fond fluide et panneaux translucides floutés	Sfondo fluido e pannelli traslucidi sfocati	خلفية متدفقة ولوحات شفافة ضبابية
+Alto contraste	High contrast	Contraste élevé	Contrasto elevato	تباين عالٍ
+Fondos puros y colores más marcados	Pure backgrounds and stronger colours	Fonds purs et couleurs plus marquées	Sfondi puri e colori più marcati	خلفيات صافية وألوان أوضح
+Texto en negrita	Bold text	Texte en gras	Testo in grassetto	نص عريض
+Aumenta el grosor de todos los textos	Makes all text thicker	Épaissit tous les textes	Aumenta lo spessore di tutti i testi	يزيد سماكة جميع النصوص
+Reducir animaciones	Reduce motion	Réduire les animations	Riduci animazioni	تقليل الحركة
+Elimina movimientos no esenciales	Removes non-essential motion	Supprime les mouvements non essentiels	Elimina i movimenti non essenziali	يزيل الحركات غير الضرورية
+Restablecer apariencia	Reset appearance	Réinitialiser l'apparence	Ripristina aspetto	إعادة تعيين المظهر
+¿Restablecer apariencia?	Reset appearance?	Réinitialiser l'apparence ?	Ripristinare l'aspetto?	إعادة تعيين المظهر؟
+Vuelve al aspecto original (no borra datos)	Back to the original look (keeps your data)	Revient à l'apparence d'origine (sans effacer les données)	Torna all'aspetto originale (non cancella i dati)	يعيد المظهر الأصلي (دون حذف البيانات)
+Se restaurarán el tema, los colores, el tamaño de letra, la accesibilidad, la vibración y el sonido. Tus vehículos y gastos no se tocan.	Theme, colours, text size, accessibility, vibration and sound will be restored. Your vehicles and expenses are untouched.	Le thème, les couleurs, la taille du texte, l'accessibilité, la vibration et le son seront restaurés. Vos véhicules et dépenses ne sont pas modifiés.	Verranno ripristinati tema, colori, dimensione del testo, accessibilità, vibrazione e suono. I tuoi veicoli e le spese restano invariati.	ستتم استعادة السمة والألوان وحجم الخط وإمكانية الوصول والاهتزاز والصوت. لن تتأثر مركباتك ومصاريفك.
+Avisos	Alerts	Alertes	Avvisi	التنبيهات
+Notificaciones	Notifications	Notifications	Notifiche	الإشعارات
+Gestiona los canales de aviso	Manage alert channels	Gérer les canaux d'alerte	Gestisci i canali di avviso	إدارة قنوات التنبيه
+Permitidas	Allowed	Autorisées	Consentite	مسموح بها
+Bloqueadas: no recibirás recordatorios ni avisos de parking	Blocked: you won't get reminders or parking alerts	Bloquées : vous ne recevrez ni rappels ni alertes de stationnement	Bloccate: non riceverai promemoria né avvisi di parcheggio	محظورة: لن تصلك التذكيرات ولا تنبيهات الركن
+Alarmas exactas	Exact alarms	Alarmes exactes	Sveglie esatte	منبهات دقيقة
+Los avisos llegan a la hora exacta	Alerts arrive right on time	Les alertes arrivent à l'heure exacte	Gli avvisi arrivano all'ora esatta	تصل التنبيهات في الوقت المحدد
+Desactivadas: los avisos pueden llegar con unos minutos de retraso	Off: alerts may arrive a few minutes late	Désactivées : les alertes peuvent arriver avec quelques minutes de retard	Disattivate: gli avvisi possono arrivare con qualche minuto di ritardo	معطلة: قد تتأخر التنبيهات بضع دقائق
+Vibración y sonido	Vibration and sound	Vibration et son	Vibrazione e suono	الاهتزاز والصوت
+Vibraciones	Vibration	Vibrations	Vibrazioni	الاهتزاز
+Vibrar al realizar acciones	Vibrate on actions	Vibrer lors des actions	Vibra durante le azioni	الاهتزاز عند تنفيذ الإجراءات
+Intensidad	Intensity	Intensité	Intensità	الشدة
+Normal	Normal	Normale	Normale	عادي
+Fuerte	Strong	Forte	Forte	قوي
+Sonidos	Sounds	Sons	Suoni	الأصوات
+Pequeños pitidos de confirmación	Short confirmation beeps	Petits bips de confirmation	Brevi bip di conferma	أصوات تأكيد قصيرة
+Reproduce el aviso de acción completada	Plays the action-completed sound	Joue le son d'action terminée	Riproduce il suono di azione completata	يشغل صوت اكتمال الإجراء
+Volumen	Volume	Volume	Volume	مستوى الصوت
+Radar de gasolineras	Fuel station radar	Radar des stations-service	Radar dei distributori	رادار محطات الوقود
+Radio de búsqueda inicial	Initial search radius	Rayon de recherche initial	Raggio di ricerca iniziale	نطاق البحث الأولي
+Aviso al terminar de buscar	Alert when search finishes	Alerte en fin de recherche	Avviso al termine della ricerca	تنبيه عند انتهاء البحث
+Vibra o suena cuando se cargan las gasolineras	Vibrates or sounds when stations have loaded	Vibre ou sonne quand les stations sont chargées	Vibra o suona quando i distributori sono caricati	يهتز أو يصدر صوتًا عند تحميل المحطات
+Deslizador del mapa	Map slider	Curseur de la carte	Cursore della mappa	شريط تمرير الخريطة
+Ocúltalo para tener más espacio visual	Hide it for more screen space	Masquez-le pour plus d'espace	Nascondilo per avere più spazio	أخفه لمساحة عرض أكبر
+Idioma	Language	Langue	Lingua	اللغة
+Idioma y formato	Language and format	Langue et format	Lingua e formato	اللغة والتنسيق
+Unidades y formato	Units and format	Unités et format	Unità e formato	الوحدات والتنسيق
+Distancia	Distance	Distance	Distanza	المسافة
+Moneda	Currency	Devise	Valuta	العملة
+Formato de fecha	Date format	Format de date	Formato data	تنسيق التاريخ
+dd/mm/aaaa	dd/mm/yyyy	jj/mm/aaaa	gg/mm/aaaa	يوم/شهر/سنة
+mm/dd/aaaa	mm/dd/yyyy	mm/jj/aaaa	mm/gg/aaaa	شهر/يوم/سنة
+dd/mm/aa	dd/mm/yy	jj/mm/aa	gg/mm/aa	يوم/شهر/سنة قصيرة
+Datos y privacidad	Data and privacy	Données et confidentialité	Dati e privacy	البيانات والخصوصية
+Exportar copia de seguridad	Export backup	Exporter une sauvegarde	Esporta backup	تصدير نسخة احتياطية
+Guarda tus datos en un archivo JSON	Save your data to a JSON file	Enregistrez vos données dans un fichier JSON	Salva i tuoi dati in un file JSON	احفظ بياناتك في ملف JSON
+Importar copia de seguridad	Import backup	Importer une sauvegarde	Importa backup	استيراد نسخة احتياطية
+Restaura un archivo JSON exportado	Restore an exported JSON file	Restaurez un fichier JSON exporté	Ripristina un file JSON esportato	استعادة ملف JSON مُصدَّر
+Copia de seguridad exportada	Backup exported	Sauvegarde exportée	Backup esportato	تم تصدير النسخة الاحتياطية
+No se pudo guardar la copia	The backup could not be saved	Impossible d'enregistrer la sauvegarde	Impossibile salvare il backup	تعذر حفظ النسخة الاحتياطية
+Datos restaurados	Data restored	Données restaurées	Dati ripristinati	تمت استعادة البيانات
+El archivo no es una copia válida de NextDrive	The file is not a valid NextDrive backup	Le fichier n'est pas une sauvegarde NextDrive valide	Il file non è un backup NextDrive valido	الملف ليس نسخة احتياطية صالحة من NextDrive
+No se pudo leer el archivo	The file could not be read	Impossible de lire le fichier	Impossibile leggere il file	تعذرت قراءة الملف
+Archivo vacío	Empty file	Fichier vide	File vuoto	ملف فارغ
+Papelera de reciclaje	Recycle bin	Corbeille	Cestino	سلة المحذوفات
+Papelera de Reciclaje	Recycle bin	Corbeille	Cestino	سلة المحذوفات
+Vacía	Empty	Vide	Vuoto	فارغة
+La papelera está vacía.	The bin is empty.	La corbeille est vide.	Il cestino è vuoto.	سلة المحذوفات فارغة.
+{} elemento(s) para restaurar	{} item(s) to restore	{} élément(s) à restaurer	{} elemento/i da ripristinare	{} عنصر للاستعادة
+Vaciar Todo	Empty all	Tout vider	Svuota tutto	إفراغ الكل
+Política de privacidad	Privacy policy	Politique de confidentialité	Informativa sulla privacy	سياسة الخصوصية
+Política de Privacidad	Privacy policy	Politique de confidentialité	Informativa sulla privacy	سياسة الخصوصية
+Consulta cómo tratamos (o no) tus datos	See how we handle (or don't) your data	Découvrez comment nous traitons (ou non) vos données	Scopri come trattiamo (o no) i tuoi dati	اطلع على كيفية تعاملنا (أو عدمه) مع بياناتك
+Borrar todos los datos	Delete all data	Effacer toutes les données	Elimina tutti i dati	حذف جميع البيانات
+Acción destructiva e irreversible	Destructive and irreversible action	Action destructive et irréversible	Azione distruttiva e irreversibile	إجراء مدمر ولا يمكن التراجع عنه
+¿BORRAR TODO?	DELETE EVERYTHING?	TOUT EFFACER ?	ELIMINARE TUTTO?	حذف كل شيء؟
+Se eliminará todo tu garaje y gastos de forma irreversible.	Your whole garage and all expenses will be deleted permanently.	Tout votre garage et vos dépenses seront supprimés définitivement.	Tutto il tuo garage e le spese verranno eliminati in modo irreversibile.	سيتم حذف مرآبك ومصاريفك بالكامل بشكل نهائي.
+Destruir	Destroy	Détruire	Distruggi	تدمير
+Ayuda y comunidad	Help and community	Aide et communauté	Aiuto e community	المساعدة والمجتمع
+Guía de usuario	User guide	Guide d'utilisation	Guida utente	دليل المستخدم
+Aprende a exprimir NextDrive	Learn to get the most out of NextDrive	Apprenez à tirer le meilleur de NextDrive	Impara a sfruttare al massimo NextDrive	تعلّم الاستفادة القصوى من NextDrive
+Compartir aplicación	Share app	Partager l'application	Condividi app	مشاركة التطبيق
+Recomienda NextDrive a un amigo	Recommend NextDrive to a friend	Recommandez NextDrive à un ami	Consiglia NextDrive a un amico	أوصِ صديقًا بـ NextDrive
+Compartir vía...	Share via...	Partager via...	Condividi tramite...	مشاركة عبر...
+¡Prueba NextDrive para gestionar tu coche! https://github.com/carlosalarcongu/NextDrive.git	Try NextDrive to manage your car! https://github.com/carlosalarcongu/NextDrive.git	Essayez NextDrive pour gérer votre voiture ! https://github.com/carlosalarcongu/NextDrive.git	Prova NextDrive per gestire la tua auto! https://github.com/carlosalarcongu/NextDrive.git	جرّب NextDrive لإدارة سيارتك! https://github.com/carlosalarcongu/NextDrive.git
+NextDrive es una aplicación de gestión local...	NextDrive is a local management app...	NextDrive est une application de gestion locale...	NextDrive è un'app di gestione locale...	NextDrive تطبيق إدارة محلي...
+Repostaje	Refuelling	Plein	Rifornimento	التزود بالوقود
+Mantenimiento	Maintenance	Entretien	Manutenzione	الصيانة
+Avería	Breakdown	Panne	Guasto	عطل
+Trámites	Paperwork	Démarches	Pratiche	المعاملات
+Pieza	Part	Pièce	Ricambio	قطعة
+Consumible	Consumable	Consommable	Consumabile	مواد استهلاكية
+Otros	Other	Autres	Altro	أخرى
+Otro	Other	Autre	Altro	أخرى
+Gasolinera	Fuel station	Station-service	Distributore	محطة وقود
+Herramientas	Tools	Outils	Attrezzi	أدوات
+Neumáticos	Tyres	Pneus	Pneumatici	الإطارات
+Líquidos	Fluids	Liquides	Liquidi	السوائل
+Batería/Electricidad	Battery/Electrics	Batterie/Électricité	Batteria/Impianto elettrico	البطارية/الكهرباء
+Multa/Tasas	Fine/Fees	Amende/Taxes	Multa/Tasse	مخالفة/رسوم
+NUEVA INTERVENCIÓN	NEW ENTRY	NOUVELLE INTERVENTION	NUOVO INTERVENTO	تدخل جديد
+¿Qué quieres registrar?	What do you want to log?	Que voulez-vous enregistrer ?	Cosa vuoi registrare?	ماذا تريد أن تسجل؟
+Combustible o recarga	Fuel or charging	Carburant ou recharge	Carburante o ricarica	وقود أو شحن
+Revisión	Service	Révision	Tagliando	صيانة دورية
+Aceite, filtros, mantenimiento periódico	Oil, filters, scheduled maintenance	Huile, filtres, entretien périodique	Olio, filtri, manutenzione periodica	الزيت والفلاتر والصيانة الدورية
+Reparación	Repair	Réparation	Riparazione	إصلاح
+Arreglos en taller, chapa, piezas	Workshop repairs, bodywork, parts	Réparations au garage, carrosserie, pièces	Riparazioni in officina, carrozzeria, ricambi	إصلاحات في الورشة وهيكل وقطع
+Fallo inesperado, grúa, asistencia	Unexpected failure, tow truck, roadside help	Panne imprévue, dépanneuse, assistance	Guasto imprevisto, carro attrezzi, assistenza	عطل مفاجئ، ونش، مساعدة على الطريق
+ITV	MOT	Contrôle technique	Revisione	الفحص الفني
+Inspección técnica: resultado y próxima	Technical inspection: result and next one	Contrôle technique : résultat et prochain	Revisione: esito e prossima	الفحص الفني: النتيجة والموعد القادم
+Control	Check	Contrôle	Controllo	فحص
+Revisión rápida que haces tú: presión, niveles, luces	Quick check you do yourself: pressure, levels, lights	Contrôle rapide fait par vous : pression, niveaux, feux	Controllo rapido fatto da te: pressione, livelli, luci	فحص سريع تقوم به بنفسك: الضغط والمستويات والأضواء
+Seguro	Insurance	Assurance	Assicurazione	التأمين
+Póliza y renovación	Policy and renewal	Police et renouvellement	Polizza e rinnovo	الوثيقة والتجديد
+Impuesto	Tax	Taxe	Bollo	ضريبة
+Impuesto de circulación	Road tax	Taxe de circulation	Bollo auto	ضريبة السير
+IVTM del ayuntamiento	Council vehicle tax	Taxe municipale sur les véhicules	Tassa comunale sui veicoli	ضريبة المركبات البلدية
+Multa	Fine	Amende	Multa	مخالفة
+Sanción y plazo de pago	Penalty and payment deadline	Sanction et délai de paiement	Sanzione e scadenza di pagamento	الغرامة وموعد الدفع
+Peaje	Toll	Péage	Pedaggio	رسوم الطريق
+Autopistas	Motorways	Autoroutes	Autostrade	الطرق السريعة
+Autopista	Motorway	Autoroute	Autostrada	الطريق السريع
+Parking	Parking	Parking	Parcheggio	موقف
+Aparcamiento	Parking	Stationnement	Parcheggio	الركن
+Parking, zona azul, garaje	Car park, pay-and-display, garage	Parking, zone bleue, garage	Parcheggio, strisce blu, garage	موقف، منطقة مدفوعة، مرآب
+Lavado	Car wash	Lavage	Lavaggio	غسيل
+Lavado y limpieza	Washing and cleaning	Lavage et nettoyage	Lavaggio e pulizia	الغسيل والتنظيف
+Otro gasto	Other expense	Autre dépense	Altra spesa	مصروف آخر
+Accesorios y cualquier otro gasto	Accessories and any other expense	Accessoires et toute autre dépense	Accessori e qualsiasi altra spesa	الإكسسوارات وأي مصروف آخر
+Otros (ITV, seguro, control…)	Other (MOT, insurance, check…)	Autres (contrôle technique, assurance…)	Altro (revisione, assicurazione, controllo…)	أخرى (فحص فني، تأمين، فحص…)
+Taller	Workshop	Garage	Officina	الورشة
+Taller o asistencia	Workshop or roadside help	Garage ou assistance	Officina o assistenza	الورشة أو المساعدة
+Estación ITV	MOT centre	Centre de contrôle	Centro revisioni	مركز الفحص الفني
+Compañía	Company	Compagnie	Compagnia	الشركة
+Ayuntamiento	Town council	Mairie	Comune	البلدية
+Organismo	Authority	Organisme	Ente	الجهة
+Lugar	Place	Lieu	Luogo	المكان
+Favorable	Pass	Favorable	Superata	ناجح
+Desfavorable	Fail	Défavorable	Non superata	غير ناجح
+Negativa	Dangerous fail	Négatif	Negativa	رفض
+¿Qué se ha hecho?	What was done?	Qu'a-t-on fait ?	Cosa è stato fatto?	ما الذي تم؟
+¿Qué se ha reparado?	What was repaired?	Qu'a-t-on réparé ?	Cosa è stato riparato?	ما الذي تم إصلاحه؟
+¿Qué ha fallado?	What failed?	Qu'est-ce qui est tombé en panne ?	Cosa si è guastato?	ما الذي تعطل؟
+¿Qué has comprobado?	What did you check?	Qu'avez-vous vérifié ?	Cosa hai controllato?	ما الذي فحصته؟
+Próxima ITV: {}	Next MOT: {}	Prochain contrôle : {}	Prossima revisione: {}	الفحص القادم: {}
+Debes volver antes del {}	You must return before {}	Vous devez revenir avant le {}	Devi tornare entro il {}	يجب أن تعود قبل {}
+Hizo falta grúa o asistencia	Tow truck or assistance was needed	Une dépanneuse ou une assistance a été nécessaire	È servito carro attrezzi o assistenza	احتجت إلى ونش أو مساعدة
+Ya está reparada	Already repaired	Déjà réparée	Già riparato	تم إصلاحه
+Quedará pendiente en Próximos	It will stay pending in Upcoming	Elle restera en attente dans À venir	Resterà in sospeso in In arrivo	سيبقى معلقًا في القادمة
+En garantía	Under warranty	Sous garantie	In garanzia	ضمن الضمان
+Nombre del registro	Entry name	Nom de l'enregistrement	Nome della registrazione	اسم السجل
+Qué pasó (síntomas, diagnóstico)	What happened (symptoms, diagnosis)	Ce qui s'est passé (symptômes, diagnostic)	Cosa è successo (sintomi, diagnosi)	ما حدث (الأعراض، التشخيص)
+Nº de póliza	Policy no.	N° de police	N. polizza	رقم الوثيقة
+Nº de expediente	Case no.	N° de dossier	N. pratica	رقم الملف
+Desglosar mano de obra y piezas	Split labour and parts	Détailler main-d'œuvre et pièces	Separa manodopera e ricambi	تفصيل الأجرة والقطع
+Mano de obra (€)	Labour (€)	Main-d'œuvre (€)	Manodopera (€)	الأجرة (€)
+Piezas (€)	Parts (€)	Pièces (€)	Ricambi (€)	القطع (€)
+Importe (€)	Amount (€)	Montant (€)	Importo (€)	المبلغ (€)
+Importe	Amount	Montant	Importo	المبلغ
+Avisar de la próxima ITV	Remind me of the next MOT	Me rappeler le prochain contrôle	Avvisami della prossima revisione	ذكرني بالفحص القادم
+Avisar de la renovación	Remind me of the renewal	Me rappeler le renouvellement	Avvisami del rinnovo	ذكرني بالتجديد
+Avisar de la próxima vez	Remind me next time	Me rappeler la prochaine fois	Avvisami la prossima volta	ذكرني في المرة القادمة
+Dentro de (km)	In (km)	Dans (km)	Tra (km)	بعد (كم)
+Dentro de (meses)	In (months)	Dans (mois)	Tra (mesi)	بعد (أشهر)
+Pon un nombre al registro	Give the entry a name	Donnez un nom à l'enregistrement	Dai un nome alla registrazione	أدخل اسمًا للسجل
+Indica el resultado de la ITV	Enter the MOT result	Indiquez le résultat du contrôle	Indica l'esito della revisione	أدخل نتيجة الفحص الفني
+Indica el importe	Enter the amount	Indiquez le montant	Indica l'importo	أدخل المبلغ
+El importe no puede ser negativo	The amount cannot be negative	Le montant ne peut pas être négatif	L'importo non può essere negativo	لا يمكن أن يكون المبلغ سالبًا
+Indica los kilómetros	Enter the mileage	Indiquez le kilométrage	Indica i chilometri	أدخل عدد الكيلومترات
+Turismo	Car	Voiture	Autovettura	سيارة
+Moto	Motorbike	Moto	Moto	دراجة نارية
+Motocicleta	Motorcycle	Motocyclette	Motocicletta	دراجة نارية
+Furgoneta	Van	Fourgonnette	Furgone	فان
+Camión	Truck	Camion	Camion	شاحنة
+Aceite con filtro	Oil and filter	Huile et filtre	Olio e filtro	الزيت مع الفلتر
+Mantenimiento periódico	Scheduled maintenance	Entretien périodique	Manutenzione periodica	الصيانة الدورية
+Cambio de llantas	Wheel change	Changement de jantes	Cambio cerchi	تغيير الجنوط
+Filtro de aire del motor	Engine air filter	Filtre à air moteur	Filtro aria motore	فلتر هواء المحرك
+Filtro de aire de cabina	Cabin air filter	Filtre d'habitacle	Filtro abitacolo	فلتر هواء المقصورة
+Filtro de combustible	Fuel filter	Filtre à carburant	Filtro carburante	فلتر الوقود
+Pastillas de freno	Brake pads	Plaquettes de frein	Pastiglie freno	وسادات الفرامل
+Discos y pastillas	Discs and pads	Disques et plaquettes	Dischi e pastiglie	الأقراص والوسادات
+Líquido de frenos	Brake fluid	Liquide de frein	Liquido freni	سائل الفرامل
+Bujías	Spark plugs	Bougies	Candele	شمعات الإشعال
+Limpiaparabrisas	Wipers	Essuie-glaces	Tergicristalli	المساحات
+Ruedas	Tyres	Pneus	Pneumatici	الإطارات
+Motor	Engine	Moteur	Motore	المحرك
+Suspensión	Suspension	Suspension	Sospensioni	نظام التعليق
+Caja de cambios	Gearbox	Boîte de vitesses	Cambio	علبة التروس
+Líquidos generales	General fluids	Liquides généraux	Liquidi generali	السوائل العامة
+Correa de distribución	Timing belt	Courroie de distribution	Cinghia di distribuzione	سير التوقيت
+Correa de accesorios	Auxiliary belt	Courroie d'accessoires	Cinghia servizi	سير الملحقات
+Anticongelante	Antifreeze	Antigel	Antigelo	مانع التجمد
+Reparación neumáticos	Tyre repair	Réparation de pneus	Riparazione pneumatici	إصلاح الإطارات
+Reparación de carrocería	Bodywork repair	Réparation de carrosserie	Riparazione carrozzeria	إصلاح الهيكل
+Reparación corporal	Bodywork repair	Réparation de carrosserie	Riparazione carrozzeria	إصلاح الهيكل
+Evacuación / Grúa	Recovery / Tow	Remorquage / Dépanneuse	Soccorso / Carro attrezzi	السحب / الونش
+Actualización KM	Mileage update	Mise à jour km	Aggiornamento km	تحديث الكيلومترات
+Otro servicio	Other service	Autre service	Altro servizio	خدمة أخرى
+Batería	Battery	Batterie	Batteria	البطارية
+Alineación y equilibrado	Alignment and balancing	Parallélisme et équilibrage	Convergenza ed equilibratura	ضبط الزوايا والتوازن
+Batería / arranque	Battery / starting	Batterie / démarrage	Batteria / avviamento	البطارية / التشغيل
+Climatización	Air conditioning	Climatisation	Climatizzazione	التكييف
+Accidente	Accident	Accident	Incidente	حادث
+Embrague	Clutch	Embrayage	Frizione	القابض
+Escape	Exhaust	Échappement	Scarico	العادم
+Escobillas	Wiper blades	Balais d'essuie-glace	Spazzole tergicristallo	شفرات المساحات
+Frenos	Brakes	Freins	Freni	الفرامل
+Luces	Lights	Feux	Luci	الأضواء
+Lunas	Windows	Vitres	Cristalli	الزجاج
+Dirección	Steering	Direction	Sterzo	التوجيه
+Pinchazo	Puncture	Crevaison	Foratura	ثقب الإطار
+Refrigeración / temperatura	Cooling / temperature	Refroidissement / température	Raffreddamento / temperatura	التبريد / الحرارة
+Transmisión	Transmission	Transmission	Trasmissione	ناقل الحركة
+Testigo en el cuadro	Dashboard warning light	Voyant au tableau de bord	Spia sul cruscotto	ضوء تحذير في لوحة العدادات
+Desgaste de neumáticos	Tyre wear	Usure des pneus	Usura pneumatici	تآكل الإطارات
+Nivel de aceite	Oil level	Niveau d'huile	Livello olio	مستوى الزيت
+Presión de neumáticos	Tyre pressure	Pression des pneus	Pressione pneumatici	ضغط الإطارات
+AdBlue	AdBlue	AdBlue	AdBlue	AdBlue
+FICHA TÉCNICA	SPEC SHEET	FICHE TECHNIQUE	SCHEDA TECNICA	البطاقة الفنية
+Ficha técnica	Spec sheet	Fiche technique	Scheda tecnica	البطاقة الفنية
+Valores de referencia para tu coche. Confírmalos en la etiqueta del marco de la puerta o en el manual; toca un dato para corregirlo.	Reference values for your car. Check them on the door-frame label or in the manual; tap a value to correct it.	Valeurs de référence pour votre voiture. Vérifiez-les sur l'étiquette de la portière ou dans le manuel ; touchez une valeur pour la corriger.	Valori di riferimento per la tua auto. Verificali sull'etichetta del montante della portiera o nel manuale; tocca un dato per correggerlo.	قيم مرجعية لسيارتك. تحقق منها على ملصق إطار الباب أو في الدليل؛ انقر على أي قيمة لتصحيحها.
+Ver ficha completa	See full sheet	Voir la fiche complète	Vedi scheda completa	عرض البطاقة كاملة
+Ver menos	See less	Voir moins	Vedi meno	عرض أقل
+Medida habitual	Usual size	Dimension habituelle	Misura abituale	المقاس المعتاد
+Presión delante	Front pressure	Pression avant	Pressione anteriore	الضغط الأمامي
+Presión detrás	Rear pressure	Pression arrière	Pressione posteriore	الضغط الخلفي
+A plena carga (del./tras.)	Fully loaded (front/rear)	À pleine charge (av./arr.)	A pieno carico (ant./post.)	بحمولة كاملة (أمامي/خلفي)
+Aceite	Oil	Huile	Olio	الزيت
+Cantidad con filtro	Capacity with filter	Quantité avec filtre	Quantità con filtro	الكمية مع الفلتر
+Cambio de aceite	Oil change	Vidange	Cambio olio	تغيير الزيت
+Aceite del reductor	Reduction gear oil	Huile du réducteur	Olio del riduttore	زيت علبة التخفيض
+Depósito de combustible	Fuel tank	Réservoir de carburant	Serbatoio carburante	خزان الوقود
+Frenos y líquidos	Brakes and fluids	Freins et liquides	Freni e liquidi	الفرامل والسوائل
+Cambio del líquido de frenos	Brake fluid change	Remplacement du liquide de frein	Cambio liquido freni	تغيير سائل الفرامل
+Refrigerante	Coolant	Liquide de refroidissement	Liquido refrigerante	سائل التبريد
+Refrigerante del fabricante (circuito de batería)	Manufacturer coolant (battery circuit)	Liquide du constructeur (circuit batterie)	Refrigerante del costruttore (circuito batteria)	سائل تبريد الشركة المصنعة (دائرة البطارية)
+Electricidad	Electrics	Électricité	Impianto elettrico	الكهرباء
+OAT de larga duración según manual	Long-life OAT as per manual	OAT longue durée selon le manuel	OAT a lunga durata secondo il manuale	سائل OAT طويل الأمد حسب الدليل
+cada 2 años	every 2 years	tous les 2 ans	ogni 2 anni	كل سنتين
+cada 15.000 km o 1 año	every 15,000 km or 1 year	tous les 15 000 km ou 1 an	ogni 15.000 km o 1 anno	كل 15,000 كم أو سنة
+cada 15.000–30.000 km o 1–2 años (según indicador)	every 15,000–30,000 km or 1–2 years (per service indicator)	tous les 15 000–30 000 km ou 1–2 ans (selon l'indicateur)	ogni 15.000–30.000 km o 1–2 anni (secondo l'indicatore)	كل 15,000–30,000 كم أو 1–2 سنة (حسب المؤشر)
+cada 60.000 km o 4 años	every 60,000 km or 4 years	tous les 60 000 km ou 4 ans	ogni 60.000 km o 4 anni	كل 60,000 كم أو 4 سنوات
+según fabricante (larga duración)	per manufacturer (long life)	selon le constructeur (longue durée)	secondo il costruttore (lunga durata)	حسب الشركة المصنعة (طويل الأمد)
+líquido con anticongelante en invierno	fluid with antifreeze in winter	liquide avec antigel en hiver	liquido con antigelo in inverno	سائل مع مانع تجمد في الشتاء
+Sí · depósito de ~12–20 L	Yes · ~12–20 L tank	Oui · réservoir d'environ 12–20 L	Sì · serbatoio di ~12–20 L	نعم · خزان سعة ~12–20 لتر
+12 V · 45–60 Ah (auxiliar)	12 V · 45–60 Ah (auxiliary)	12 V · 45–60 Ah (auxiliaire)	12 V · 45–60 Ah (ausiliaria)	12 فولت · 45–60 أمبير/ساعة (مساعدة)
+(azul)	(blue)	(bleu)	(blu)	(أزرق)
+PROYECCIÓN HOLOGRÁFICA	HOLOGRAPHIC PROJECTION	PROJECTION HOLOGRAPHIQUE	PROIEZIONE OLOGRAFICA	إسقاط ثلاثي الأبعاد
+Holograma	Hologram	Hologramme	Ologramma	صورة ثلاثية الأبعاد
+Holograma de {} ({})	Hologram of {} ({})	Hologramme de {} ({})	Ologramma di {} ({})	صورة ثلاثية الأبعاد لـ {} ({})
+Cerrar holograma	Close hologram	Fermer l'hologramme	Chiudi ologramma	إغلاق الصورة ثلاثية الأبعاد
+Abrir vista holográfica	Open holographic view	Ouvrir la vue holographique	Apri vista olografica	فتح العرض ثلاثي الأبعاد
+Arrastra para girar · Inclina el móvil · Doble toque para recentrar	Drag to rotate · Tilt your phone · Double-tap to recentre	Faites glisser pour tourner · Inclinez le téléphone · Touchez deux fois pour recentrer	Trascina per ruotare · Inclina il telefono · Doppio tocco per ricentrare	اسحب للتدوير · أمِل الهاتف · انقر مرتين لإعادة التوسيط
+Doble toque para recentrar	Double-tap to recentre	Touchez deux fois pour recentrer	Doppio tocco per ricentrare	انقر مرتين لإعادة التوسيط
+Color del coche	Car colour	Couleur de la voiture	Colore dell'auto	لون السيارة
+Color del tema	Theme colour	Couleur du thème	Colore del tema	لون السمة
+Cian	Cyan	Cyan	Ciano	سماوي
+Este vehículo no tiene color guardado: edítalo para asignarle uno.	This vehicle has no saved colour: edit it to assign one.	Ce véhicule n'a pas de couleur enregistrée : modifiez-le pour en attribuer une.	Questo veicolo non ha un colore salvato: modificalo per assegnarne uno.	لا يوجد لون محفوظ لهذه المركبة: عدّلها لتعيين لون.
+FRECUENCIA DE PROYECCIÓN	PROJECTION FREQUENCY	FRÉQUENCE DE PROJECTION	FREQUENZA DI PROIEZIONE	تردد الإسقاط
+DISEÑO REAL · PROYECTADO DESDE SU FOTO	REAL DESIGN · PROJECTED FROM ITS PHOTO	DESIGN RÉEL · PROJETÉ DEPUIS SA PHOTO	DESIGN REALE · PROIETTATO DALLA SUA FOTO	التصميم الحقيقي · مُسقط من صورتها
+SILUETA ORIENTATIVA	APPROXIMATE SILHOUETTE	SILHOUETTE INDICATIVE	SAGOMA INDICATIVA	صورة ظلية تقريبية
+Haz una foto lateral de tu coche para proyectar su diseño exacto de fábrica, con sus llantas, faros y molduras.	Take a side photo of your car to project its exact factory design, with its wheels, lights and trims.	Prenez une photo de profil de votre voiture pour projeter son design d'usine exact, avec ses jantes, phares et moulures.	Scatta una foto laterale della tua auto per proiettarne il design di fabbrica esatto, con cerchi, fari e modanature.	التقط صورة جانبية لسيارتك لإسقاط تصميمها الأصلي بدقة، مع الجنوط والأضواء والزخارف.
+El coche se recorta de la foto en el propio móvil. Para un mejor resultado: foto lateral, coche entero y fondo despejado.	The car is cut out of the photo on your phone. For best results: side photo, whole car and a clear background.	La voiture est détourée sur votre téléphone. Pour un meilleur résultat : photo de profil, voiture entière et fond dégagé.	L'auto viene ritagliata dalla foto sul telefono. Per un risultato migliore: foto laterale, auto intera e sfondo libero.	يتم قص السيارة من الصورة على هاتفك. للحصول على أفضل نتيجة: صورة جانبية، السيارة كاملة، وخلفية واضحة.
+AÑO	YEAR	ANNÉE	ANNO	السنة
+CARROCERÍA	BODY	CARROSSERIE	CARROZZERIA	الهيكل
+COMBUSTIBLE	FUEL	CARBURANT	CARBURANTE	الوقود
+GENERACIÓN	GENERATION	GÉNÉRATION	GENERAZIONE	الجيل
+MEDIDAS	DIMENSIONS	DIMENSIONS	DIMENSIONI	الأبعاد
+POTENCIA	POWER	PUISSANCE	POTENZA	القوة
+REGISTROS	ENTRIES	ENREGISTREMENTS	REGISTRAZIONI	السجلات
+GASTO REGISTRADO	LOGGED SPENDING	DÉPENSES ENREGISTRÉES	SPESA REGISTRATA	المصروف المسجل
+APARCAMIENTO	PARKING	STATIONNEMENT	PARCHEGGIO	الركن
+ÚLTIMO	LATEST	DERNIER	ULTIMO	الأخير
+Sin registrar	Not recorded	Non enregistré	Non registrato	غير مسجل
+Ubicación guardada	Location saved	Position enregistrée	Posizione salvata	تم حفظ الموقع
+{} (aprox.)	{} (approx.)	{} (env.)	{} (circa)	{} (تقريبًا)
+{} (restyling)	{} (facelift)	{} (restylage)	{} (restyling)	{} (تحديث)
+DOCUMENTACIÓN Y PAPELES	DOCUMENTS AND PAPERS	DOCUMENTS ET PAPIERS	DOCUMENTI E CARTE	الوثائق والأوراق
+DOCUMENTACIÓN	DOCUMENTS	DOCUMENTS	DOCUMENTI	الوثائق
+Documentos	Documents	Documents	Documenti	الوثائق
+Documento	Document	Document	Documento	وثيقة
+Carpeta	Folder	Dossier	Cartella	مجلد
+Carpetas	Folders	Dossiers	Cartelle	مجلدات
+Nueva Carpeta	New folder	Nouveau dossier	Nuova cartella	مجلد جديد
+Nuevo Documento	New document	Nouveau document	Nuovo documento	وثيقة جديدة
+SUBIR ARCHIVO	UPLOAD FILE	TÉLÉVERSER UN FICHIER	CARICA FILE	رفع ملف
+No hay archivos aquí.	No files here.	Aucun fichier ici.	Nessun file qui.	لا توجد ملفات هنا.
+HISTORIAL DE GASTOS	EXPENSE HISTORY	HISTORIQUE DES DÉPENSES	STORICO SPESE	سجل المصاريف
+Historial de Gastos	Expense history	Historique des dépenses	Storico spese	سجل المصاريف
+Imagen del Vehículo	Vehicle image	Image du véhicule	Immagine del veicolo	صورة المركبة
+Información y Aparcamiento	Info and parking	Infos et stationnement	Info e parcheggio	المعلومات والركن
+Programaciones	Schedules	Planifications	Programmazioni	الجداول
+Personalizar atenciones	Customise service intervals	Personnaliser les entretiens	Personalizza interventi	تخصيص مواعيد الخدمة
+ORGANIZAR PANEL	ARRANGE DASHBOARD	ORGANISER LE TABLEAU DE BORD	ORGANIZZA PANNELLO	ترتيب اللوحة
+Usa las flechas para reordenar las secciones de tu panel.	Use the arrows to reorder your dashboard sections.	Utilisez les flèches pour réorganiser les sections.	Usa le frecce per riordinare le sezioni del pannello.	استخدم الأسهم لإعادة ترتيب أقسام لوحتك.
+Editar Coche	Edit car	Modifier la voiture	Modifica auto	تعديل السيارة
+Vehículo	Vehicle	Véhicule	Veicolo	المركبة
+Vehículo Aparcado	Vehicle parked	Véhicule garé	Veicolo parcheggiato	المركبة مركونة
+He aparcado aquí	I parked here	Je me suis garé ici	Ho parcheggiato qui	ركنت هنا
+Guardar Aparcamiento	Save parking	Enregistrer le stationnement	Salva parcheggio	حفظ موقع الركن
+Guardar Ubicación	Save location	Enregistrer la position	Salva posizione	حفظ الموقع
+Ir al coche	Go to car	Aller à la voiture	Vai all'auto	الذهاب إلى السيارة
+Ticket hasta las {}	Ticket until {}	Ticket jusqu'à {}	Biglietto fino alle {}	التذكرة حتى {}
+Minutos (0 = Sin aviso)	Minutes (0 = no alert)	Minutes (0 = sans alerte)	Minuti (0 = nessun avviso)	دقائق (0 = بدون تنبيه)
+¿Has puesto ticket ORA? Introduce los minutos para que te avisemos antes de que caduque (Opcional).	Did you buy a parking ticket? Enter the minutes so we can warn you before it expires (optional).	Avez-vous pris un ticket de stationnement ? Indiquez les minutes pour être prévenu avant son expiration (facultatif).	Hai pagato il parcheggio? Inserisci i minuti per avvisarti prima della scadenza (facoltativo).	هل اشتريت تذكرة ركن؟ أدخل الدقائق لننبهك قبل انتهائها (اختياري).
+Aparcamiento y alarma guardados	Parking and alarm saved	Stationnement et alarme enregistrés	Parcheggio e sveglia salvati	تم حفظ الركن والمنبه
+Aparcamiento guardado (Tiempo muy corto para alarma)	Parking saved (time too short for an alarm)	Stationnement enregistré (durée trop courte pour une alarme)	Parcheggio salvato (tempo troppo breve per la sveglia)	تم حفظ الركن (الوقت قصير جدًا للمنبه)
+Aparcamiento guardado (el aviso puede llegar con unos minutos de retraso)	Parking saved (the alert may arrive a few minutes late)	Stationnement enregistré (l'alerte peut arriver avec quelques minutes de retard)	Parcheggio salvato (l'avviso può arrivare con qualche minuto di ritardo)	تم حفظ الركن (قد يتأخر التنبيه بضع دقائق)
+Aparcamiento guardado, pero las notificaciones están bloqueadas (actívalas en Ajustes > Avisos)	Parking saved, but notifications are blocked (turn them on in Settings > Alerts)	Stationnement enregistré, mais les notifications sont bloquées (activez-les dans Paramètres > Alertes)	Parcheggio salvato, ma le notifiche sono bloccate (attivale in Impostazioni > Avvisi)	تم حفظ الركن، لكن الإشعارات محظورة (فعّلها من الإعدادات > التنبيهات)
+Permiso GPS denegado	GPS permission denied	Autorisation GPS refusée	Permesso GPS negato	تم رفض إذن GPS
+Falta permiso GPS	GPS permission missing	Autorisation GPS manquante	Manca il permesso GPS	إذن GPS مفقود
+No se pudo obtener la ubicación GPS	Could not get the GPS location	Impossible d'obtenir la position GPS	Impossibile ottenere la posizione GPS	تعذر الحصول على موقع GPS
+ODÓMETRO: {} | {}	ODOMETER: {} | {}	COMPTEUR : {} | {}	CONTACHILOMETRI: {} | {}	عداد المسافة: {} | {}
+Ver en mapa	View on map	Voir sur la carte	Vedi sulla mappa	عرض على الخريطة
+{} (azul)	{} (blue)	{} (bleu)	{} (blu)	{} (أزرق)
+{} (rojo)	{} (red)	{} (rouge)	{} (rosso)	{} (أحمر)
+{} (violeta)	{} (purple)	{} (violet)	{} (viola)	{} (بنفسجي)
+{} (naranja)	{} (orange)	{} (orange)	{} (arancione)	{} (برتقالي)
+{} (verde)	{} (green)	{} (vert)	{} (verde)	{} (أخضر)
+{} (rosa)	{} (pink)	{} (rose)	{} (rosa)	{} (وردي)
+{} (azul-verde)	{} (blue-green)	{} (bleu-vert)	{} (blu-verde)	{} (أزرق مخضر)
+{} (verde/azul, fosfatos)	{} (green/blue, phosphates)	{} (vert/bleu, phosphates)	{} (verde/blu, fosfati)	{} (أخضر/أزرق، فوسفات)
+AÑADIR VEHÍCULO	ADD VEHICLE	AJOUTER UN VÉHICULE	AGGIUNGI VEICOLO	إضافة مركبة
+EDITAR VEHÍCULO	EDIT VEHICLE	MODIFIER LE VÉHICULE	MODIFICA VEICOLO	تعديل المركبة
+GUARDAR VEHÍCULO	SAVE VEHICLE	ENREGISTRER LE VÉHICULE	SALVA VEICOLO	حفظ المركبة
+ACTUALIZAR VEHÍCULO	UPDATE VEHICLE	METTRE À JOUR LE VÉHICULE	AGGIORNA VEICOLO	تحديث المركبة
+Marca	Make	Marque	Marca	الشركة المصنعة
+Modelo	Model	Modèle	Modello	الطراز
+Año	Year	Année	Anno	السنة
+Matrícula	Number plate	Immatriculation	Targa	لوحة الأرقام
+Motorización	Engine	Motorisation	Motorizzazione	المحرك
+Apodo del vehículo (Opcional)	Vehicle nickname (optional)	Surnom du véhicule (facultatif)	Soprannome del veicolo (facoltativo)	لقب المركبة (اختياري)
+VIN (Número de bastidor)	VIN (chassis number)	VIN (numéro de châssis)	VIN (numero di telaio)	رقم الهيكل (VIN)
+Odómetro ({})	Odometer ({})	Compteur ({})	Contachilometri ({})	عداد المسافة ({})
+Coste de Adquisición ({})	Purchase cost ({})	Coût d'achat ({})	Costo di acquisto ({})	تكلفة الشراء ({})
+Vehículo de segunda mano	Second-hand vehicle	Véhicule d'occasion	Veicolo usato	مركبة مستعملة
+Vehículo de uso diario	Everyday vehicle	Véhicule du quotidien	Veicolo di uso quotidiano	مركبة للاستخدام اليومي
+Añadir Foto	Add photo	Ajouter une photo	Aggiungi foto	إضافة صورة
+Añadir Foto desde Galería	Add photo from gallery	Ajouter une photo depuis la galerie	Aggiungi foto dalla galleria	إضافة صورة من المعرض
+Cambiar Foto	Change photo	Changer la photo	Cambia foto	تغيير الصورة
+O selecciona un color (si no hay foto):	Or pick a colour (if there's no photo):	Ou choisissez une couleur (sans photo) :	Oppure scegli un colore (se non c'è foto):	أو اختر لونًا (إن لم توجد صورة):
+Marca y Modelo son obligatorios	Make and model are required	La marque et le modèle sont obligatoires	Marca e modello sono obbligatori	الشركة المصنعة والطراز مطلوبان
+Error al procesar la imagen	Error processing the image	Erreur lors du traitement de l'image	Errore durante l'elaborazione dell'immagine	خطأ في معالجة الصورة
+Nombre (Ej: Repostaje Repsol)	Name (e.g. Shell refuel)	Nom (ex. : Plein Total)	Nome (es. Rifornimento Eni)	الاسم (مثال: تزود من محطة شل)
+Cantidad (litros)	Quantity (litres)	Quantité (litres)	Quantità (litri)	الكمية (لترات)
+Coste total (€)	Total cost (€)	Coût total (€)	Costo totale (€)	التكلفة الإجمالية (€)
+Precio por litro (€/L)	Price per litre (€/L)	Prix au litre (€/L)	Prezzo al litro (€/L)	سعر اللتر (€/لتر)
+Para calcular el consumo	To work out consumption	Pour calculer la consommation	Per calcolare il consumo	لحساب الاستهلاك
+Indica al menos el coste total	Enter at least the total cost	Indiquez au moins le coût total	Indica almeno il costo totale	أدخل التكلفة الإجمالية على الأقل
+Escanear ticket	Scan receipt	Scanner le ticket	Scansiona scontrino	مسح الإيصال
+Leyendo el ticket…	Reading the receipt…	Lecture du ticket…	Lettura dello scontrino…	جارٍ قراءة الإيصال…
+Rellena importe, litros, precio, fecha y gasolinera	Fills in amount, litres, price, date and station	Remplit montant, litres, prix, date et station	Compila importo, litri, prezzo, data e distributore	يملأ المبلغ واللترات والسعر والتاريخ والمحطة
+Rellena importe, fecha y establecimiento	Fills in amount, date and business	Remplit montant, date et établissement	Compila importo, data ed esercizio	يملأ المبلغ والتاريخ والمنشأة
+Revisa los campos antes de guardar. El ticket se adjunta al gasto.	Check the fields before saving. The receipt is attached to the expense.	Vérifiez les champs avant d'enregistrer. Le ticket est joint à la dépense.	Controlla i campi prima di salvare. Lo scontrino viene allegato alla spesa.	راجع الحقول قبل الحفظ. يُرفق الإيصال بالمصروف.
+Leídos {} de {} datos	Read {} of {} fields	{} données lues sur {}	Letti {} dati su {}	تمت قراءة {} من {} بيانات
+el {} se ha calculado: revísalo	the {} was calculated: check it	le {} a été calculé : vérifiez-le	il {} è stato calcolato: controllalo	تم حساب {}: راجعه
+litros × precio cuadra con el total	litres × price matches the total	litres × prix correspond au total	litri × prezzo corrisponde al totale	اللترات × السعر يطابق المجموع
+los importes no cuadran: revísalos	the amounts don't add up: check them	les montants ne concordent pas : vérifiez-les	gli importi non tornano: controllali	المبالغ غير متطابقة: راجعها
+revísalos antes de guardar	check them before saving	vérifiez-les avant d'enregistrer	controllali prima di salvare	راجعها قبل الحفظ
+No hay ninguna app de cámara disponible.	No camera app available.	Aucune application d'appareil photo disponible.	Nessuna app fotocamera disponibile.	لا يوجد تطبيق كاميرا متاح.
+No parece un ticket de combustible: solo se ha rellenado el importe	This doesn't look like a fuel receipt: only the amount was filled in	Cela ne ressemble pas à un ticket de carburant : seul le montant a été rempli	Non sembra uno scontrino di carburante: è stato compilato solo l'importo	لا يبدو إيصال وقود: تم ملء المبلغ فقط
+No se ha encontrado ningún importe. Prueba con más luz y el ticket estirado.	No amount found. Try with more light and the receipt flat.	Aucun montant trouvé. Essayez avec plus de lumière et le ticket bien à plat.	Nessun importo trovato. Prova con più luce e lo scontrino ben disteso.	لم يُعثر على أي مبلغ. حاول بإضاءة أكثر والإيصال مفرود.
+No se ha podido leer la imagen.	The image could not be read.	Impossible de lire l'image.	Impossibile leggere l'immagine.	تعذرت قراءة الصورة.
+No se puede usar la cámara.	The camera can't be used.	Impossible d'utiliser l'appareil photo.	Impossibile usare la fotocamera.	لا يمكن استخدام الكاميرا.
+ESTACIONES CERCANAS	NEARBY STATIONS	STATIONS À PROXIMITÉ	DISTRIBUTORI VICINI	المحطات القريبة
+{} estaciones en {} km	{} stations within {} km	{} stations dans un rayon de {} km	{} distributori entro {} km	{} محطات ضمن {} كم
+Más barata: {}	Cheapest: {}	La moins chère : {}	La più economica: {}	الأرخص: {}
+Media de la zona: {}	Area average: {}	Moyenne de la zone : {}	Media della zona: {}	متوسط المنطقة: {}
+Ahorras {} por depósito de 50 L frente a la media	You save {} per 50 L tank versus the average	Vous économisez {} par plein de 50 L par rapport à la moyenne	Risparmi {} per pieno da 50 L rispetto alla media	توفر {} لكل خزان 50 لترًا مقارنة بالمتوسط
+Fuente: {}	Source: {}	Source : {}	Fonte: {}	المصدر: {}
+Ministerio · Geoportal de gasolineras	Spanish Ministry · Fuel station geoportal	Ministère espagnol · Géoportail des stations	Ministero spagnolo · Geoportale dei distributori	الوزارة الإسبانية · البوابة الجغرافية لمحطات الوقود
+Ministerio · servicio REST	Spanish Ministry · REST service	Ministère espagnol · service REST	Ministero spagnolo · servizio REST	الوزارة الإسبانية · خدمة REST
+copia guardada	saved copy	copie enregistrée	copia salvata	نسخة محفوظة
+Sin respuesta de las fuentes de precios	No response from the price sources	Aucune réponse des sources de prix	Nessuna risposta dalle fonti dei prezzi	لا استجابة من مصادر الأسعار
+Radio: {} km	Radius: {} km	Rayon : {} km	Raggio: {} km	النطاق: {} كم
+A {} de ti	{} from you	À {} de vous	A {} da te	على بعد {} منك
+Sin precios	No prices	Pas de prix	Nessun prezzo	لا توجد أسعار
+Activa la ubicación	Turn on location	Activez la localisation	Attiva la posizione	فعّل الموقع
+Permitir ubicación	Allow location	Autoriser la localisation	Consenti posizione	السماح بالموقع
+El radar necesita saber dónde estás para buscar las gasolineras más baratas cerca de ti.	The radar needs your location to find the cheapest stations near you.	Le radar a besoin de votre position pour trouver les stations les moins chères près de vous.	Il radar deve sapere dove sei per trovare i distributori più economici vicino a te.	يحتاج الرادار إلى معرفة موقعك للعثور على أرخص المحطات القريبة منك.
+No se han podido descargar los precios. Comprueba la conexión y pulsa refrescar.	Prices could not be downloaded. Check your connection and tap refresh.	Impossible de télécharger les prix. Vérifiez la connexion et touchez Actualiser.	Impossibile scaricare i prezzi. Controlla la connessione e tocca Aggiorna.	تعذر تنزيل الأسعار. تحقق من الاتصال واضغط تحديث.
+Ninguna estación vende {} en {} km. Amplía el radio.	No station sells {} within {} km. Widen the radius.	Aucune station ne vend de {} dans un rayon de {} km. Élargissez le rayon.	Nessun distributore vende {} entro {} km. Amplia il raggio.	لا توجد محطة تبيع {} ضمن {} كم. وسّع النطاق.
+El Ministerio no publica precios de recarga eléctrica: no hay datos oficiales que mostrar.	The Ministry doesn't publish charging prices: there's no official data to show.	Le ministère ne publie pas les prix de recharge : aucune donnée officielle à afficher.	Il Ministero non pubblica i prezzi di ricarica: non ci sono dati ufficiali da mostrare.	لا تنشر الوزارة أسعار الشحن الكهربائي: لا توجد بيانات رسمية لعرضها.
+Lista	List	Liste	Elenco	القائمة
+Mapa	Map	Carte	Mappa	الخريطة
+PRÓXIMOS	UPCOMING	À VENIR	IN ARRIVO	القادمة
+No hay mantenimientos pendientes.	No pending maintenance.	Aucun entretien en attente.	Nessuna manutenzione in sospeso.	لا توجد صيانة معلقة.
+MARCAR ATENDIDO	MARK AS DONE	MARQUER COMME FAIT	SEGNA COME FATTO	وضع علامة كمنجز
+FALTAN {} DÍAS	{} DAYS LEFT	ENCORE {} JOURS	MANCANO {} GIORNI	متبقٍ {} أيام
+FALTAN {} KM	{} KM LEFT	ENCORE {} KM	MANCANO {} KM	متبقٍ {} كم
+VENCIDO HACE {} DÍAS	OVERDUE BY {} DAYS	EN RETARD DE {} JOURS	SCADUTO DA {} GIORNI	متأخر منذ {} أيام
+TE HAS PASADO POR {} KM	OVERDUE BY {} KM	DÉPASSÉ DE {} KM	SUPERATO DI {} KM	تجاوزت بمقدار {} كم
+Aviso programado para: {}	Reminder set for: {}	Rappel prévu le : {}	Avviso programmato per: {}	تذكير مجدول في: {}
+Aviso programado a los: {} km	Reminder set at: {} km	Rappel prévu à : {} km	Avviso programmato a: {} km	تذكير مجدول عند: {} كم
+ESTIMACIÓN ANUAL	ANNUAL ESTIMATE	ESTIMATION ANNUELLE	STIMA ANNUALE	التقدير السنوي
+AÑO {}	YEAR {}	ANNÉE {}	ANNO {}	السنة {}
+AÑO CERRADO	YEAR CLOSED	ANNÉE CLÔTURÉE	ANNO CHIUSO	سنة مغلقة
+Gasto Realizado	Spent so far	Dépenses réalisées	Spesa sostenuta	المصروف المنفق
+Proyección Esperada	Expected projection	Projection attendue	Proiezione prevista	التوقع المتوقع
+Filtrar por Vehículo:	Filter by vehicle:	Filtrer par véhicule :	Filtra per veicolo:	تصفية حسب المركبة:
+Todos los vehículos	All vehicles	Tous les véhicules	Tutti i veicoli	جميع المركبات
+Todos	All	Tous	Tutti	الكل
+No hay suficientes datos para estimar.	Not enough data to estimate.	Pas assez de données pour estimer.	Dati insufficienti per una stima.	لا توجد بيانات كافية للتقدير.
+Personalizar Aviso	Customise reminder	Personnaliser le rappel	Personalizza avviso	تخصيص التذكير
+Ajusta cada cuánto tiempo o kilometraje quieres que la app te avise por defecto para este coche.	Set how often, by time or mileage, the app should remind you by default for this car.	Réglez à quelle fréquence, en temps ou en kilomètres, l'app doit vous prévenir pour cette voiture.	Imposta ogni quanto tempo o chilometri l'app deve avvisarti per questa auto.	حدد كل كم من الوقت أو الكيلومترات يجب أن ينبهك التطبيق افتراضيًا لهذه السيارة.
+Avisar cada {} km o {} meses	Remind every {} km or {} months	Rappeler tous les {} km ou {} mois	Avvisa ogni {} km o {} mesi	ذكّرني كل {} كم أو {} أشهر
+Kilómetros (0 = No avisar)	Kilometres (0 = no reminder)	Kilomètres (0 = pas de rappel)	Chilometri (0 = nessun avviso)	كيلومترات (0 = بدون تذكير)
+Meses (0 = No avisar)	Months (0 = no reminder)	Mois (0 = pas de rappel)	Mesi (0 = nessun avviso)	أشهر (0 = بدون تذكير)
+Parquímetro	Parking meter	Horodateur	Parchimetro	عداد الركن
+Aviso antes de que caduque el ticket de aparcamiento	Alert before the parking ticket expires	Alerte avant l'expiration du ticket de stationnement	Avviso prima della scadenza del biglietto del parcheggio	تنبيه قبل انتهاء تذكرة الركن
+Recordatorios	Reminders	Rappels	Promemoria	التذكيرات
+Recordatorios de mantenimiento y trámites del vehículo	Vehicle maintenance and paperwork reminders	Rappels d'entretien et de démarches du véhicule	Promemoria di manutenzione e pratiche del veicolo	تذكيرات صيانة المركبة ومعاملاتها
+¡Aparcamiento a punto de caducar!	Parking about to expire!	Stationnement bientôt expiré !	Parcheggio in scadenza!	الركن على وشك الانتهاء!
+Quedan menos de 15 minutos de tu ticket ORA.	Less than 15 minutes left on your parking ticket.	Il reste moins de 15 minutes sur votre ticket de stationnement.	Mancano meno di 15 minuti al tuo biglietto del parcheggio.	تبقى أقل من 15 دقيقة على تذكرة الركن.
+Quedan menos de 15 minutos del ticket ORA de {}.	Less than 15 minutes left on the parking ticket for {}.	Il reste moins de 15 minutes sur le ticket de stationnement de {}.	Mancano meno di 15 minuti al biglietto del parcheggio di {}.	تبقى أقل من 15 دقيقة على تذكرة ركن {}.
+Recordatorio de mantenimiento	Maintenance reminder	Rappel d'entretien	Promemoria di manutenzione	تذكير بالصيانة
+Es hora de revisar tu vehículo.	It's time to check your vehicle.	Il est temps de vérifier votre véhicule.	È ora di controllare il tuo veicolo.	حان وقت فحص مركبتك.
+GRÁFICAS	CHARTS	GRAPHIQUES	GRAFICI	الرسوم البيانية
+ESTADÍSTICAS DEL VEHÍCULO	VEHICLE STATISTICS	STATISTIQUES DU VÉHICULE	STATISTICHE DEL VEICOLO	إحصاءات المركبة
+3 meses	3 months	3 mois	3 mesi	3 أشهر
+6 meses	6 months	6 mois	6 mesi	6 أشهر
+1 año	1 year	1 an	1 anno	سنة
+Todo	All	Tout	Tutto	الكل
+Gasto total	Total spending	Dépense totale	Spesa totale	إجمالي المصروف
+Media mensual	Monthly average	Moyenne mensuelle	Media mensile	المتوسط الشهري
+Coste por {}	Cost per {}	Coût par {}	Costo per {}	التكلفة لكل {}
+Consumo medio	Average consumption	Consommation moyenne	Consumo medio	متوسط الاستهلاك
+Precio medio	Average price	Prix moyen	Prezzo medio	متوسط السعر
+Registros	Entries	Enregistrements	Registrazioni	السجلات
+Gasto por mes	Spending per month	Dépenses par mois	Spesa al mese	المصروف الشهري
+Gasto por año	Spending per year	Dépenses par an	Spesa all'anno	المصروف السنوي
+Media {} por periodo	Average {} per period	Moyenne {} par période	Media {} per periodo	المتوسط {} لكل فترة
+Reparto del gasto	Spending breakdown	Répartition des dépenses	Ripartizione della spesa	توزيع المصروف
+{} categorías	{} categories	{} catégories	{} categorie	{} فئات
+Precio del combustible	Fuel price	Prix du carburant	Prezzo del carburante	سعر الوقود
+Pagado en tus repostajes	Paid at your refuels	Payé lors de vos pleins	Pagato nei tuoi rifornimenti	المدفوع في تزوداتك
+{} desde el primero	{} since the first	{} depuis le premier	{} dal primo	{} منذ الأول
+Consumo	Consumption	Consommation	Consumo	الاستهلاك
+Consumo real	Real consumption	Consommation réelle	Consumo reale	الاستهلاك الفعلي
+Media {} entre repostajes	Average {} between refuels	Moyenne {} entre les pleins	Media {} tra i rifornimenti	المتوسط {} بين التزودات
+Litros cada 100 {}	Litres per 100 {}	Litres aux 100 {}	Litri ogni 100 {}	لترات لكل 100 {}
+Anota los kilómetros del odómetro al repostar (o escanea el ticket y añádelos) y aquí verás cuánto consume de verdad tu coche.	Log the odometer reading when you refuel (or scan the receipt and add it) and you'll see here how much your car really uses.	Notez le kilométrage à chaque plein (ou scannez le ticket et ajoutez-le) et vous verrez ici la consommation réelle de votre voiture.	Annota i chilometri del contachilometri quando fai rifornimento (o scansiona lo scontrino e aggiungili) e qui vedrai quanto consuma davvero la tua auto.	سجّل قراءة العداد عند التزود (أو امسح الإيصال وأضفها) وسترى هنا الاستهلاك الحقيقي لسيارتك.
+Acumulado del año	Year to date	Cumul de l'année	Progressivo dell'anno	المتراكم للسنة
+{}: {} hasta hoy	{}: {} to date	{} : {} à ce jour	{}: {} a oggi	{}: {} حتى اليوم
+{} que a estas alturas de {}	{} than at this point in {}	{} qu'à la même date en {}	{} rispetto allo stesso periodo del {}	{} مقارنة بالفترة نفسها من {}
+{} % más	{} % more	{} % de plus	{} % in più	أكثر بنسبة {} %
+{} % menos	{} % less	{} % de moins	{} % in meno	أقل بنسبة {} %
+igual	the same	autant	uguale	نفس القدر
+Gasto acumulado de {} frente a {}, mes a mes.	Cumulative spending in {} versus {}, month by month.	Dépenses cumulées de {} par rapport à {}, mois par mois.	Spesa cumulata del {} rispetto al {}, mese per mese.	المصروف المتراكم في {} مقابل {}، شهرًا بشهر.
+Hasta {}	Up to {}	Jusqu'à {}	Fino a {}	حتى {}
+Hasta	Up to	Jusqu'à	Fino a	حتى
+Gasto por vehículo	Spending per vehicle	Dépenses par véhicule	Spesa per veicolo	المصروف لكل مركبة
+Gasto	Spending	Dépense	Spesa	المصروف
+Por {}	Per {}	Par {}	Per {}	لكل {}
+Categoría	Category	Catégorie	Categoria	الفئة
+Periodo	Period	Période	Periodo	الفترة
+Precio	Price	Prix	Prezzo	السعر
+En el periodo elegido	In the chosen period	Sur la période choisie	Nel periodo scelto	في الفترة المختارة
+Toca la gráfica para ver el detalle	Tap the chart for details	Touchez le graphique pour voir le détail	Tocca il grafico per i dettagli	انقر على الرسم لعرض التفاصيل
+Ver estimación de gasto anual	See annual spending estimate	Voir l'estimation annuelle des dépenses	Vedi stima della spesa annuale	عرض تقدير المصروف السنوي
+Ver gráfica de {}	Show chart for {}	Voir le graphique de {}	Vedi grafico di {}	عرض رسم {}
+Ver tabla de {}	Show table for {}	Voir le tableau de {}	Vedi tabella di {}	عرض جدول {}
+Aún no hay gastos registrados. Añade un repostaje o un mantenimiento para ver tus gráficas.	No expenses logged yet. Add a refuel or a maintenance entry to see your charts.	Aucune dépense enregistrée. Ajoutez un plein ou un entretien pour voir vos graphiques.	Nessuna spesa registrata. Aggiungi un rifornimento o una manutenzione per vedere i grafici.	لا توجد مصاريف مسجلة بعد. أضف تزودًا بالوقود أو صيانة لرؤية رسومك البيانية.
+No hay gastos en este periodo. Prueba con un periodo más largo.	No expenses in this period. Try a longer period.	Aucune dépense sur cette période. Essayez une période plus longue.	Nessuna spesa in questo periodo. Prova un periodo più lungo.	لا توجد مصاريف في هذه الفترة. جرّب فترة أطول.
+media {}	avg {}	moy. {}	media {}	المتوسط {}
+ene	Jan	janv.	gen	يناير
+feb	Feb	févr.	feb	فبراير
+mar	Mar	mars	mar	مارس
+abr	Apr	avr.	apr	أبريل
+may	May	mai	mag	مايو
+jun	Jun	juin	giu	يونيو
+jul	Jul	juil.	lug	يوليو
+ago	Aug	août	ago	أغسطس
+sep	Sep	sept.	set	سبتمبر
+oct	Oct	oct.	ott	أكتوبر
+nov	Nov	nov.	nov	نوفمبر
+dic	Dec	déc.	dic	ديسمبر
+GUÍA DE USUARIO	USER GUIDE	GUIDE D'UTILISATION	GUIDA UTENTE	دليل المستخدم
+Bienvenido a NextDrive	Welcome to NextDrive	Bienvenue sur NextDrive	Benvenuto in NextDrive	مرحبًا بك في NextDrive
+Descubre cómo sacar el máximo provecho a la gestión de tus vehículos con estos ejemplos prácticos.	Find out how to get the most out of managing your vehicles with these practical examples.	Découvrez comment tirer le meilleur parti de la gestion de vos véhicules avec ces exemples pratiques.	Scopri come sfruttare al massimo la gestione dei tuoi veicoli con questi esempi pratici.	اكتشف كيف تستفيد إلى أقصى حد من إدارة مركباتك من خلال هذه الأمثلة العملية.
+1. Gestión de Mantenimientos	1. Maintenance management	1. Gestion des entretiens	1. Gestione delle manutenzioni	1. إدارة الصيانة
+Registra cualquier intervención mecánica, pieza o repostaje.	Log any mechanical job, part or refuel.	Enregistrez toute intervention mécanique, pièce ou plein.	Registra qualsiasi intervento meccanico, ricambio o rifornimento.	سجّل أي تدخل ميكانيكي أو قطعة أو تزود بالوقود.
+Ejemplo: Creas un gasto llamado 'Cambio de Aceite', seleccionas la categoría 'Consumible' e indicas el precio. La app calculará este dato en tus estadísticas globales.	Example: you create an expense called 'Oil change', pick the 'Consumable' category and enter the price. The app will include it in your overall statistics.	Exemple : vous créez une dépense « Vidange », choisissez la catégorie « Consommable » et indiquez le prix. L'app l'inclura dans vos statistiques globales.	Esempio: crei una spesa chiamata 'Cambio olio', scegli la categoria 'Consumabile' e indichi il prezzo. L'app la includerà nelle statistiche globali.	مثال: تنشئ مصروفًا باسم «تغيير الزيت»، وتختار فئة «مواد استهلاكية» وتدخل السعر. سيحتسبه التطبيق في إحصاءاتك العامة.
+2. Control de Kilometraje	2. Mileage tracking	2. Suivi du kilométrage	2. Controllo dei chilometri	2. متابعة الكيلومترات
+Mantén el cuentakilómetros siempre actualizado sin entrar a editar el vehículo completo.	Keep the odometer up to date without editing the whole vehicle.	Gardez le compteur à jour sans modifier tout le véhicule.	Tieni il contachilometri aggiornato senza modificare tutto il veicolo.	حافظ على تحديث العداد دون تعديل المركبة بالكامل.
+Ejemplo: Llegas a casa tras un viaje. Entras al panel de tu coche, pulsas el botón '+' junto a los kilómetros y sumas '450'. Fácil y rápido.	Example: you get home after a trip. Open your car's dashboard, tap the '+' button next to the mileage and add '450'. Quick and easy.	Exemple : vous rentrez d'un voyage. Ouvrez le tableau de bord de votre voiture, touchez « + » à côté du kilométrage et ajoutez « 450 ». Simple et rapide.	Esempio: torni a casa dopo un viaggio. Apri il pannello della tua auto, tocca il pulsante '+' accanto ai chilometri e aggiungi '450'. Facile e veloce.	مثال: تصل إلى المنزل بعد رحلة. افتح لوحة سيارتك واضغط زر «+» بجانب الكيلومترات وأضف «450». سهل وسريع.
+3. Recordatorios Inteligentes	3. Smart reminders	3. Rappels intelligents	3. Promemoria intelligenti	3. تذكيرات ذكية
+Que no se te pase la ITV ni el cambio de distribución.	Never miss the MOT or the timing belt change.	Ne manquez ni le contrôle technique ni la courroie de distribution.	Non dimenticare la revisione né il cambio della distribuzione.	لا تفوّت الفحص الفني ولا تغيير سير التوقيت.
+Ejemplo: Añades 'Renovación de Seguro'. Activas el recordatorio por tiempo (1 Año) y seleccionas 'Calendario'. La app generará un archivo .ics para que lo añadas directamente a Google Calendar o Apple Calendar.	Example: you add 'Insurance renewal', turn on a time reminder (1 year) and choose 'Calendar'. The app creates an .ics file you can add straight to Google Calendar or Apple Calendar.	Exemple : vous ajoutez « Renouvellement de l'assurance », activez un rappel (1 an) et choisissez « Calendrier ». L'app génère un fichier .ics à ajouter à Google Agenda ou Apple Calendrier.	Esempio: aggiungi 'Rinnovo assicurazione', attivi il promemoria a tempo (1 anno) e scegli 'Calendario'. L'app genera un file .ics da aggiungere a Google Calendar o Apple Calendar.	مثال: تضيف «تجديد التأمين» وتفعّل تذكيرًا زمنيًا (سنة) وتختار «التقويم». سينشئ التطبيق ملف ‎.ics‎ لإضافته إلى تقويم Google أو Apple.
+4. Documentación Segura	4. Safe documents	4. Documents en sécurité	4. Documenti al sicuro	4. وثائق آمنة
+Tus papeles importantes siempre en el bolsillo.	Your important papers always in your pocket.	Vos papiers importants toujours dans la poche.	I tuoi documenti importanti sempre in tasca.	أوراقك المهمة دائمًا في جيبك.
+Ejemplo: Acabas de pasar la ITV. Le haces una foto al informe favorable (o descargas el PDF) y lo subes al apartado 'Documentación' de tu vehículo para tenerlo a mano ante cualquier control.	Example: you've just passed the MOT. Take a photo of the pass certificate (or download the PDF) and upload it to your vehicle's 'Documents' section to have it handy at any check.	Exemple : vous venez de passer le contrôle technique. Photographiez le rapport (ou téléchargez le PDF) et ajoutez-le à la section « Documents » de votre véhicule pour l'avoir sous la main.	Esempio: hai appena superato la revisione. Fotografa il certificato (o scarica il PDF) e caricalo nella sezione 'Documenti' del veicolo per averlo a portata di mano a ogni controllo.	مثال: اجتزت الفحص الفني للتو. التقط صورة للتقرير (أو نزّل ملف PDF) وارفعه إلى قسم «الوثائق» في مركبتك ليكون في متناولك عند أي تفتيش.
+5. Estadísticas Visuales	5. Visual statistics	5. Statistiques visuelles	5. Statistiche visive	5. إحصاءات مرئية
+Analiza en qué se va el dinero de tu coche.	See where your car's money goes.	Analysez où part l'argent de votre voiture.	Analizza dove vanno i soldi della tua auto.	حلّل أين تذهب أموال سيارتك.
+Ejemplo: Entras a estadísticas y seleccionas el gráfico 'Circular'. De un vistazo verás que el 60% de tu gasto es en 'Repostaje' y un 40% en 'Mantenimientos'.	Example: open the charts and look at the spending breakdown. At a glance you'll see that 60% goes on 'Refuelling' and 40% on 'Maintenance'.	Exemple : ouvrez les graphiques et regardez la répartition. D'un coup d'œil, vous verrez que 60 % vont au « Plein » et 40 % à l'« Entretien ».	Esempio: apri i grafici e guarda la ripartizione. Con un colpo d'occhio vedrai che il 60% va in 'Rifornimento' e il 40% in 'Manutenzione'.	مثال: افتح الرسوم البيانية وانظر إلى توزيع المصروف. سترى بنظرة أن 60% تذهب إلى «التزود بالوقود» و40% إلى «الصيانة».
+6. Copias de Seguridad	6. Backups	6. Sauvegardes	6. Backup	6. النسخ الاحتياطية
+Tus datos son tuyos. Evita perderlos al cambiar de móvil.	Your data is yours. Don't lose it when you change phones.	Vos données vous appartiennent. Ne les perdez pas en changeant de téléphone.	I tuoi dati sono tuoi. Non perderli quando cambi telefono.	بياناتك ملكك. لا تفقدها عند تغيير هاتفك.
+Ejemplo: Vas al menú (rueda dentada) en 'Mi Garaje' y pulsas 'Exportar Copia'. Se generará un archivo JSON con absolutamente todos tus coches y gastos que puedes guardar en la nube.	Example: open Settings (the gear) in 'My garage' and tap 'Export backup'. A JSON file with all your cars and expenses is created that you can keep in the cloud.	Exemple : ouvrez les paramètres (roue dentée) dans « Mon garage » et touchez « Exporter une sauvegarde ». Un fichier JSON avec toutes vos voitures et dépenses sera créé, à conserver dans le cloud.	Esempio: apri le impostazioni (ingranaggio) in 'Il mio garage' e tocca 'Esporta backup'. Verrà creato un file JSON con tutte le tue auto e spese da salvare nel cloud.	مثال: افتح الإعدادات (رمز الترس) في «مرآبي» واضغط «تصدير نسخة احتياطية». سيُنشأ ملف JSON بكل سياراتك ومصاريفك يمكنك حفظه في السحابة.
+LISTADO	LIST	LISTE	ELENCO	القائمة
+MAPA	MAP	CARTE	MAPPA	الخريطة
+MODIFICAR	EDIT	MODIFIER	MODIFICA	تعديل
+CV	hp	ch	CV	حصان
+{} CV	{} hp	{} ch	{} CV	{} حصان
+Holograma del vehículo	Vehicle hologram	Hologramme du véhicule	Ologramma del veicolo	صورة المركبة ثلاثية الأبعاد
+Añadir intervención	Add entry	Ajouter une intervention	Aggiungi intervento	إضافة تدخل
+Escanear	Scan	Scanner	Scansiona	مسح
+Ubicación	Location	Position	Posizione	الموقع
+Kilómetros*	Kilometres*	Kilomètres*	Chilometri*	كيلومترات*
+Con dos datos cualesquiera se calcula el tercero	Enter any two values and the third is calculated	Avec deux valeurs, la troisième est calculée	Con due valori qualsiasi si calcola il terzo	بإدخال أي قيمتين تُحسب الثالثة
+Hoy	Today	Aujourd’hui	Oggi	اليوم
+Ayer	Yesterday	Hier	Ieri	أمس
+Poner rumbo	Set course	Mettre le cap	Imposta la rotta	انطلق إليها
+Créditos de las fotos	Photo credits	Crédits photo	Crediti delle foto	حقوق الصور
+Autores y licencias de los diseños de fábrica	Authors and licences of the factory designs	Auteurs et licences des designs d’usine	Autori e licenze dei design di fabbrica	مؤلفو وتراخيص التصاميم الأصلية
+Fotografías de Wikimedia Commons, recortadas y pasadas a escala de grises. Cada imagen modificada mantiene la licencia de su original.	Photographs from Wikimedia Commons, cropped and converted to greyscale. Each modified image keeps the licence of its original.	Photographies de Wikimedia Commons, détourées et converties en niveaux de gris. Chaque image modifiée conserve la licence de l’original.	Fotografie da Wikimedia Commons, ritagliate e convertite in scala di grigi. Ogni immagine modificata mantiene la licenza dell’originale.	صور من ويكيميديا كومنز، مقصوصة ومحوّلة إلى تدرج الرمادي. تحتفظ كل صورة معدّلة بترخيص الأصل.
+DISEÑO DE FÁBRICA	FACTORY DESIGN	DESIGN D’USINE	DESIGN DI FABBRICA	التصميم الأصلي
+Es una foto real de este modelo y generación. El color, las llantas y el acabado pueden variar: para ver el tuyo exacto, hazle una foto lateral.	This is a real photo of this model and generation. Colour, wheels and trim may differ: to see your exact one, take a side photo of it.	C’est une vraie photo de ce modèle et de cette génération. La couleur, les jantes et la finition peuvent varier : pour voir le vôtre, prenez-le de profil.	È una foto reale di questo modello e di questa generazione. Colore, cerchi e allestimento possono variare: per vedere il tuo, scattagli una foto di lato.	هذه صورة حقيقية لهذا الطراز والجيل. قد يختلف اللون والعجلات والتجهيز: لرؤية سيارتك بالضبط التقط لها صورة جانبية.
+Aún no hay una foto libre de este modelo. Haz una foto lateral de tu coche para proyectar su diseño exacto de fábrica, con sus llantas, faros y molduras.	There is no free photo of this model yet. Take a side photo of your car to project its exact factory design, with its wheels, lights and trim.	Il n’y a pas encore de photo libre de ce modèle. Prenez votre voiture de profil pour projeter son design exact, avec ses jantes, phares et moulures.	Non c’è ancora una foto libera di questo modello. Scatta una foto laterale della tua auto per proiettarne il design esatto, con cerchi, fari e modanature.	لا توجد بعد صورة حرة لهذا الطراز. التقط صورة جانبية لسيارتك لعرض تصميمها الأصلي الدقيق بعجلاتها ومصابيحها وزخارفها.
+Foto: {} · {} · recortada y en grises	Photo: {} · {} · cropped, greyscale	Photo : {} · {} · détourée, en niveaux de gris	Foto: {} · {} · ritagliata, in scala di grigi	الصورة: {} · {} · مقصوصة وبتدرج رمادي
+Foto de la 390 Duke, que comparte el diseño con la 125	Photo of the 390 Duke, which shares its design with the 125	Photo de la 390 Duke, qui partage son design avec la 125	Foto della 390 Duke, che condivide il design con la 125	صورة 390 Duke التي تشترك في التصميم مع 125
+Combustible	Fuel	Carburant	Carburante	الوقود
+Cuándo y dónde	When and where	Quand et où	Quando e dove	متى وأين
+Situación	Situation	Situation	Situazione	الحالة
+Desglose	Breakdown of costs	Détail des coûts	Dettaglio dei costi	تفصيل التكلفة
+Detalles	Details	Détails	Dettagli	التفاصيل
+Recordatorio	Reminder	Rappel	Promemoria	تذكير
+Mano de obra y piezas	Labour and parts	Main-d’œuvre et pièces	Manodopera e ricambi	اليد العاملة والقطع
+Depósito	Tank	Réservoir	Serbatoio	الخزان
+{} % del depósito	{} % of the tank	{} % du réservoir	{} % del serbatoio	{} % من الخزان
+según manual (o 1 año)	per manual (or 1 year)	selon le manuel (ou 1 an)	da manuale (o 1 anno)	حسب الدليل (أو سنة واحدة)
+Holograma de {} ({}), diseño de fábrica. Arrastra horizontalmente para girarlo.	Hologram of {} ({}), factory design. Drag horizontally to rotate it.	Hologramme de {} ({}), design d’usine. Glissez horizontalement pour le tourner.	Ologramma di {} ({}), design di fabbrica. Trascina in orizzontale per ruotarlo.	هولوغرام {} ({})، التصميم الأصلي. اسحب أفقيًا لتدويره.
+Tarjetas	Cards	Cartes	Schede	بطاقات
+Calendario	Calendar	Calendrier	Calendario	التقويم
+Listado	List	Liste	Elenco	القائمة
+ESTIMACIÓN	ESTIMATE	ESTIMATION	STIMA	تقدير
+YA TOCARÍA	PROBABLY DUE	SANS DOUTE DÛ	GIÀ PREVISTO	حان موعده
+VENCIDO AYER	OVERDUE SINCE YESTERDAY	ÉCHU HIER	SCADUTO IERI	انتهى أمس
+HOY	TODAY	AUJOURD’HUI	OGGI	اليوم
+MAÑANA	TOMORROW	DEMAIN	DOMANI	غدًا
+POR KM	BY KM	PAR KM	PER KM	حسب الكيلومترات
+Toca para fijarlo como recordatorio	Tap to set it as a reminder	Touchez pour en faire un rappel	Tocca per fissarlo come promemoria	المس لتثبيته كتذكير
+−7 días	−7 days	−7 jours	−7 giorni	−7 أيام
++7 días	+7 days	+7 jours	+7 giorni	+7 أيام
++1 mes	+1 month	+1 mois	+1 mese	+شهر
+Avisar a los km (opcional)	Remind at km (optional)	Rappeler à (km, facultatif)	Avvisa ai km (facoltativo)	التنبيه عند كم (اختياري)
+Quitar recordatorio	Remove reminder	Supprimer le rappel	Rimuovi promemoria	إزالة التذكير
+FIJAR	SET	FIXER	FISSA	تثبيت
+Mes anterior	Previous month	Mois précédent	Mese precedente	الشهر السابق
+Mes siguiente	Next month	Mois suivant	Mese successivo	الشهر التالي
+1 evento	1 event	1 événement	1 evento	حدث واحد
+{} eventos	{} events	{} événements	{} eventi	{} أحداث
+Nada previsto para este día.	Nothing planned for this day.	Rien de prévu ce jour-là.	Niente in programma per questo giorno.	لا شيء مخطط لهذا اليوم.
+Nada previsto para este mes.	Nothing planned for this month.	Rien de prévu ce mois-ci.	Niente in programma per questo mese.	لا شيء مخطط لهذا الشهر.
+Nada a la vista. Registra repostajes y mantenimientos y aquí verás cuándo se repetirán.	Nothing coming up. Log refuels and maintenance and you will see here when they are due again.	Rien en vue. Enregistrez pleins et entretiens et vous verrez ici quand ils reviendront.	Niente in vista. Registra rifornimenti e manutenzioni e qui vedrai quando si ripeteranno.	لا شيء قريب. سجّل التزود بالوقود والصيانة وسترى هنا متى تتكرر.
+Sueles repostar cada {} días	You usually refuel every {} days	Vous faites le plein tous les {} jours	Di solito fai rifornimento ogni {} giorni	تتزود بالوقود عادةً كل {} يومًا
+Según la última inspección	Based on the last inspection	D’après le dernier contrôle	In base all’ultima revisione	وفقًا لآخر فحص
+Se renueva cada año	Renewed every year	Se renouvelle chaque année	Si rinnova ogni anno	يُجدَّد كل سنة
+Conviene repasarlo cada mes	Best checked every month	À vérifier chaque mois	Conviene controllarlo ogni mese	يُفضَّل فحصه كل شهر
+Por tu ritmo de {} km al día	At your pace of {} km a day	À votre rythme de {} km par jour	Al tuo ritmo di {} km al giorno	حسب معدلك البالغ {} كم يوميًا
+Se recomienda cada {} meses	Recommended every {} months	Recommandé tous les {} mois	Consigliato ogni {} mesi	يُنصح به كل {} شهرًا
+Lo repites cada {} días	You repeat it every {} days	Vous le répétez tous les {} jours	Lo ripeti ogni {} giorni	تكرره كل {} يومًا
+Toca hoy en {}	Due today for {}	À faire aujourd’hui pour {}	Da fare oggi per {}	مستحق اليوم لـ {}
+Quitar foto	Remove photo	Retirer la photo	Rimuovi foto	إزالة الصورة
+Cambiar foto	Change photo	Changer la photo	Cambia foto	تغيير الصورة
+Añadir foto	Add photo	Ajouter une photo	Aggiungi foto	إضافة صورة
+Conservar mi foto	Keep my photo	Garder ma photo	Mantieni la mia foto	الاحتفاظ بصورتي
+Has cambiado de modelo: el holograma pasa a ser el del nuevo y se quita la foto anterior.	You changed the model: the hologram switches to the new one and the previous photo is removed.	Vous avez changé de modèle : l’hologramme passe au nouveau et l’ancienne photo est retirée.	Hai cambiato modello: l’ologramma passa a quello nuovo e la foto precedente viene rimossa.	لقد غيّرت الطراز: سيتحول الهولوغرام إلى الطراز الجديد وتُزال الصورة السابقة.
+Coches aparcando al abrir	Cars parking on launch	Voitures qui se garent à l’ouverture	Auto che parcheggiano all’avvio	ركن السيارات عند الفتح
+Desactivado por Reducir animaciones	Turned off by Reduce motion	Désactivé par Réduire les animations	Disattivato da Riduci animazioni	معطّل بسبب تقليل الحركة
+Toca el garaje para saltarla	Tap the garage to skip it	Touchez le garage pour la passer	Tocca il garage per saltarla	المس المرآب لتخطّيها
+Lenta	Slow	Lente	Lenta	بطيئة
+Rápida	Fast	Rapide	Veloce	سريعة
+Desactivada	Off	Désactivée	Disattivata	معطّلة
+Saltar animación	Skip animation	Passer l’animation	Salta animazione	تخطّي الحركة

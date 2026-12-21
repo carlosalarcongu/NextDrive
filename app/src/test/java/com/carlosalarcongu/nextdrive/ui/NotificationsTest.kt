@@ -20,6 +20,8 @@ import org.robolectric.annotation.ConscryptMode
 import org.robolectric.shadows.ShadowAlarmManager
 
 /** Canales, permisos, alarmas exactas/inexactas y aviso de parking. */
+// Móvil en español: con el idioma "Según el sistema" la app sale en el del teléfono
+@Config(qualifiers = "es")
 @RunWith(AndroidJUnit4::class)
 @ConscryptMode(ConscryptMode.Mode.OFF)
 class NotificationsTest {

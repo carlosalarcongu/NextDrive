@@ -44,9 +44,9 @@ android {
         buildConfig = true
     }
     androidResources {
-        // La app solo está en español: descarta las traducciones de las librerías a otros
-        // idiomas (APK más ligero). Si se traduce la app, añadir aquí el idioma nuevo.
-        localeFilters += listOf("es")
+        // Idiomas de la interfaz: se conservan solo las traducciones de las librerías a estos
+        // (APK más ligero). Si se añade un idioma a assets/i18n, añadirlo también aquí.
+        localeFilters += listOf("es", "en", "fr", "it", "ar")
     }
     testOptions {
         unitTests.isIncludeAndroidResources = true
@@ -87,6 +87,8 @@ dependencies {
     implementation("com.google.mlkit:text-recognition:16.0.1")
     // Recorte del coche en la foto para proyectar su diseño real en el holograma
     implementation("com.google.android.gms:play-services-mlkit-subject-segmentation:16.0.0-beta1")
+    // Desenfoque real de lo que hay detrás de los paneles de cristal (Android 12+; antes, translúcido)
+    implementation("dev.chrisbanes.haze:haze:1.1.1")
 
 
     // Robolectric (Test Local)

@@ -24,14 +24,14 @@ fun ensureNotificationChannels(context: Context) {
     val ctx = LocaleHelper.wrap(context, PrefsStore.load(context).language)
     val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
     nm.createNotificationChannel(
-        NotificationChannel(CHANNEL_PARKING, ctx.getString(R.string.channel_parking), NotificationManager.IMPORTANCE_HIGH).apply {
-            description = ctx.getString(R.string.channel_parking_desc)
+        NotificationChannel(CHANNEL_PARKING, ctx.trString(R.string.channel_parking), NotificationManager.IMPORTANCE_HIGH).apply {
+            description = ctx.trString(R.string.channel_parking_desc)
             enableVibration(true)
         }
     )
     nm.createNotificationChannel(
-        NotificationChannel(CHANNEL_REMINDERS, ctx.getString(R.string.channel_reminders), NotificationManager.IMPORTANCE_HIGH).apply {
-            description = ctx.getString(R.string.channel_reminders_desc)
+        NotificationChannel(CHANNEL_REMINDERS, ctx.trString(R.string.channel_reminders), NotificationManager.IMPORTANCE_HIGH).apply {
+            description = ctx.trString(R.string.channel_reminders_desc)
         }
     )
 }
@@ -88,12 +88,12 @@ class ParkingReceiver : BroadcastReceiver() {
         val tapIntent = Intent(context, MainActivity::class.java).apply { flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP }
         val pendingIntent = PendingIntent.getActivity(context, 0, tapIntent, PendingIntent.FLAG_IMMUTABLE)
 
-        val text = if (vehicleName.isNullOrBlank()) ctx.getString(R.string.parking_notif_text)
-        else ctx.getString(R.string.parking_notif_text_vehicle, vehicleName)
+        val text = if (vehicleName.isNullOrBlank()) ctx.trString(R.string.parking_notif_text)
+        else ctx.trString(R.string.parking_notif_text_vehicle, vehicleName)
 
         val builder = NotificationCompat.Builder(context, CHANNEL_PARKING)
             .setSmallIcon(R.drawable.ic_stat_nextdrive)
-            .setContentTitle(ctx.getString(R.string.parking_notif_title))
+            .setContentTitle(ctx.trString(R.string.parking_notif_title))
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setPriority(NotificationCompat.PRIORITY_HIGH)

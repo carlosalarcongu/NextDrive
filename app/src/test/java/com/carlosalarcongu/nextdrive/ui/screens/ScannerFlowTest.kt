@@ -78,7 +78,7 @@ class ScannerFlowTest {
         compose.onNodeWithText("1.589").assertExists()
         compose.onNodeWithText("Ticket adjunto").assertExists()
 
-        compose.onNodeWithText("GUARDAR").performScrollTo().performClick()
+        compose.onNodeWithText("GUARDAR").performClick()
         awaitUntil { dao.getAllExpensesSync().isNotEmpty() }
         val e = dao.getAllExpensesSync().single()
         assertEquals("Repostaje Repsol · Gasolina 95 E5", e.title)
@@ -108,7 +108,7 @@ class ScannerFlowTest {
         show { ScanResult(ReceiptData(), null) }
         pickPhoto()
         compose.waitUntil(3000) { compose.onAllNodesWithText("No se ha encontrado ningún importe", substring = true).fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithText("Repostaje").assertExists()
+        compose.onNode(hasText("Nombre (Ej: Repostaje Repsol)") and hasText("Repostaje")).assertExists()
     }
 
     @Test fun `un error al leer la imagen se muestra sin cerrar la app`() {

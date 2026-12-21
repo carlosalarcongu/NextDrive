@@ -163,6 +163,7 @@ fun NextDriveTheme(
     highContrast: Boolean = false,
     boldText: Boolean = false,
     reduceMotion: Boolean = false,
+    liquidGlass: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val darkTheme = when (themeMode) {
@@ -172,20 +173,24 @@ fun NextDriveTheme(
     }
 
     val context = LocalContext.current
-    val colorScheme = if (palette == "DINAMICO" && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !highContrast) {
+    val solidScheme = if (palette == "DINAMICO" && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !highContrast) {
         if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
     } else {
         buildScheme(darkTheme, seedsFor(if (palette == "DINAMICO") "OCEANO" else palette), highContrast)
     }
+    // El alto contraste necesita fondos opacos: el cristal se desactiva con él
+    val glass = liquidGlass && !highContrast
+    val colorScheme = if (glass) glassify(solidScheme, darkTheme) else solidScheme
 
     val view = LocalView.current
     if (!view.isInEditMode) {
         SideEffect {
             val window = (view.context as? Activity)?.window ?: return@SideEffect
             @Suppress("DEPRECATION")
-            window.statusBarColor = colorScheme.background.toArgb()
+            window.statusBarColor = Color.Transparent.toArgb()
             @Suppress("DEPRECATION")
-            window.navigationBarColor = colorScheme.surfaceContainer.toArgb()
+            window.navigationBarColor = Color.Transparent.toArgb()
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) window.isNavigationBarContrastEnforced = false
             val controller = WindowCompat.getInsetsController(window, view)
             controller.isAppearanceLightStatusBars = !darkTheme
             controller.isAppearanceLightNavigationBars = !darkTheme
@@ -196,7 +201,8 @@ fun NextDriveTheme(
         LocalStatusColors provides statusColorsFor(palette, darkTheme),
         LocalCategoryColors provides categoryColorsFor(darkTheme),
         LocalReduceMotion provides reduceMotion,
-        LocalIsDarkTheme provides darkTheme
+        LocalIsDarkTheme provides darkTheme,
+        LocalLiquidGlass provides glass
     ) {
         MaterialTheme(
             colorScheme = colorScheme,

@@ -82,6 +82,7 @@ interface NextDriveDao {
 
     // INTERVALOS PERSONALIZADOS
     @Query("SELECT * FROM service_intervals WHERE vehicleId = :vehicleId") fun getServiceIntervalsForVehicle(vehicleId: Long): Flow<List<ServiceInterval>>
+    @Query("SELECT * FROM service_intervals") fun getAllServiceIntervals(): Flow<List<ServiceInterval>>
     @Insert(onConflict = OnConflictStrategy.REPLACE) fun insertServiceInterval(interval: ServiceInterval): Long
     @Update fun updateServiceInterval(interval: ServiceInterval)
 }

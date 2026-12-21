@@ -39,14 +39,14 @@ import com.carlosalarcongu.nextdrive.data.Vehicle
 import com.carlosalarcongu.nextdrive.ui.theme.LocalCategoryColors
 
 // NUEVO MÓDULO AÑADIDO: IMAGE
-enum class DashboardModule { IMAGE, INFO_PARKING, DOCS, INTERVALS, EXPENSES }
+enum class DashboardModule { IMAGE, INFO_PARKING, SPECS, DOCS, INTERVALS, EXPENSES }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun VehicleDashboardScreen(
     vehicleId: Long, viewModel: NextDriveViewModel, onNavigateBack: () -> Unit,
     onNavigateToEdit: (Long) -> Unit, onNavigateToDocuments: (Long) -> Unit,
-    onNavigateToAdd: (Long, String) -> Unit, onNavigateToEditExpense: (Long, String, Long) -> Unit,
+    onNavigateToAdd: (Long, String?) -> Unit, onNavigateToEditExpense: (Long, String, Long) -> Unit,
     onNavigateToSettingsIntervals: (Long) -> Unit,
     onNavigateToHologram: (Long) -> Unit,
     onUpdateDashboardOrder: (String) -> Unit
@@ -69,6 +69,8 @@ fun VehicleDashboardScreen(
                 try { DashboardModule.valueOf(it) } catch(e: Exception) { null }
             }.toMutableList().apply {
                 if (!contains(DashboardModule.IMAGE)) add(0, DashboardModule.IMAGE)
+                // Módulos nuevos (p. ej. la ficha técnica) en un orden guardado con una versión anterior
+                if (isNotEmpty() && !contains(DashboardModule.SPECS)) add((indexOf(DashboardModule.INFO_PARKING) + 1).coerceAtLeast(1), DashboardModule.SPECS)
             }.ifEmpty { DashboardModule.values().toList() }
         )
     }
@@ -79,7 +81,7 @@ fun VehicleDashboardScreen(
     val locationManager = remember { context.getSystemService(Context.LOCATION_SERVICE) as LocationManager }
 
     val locationPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) showParkingDialog = true else Toast.makeText(context, "Permiso GPS denegado", Toast.LENGTH_SHORT).show()
+        if (granted) showParkingDialog = true else Toast.makeText(context, I18n.tr("Permiso GPS denegado"), Toast.LENGTH_SHORT).show()
     }
 
     if (vehicle == null) return
@@ -95,46 +97,41 @@ fun VehicleDashboardScreen(
 
     Scaffold(
         topBar = {
-            Surface(shadowElevation = 4.dp) {
-                if (selectedExpenseIds.isNotEmpty()) {
-                    TopAppBar(
-                        title = { Text("${selectedExpenseIds.size} seleccionados") },
-                        navigationIcon = { IconButton(onClick = { selectedExpenseIds = emptySet() }) { Icon(Icons.Default.Close, "Cancelar") } },
-                        actions = {
-                            IconButton(onClick = {
-                                viewModel.softDeleteMultipleExpenses(selectedExpenseIds.toList())
-                                triggerVibration(context, prefs)
-                                selectedExpenseIds = emptySet()
-                            }) { Icon(Icons.Default.Delete, "Borrar", tint = MaterialTheme.colorScheme.error) }
-                        },
-                        colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surfaceVariant), windowInsets = WindowInsets(0.dp, 0.dp, 0.dp, 0.dp)
-                    )
-                } else if (isEditingLayout) {
-                    TopAppBar(
-                        title = { Text("ORGANIZAR PANEL") },
-                        navigationIcon = { IconButton(onClick = { isEditingLayout = false; triggerVibration(context, prefs) }) { Icon(Icons.Default.Check, "Guardar") } },
-                        colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.primaryContainer), windowInsets = WindowInsets(0.dp, 0.dp, 0.dp, 0.dp)
-                    )
-                } else {
-                    TopAppBar(
-                        title = { Text(vehicle?.model?.uppercase() ?: "") },
-                        navigationIcon = { IconButton(onClick = onNavigateBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "") } },
-                        actions = {
-                            IconButton(onClick = { isEditingLayout = true; triggerVibration(context, prefs) }) { Icon(Icons.Default.DashboardCustomize, "Organizar") }
-                            IconButton(onClick = { onNavigateToEdit(vehicleId) }) { Icon(Icons.Default.Edit, "Editar Coche") }
+            if (selectedExpenseIds.isNotEmpty()) {
+                NdTopBar(
+                    title = "${selectedExpenseIds.size} seleccionados",
+                    navigationIcon = { FloatingAction(Icons.Default.Close, "Cancelar") { selectedExpenseIds = emptySet() } },
+                    actions = {
+                        FloatingAction(Icons.Default.Delete, "Borrar", tint = MaterialTheme.colorScheme.error) {
+                            viewModel.softDeleteMultipleExpenses(selectedExpenseIds.toList())
+                            triggerVibration(context, prefs)
+                            selectedExpenseIds = emptySet()
                         }
-                    )
-                }
+                    }
+                )
+            } else if (isEditingLayout) {
+                NdTopBar(
+                    title = "ORGANIZAR PANEL",
+                    navigationIcon = { FloatingAction(Icons.Default.Check, "Guardar", tint = MaterialTheme.colorScheme.primary) { isEditingLayout = false; triggerVibration(context, prefs) } }
+                )
+            } else {
+                NdTopBar(
+                    title = vehicle?.model?.uppercase() ?: "", onBack = onNavigateBack,
+                    actions = {
+                        FloatingAction(Icons.Default.DashboardCustomize, "Organizar") { isEditingLayout = true; triggerVibration(context, prefs) }
+                        FloatingAction(Icons.Default.Edit, "Editar Coche") { onNavigateToEdit(vehicleId) }
+                    }
+                )
             }
         },
         floatingActionButton = {
             if (selectedExpenseIds.isEmpty() && !isEditingLayout) {
                 Column(horizontalAlignment = Alignment.End) {
                     if (isFabExpanded) {
-                        FabMenuItem("Trámites", Icons.Default.Assignment) { onNavigateToAdd(vehicleId, "Trámites"); isFabExpanded = false }
-                        FabMenuItem("Avería", Icons.Default.CarCrash) { onNavigateToAdd(vehicleId, "Avería"); isFabExpanded = false }
-                        FabMenuItem("Mantenimiento", Icons.Default.Handyman) { onNavigateToAdd(vehicleId, "Mantenimiento"); isFabExpanded = false }
-                        FabMenuItem("Repostaje", Icons.Default.LocalGasStation) { onNavigateToAdd(vehicleId, "Repostaje"); isFabExpanded = false }
+                        FabMenuItem("Otros (ITV, seguro, control…)", Icons.Default.MoreHoriz) { onNavigateToAdd(vehicleId, null); isFabExpanded = false }
+                        listOf(InterventionKind.ITV, InterventionKind.AVERIA, InterventionKind.REPARACION, InterventionKind.REVISION, InterventionKind.REPOSTAJE).forEach { k ->
+                            FabMenuItem(k.label, k.icon()) { onNavigateToAdd(vehicleId, k.key); isFabExpanded = false }
+                        }
                         Spacer(modifier = Modifier.height(16.dp))
                     }
                     FloatingActionButton(onClick = { isFabExpanded = !isFabExpanded; triggerVibration(context, prefs) }, containerColor = MaterialTheme.colorScheme.primary) {
@@ -152,6 +149,7 @@ fun VehicleDashboardScreen(
                     val moduleName = when(module) {
                         DashboardModule.IMAGE -> "Imagen del Vehículo"
                         DashboardModule.INFO_PARKING -> "Información y Aparcamiento"
+                        DashboardModule.SPECS -> "Ficha técnica"
                         DashboardModule.DOCS -> "Documentos"
                         DashboardModule.INTERVALS -> "Programaciones"
                         DashboardModule.EXPENSES -> "Historial de Gastos"
@@ -257,6 +255,9 @@ fun VehicleDashboardScreen(
                                 }
                             }
                         }
+                        DashboardModule.SPECS -> {
+                            vehicle?.let { v -> item { VehicleSpecsCard(v, onSave = { viewModel.updateVehicle(it) }) } }
+                        }
                         DashboardModule.DOCS -> {
                             item {
                                 Button(onClick = { onNavigateToDocuments(vehicleId) }, modifier = Modifier.fillMaxWidth().height(56.dp), shape = RoundedCornerShape(8.dp), colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary)) {
@@ -300,13 +301,13 @@ fun VehicleDashboardScreen(
                                         if (isSelected) {
                                             Icon(Icons.Default.CheckCircle, "", modifier = Modifier.size(40.dp), tint = MaterialTheme.colorScheme.primary)
                                         } else {
-                                            val icon = DashboardIconMap[expense.iconName] ?: Icons.Default.Build
+                                            val icon = InterventionKind.of(expense).icon()
                                             Icon(icon, "", modifier = Modifier.size(40.dp), tint = MaterialTheme.colorScheme.primary)
                                         }
                                         Spacer(modifier = Modifier.width(16.dp))
                                         Column(modifier = Modifier.weight(1f)) {
                                             Text(expense.title.uppercase(), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
-                                            Text(categoryLabel(expense.category), style = MaterialTheme.typography.bodySmall)
+                                            Text(InterventionKind.of(expense).label + " · " + formatDate(expense.dateMillis, prefs), style = MaterialTheme.typography.bodySmall)
                                         }
                                         Text(formatMoney(expense.totalCost, prefs), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                                     }
@@ -357,17 +358,17 @@ fun VehicleDashboardScreen(
                                             exact -> "Aparcamiento y alarma guardados"
                                             else -> "Aparcamiento guardado (el aviso puede llegar con unos minutos de retraso)"
                                         }
-                                        Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
+                                        Toast.makeText(context, I18n.tr(msg), Toast.LENGTH_LONG).show()
                                     } else {
-                                        Toast.makeText(context, "Aparcamiento guardado (Tiempo muy corto para alarma)", Toast.LENGTH_SHORT).show()
+                                        Toast.makeText(context, I18n.tr("Aparcamiento guardado (Tiempo muy corto para alarma)"), Toast.LENGTH_SHORT).show()
                                     }
                                 } else {
-                                    Toast.makeText(context, "Ubicación guardada", Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(context, I18n.tr("Ubicación guardada"), Toast.LENGTH_SHORT).show()
                                 }
                             } else {
-                                Toast.makeText(context, "No se pudo obtener la ubicación GPS", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, I18n.tr("No se pudo obtener la ubicación GPS"), Toast.LENGTH_SHORT).show()
                             }
-                        } catch (e: SecurityException) { Toast.makeText(context, "Falta permiso GPS", Toast.LENGTH_SHORT).show() }
+                        } catch (e: SecurityException) { Toast.makeText(context, I18n.tr("Falta permiso GPS"), Toast.LENGTH_SHORT).show() }
 
                         showParkingDialog = false
                         parkingMinutes = ""

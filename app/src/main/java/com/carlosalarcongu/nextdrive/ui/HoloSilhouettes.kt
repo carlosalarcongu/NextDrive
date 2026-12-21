@@ -54,14 +54,31 @@ internal fun DrawScope.drawHoloCar(design: CarDesign, tint: Color, time: Float, 
     drawPath(body, Brush.verticalGradient(listOf(tint.copy(alpha = 0.20f), tint.copy(alpha = 0.04f))))
     drawPath(body, tint, style = Stroke(width = 2.2f))
 
+    g.pillarFill?.let { drawPath(roundedPath(it.map(p), corner * 0.3f), tint.copy(alpha = 0.30f)) }
     g.windows.forEach { win ->
-        val path = roundedPath(win.map(p), corner * 0.4f)
+        val path = roundedPath(win.map(p), corner * g.windowCorner)
         drawPath(path, tint.copy(alpha = 0.12f))
         drawPath(path, tint.copy(alpha = 0.85f), style = Stroke(width = 1.6f))
     }
     drawLine(tint.copy(alpha = 0.45f), p(g.beltLine.first), p(g.beltLine.second), strokeWidth = 1.1f)
     g.doorLines.forEach { (a, b) -> drawLine(tint.copy(alpha = 0.55f), p(a), p(b), strokeWidth = 1.2f) }
     g.extras.forEach { (a, b) -> drawLine(tint.copy(alpha = 0.75f), p(a), p(b), strokeWidth = 2f) }
+    // Firma de la marca y del modelo: líneas de carácter, caderas, tiradores, retrovisor y estribo
+    g.creases.forEach { line ->
+        val path = Path().apply { line.map(p).forEachIndexed { i, o -> if (i == 0) moveTo(o.x, o.y) else lineTo(o.x, o.y) } }
+        drawPath(path, Color.White.copy(alpha = 0.35f), style = Stroke(width = 1.6f))
+        drawPath(path, tint.copy(alpha = 0.55f), style = Stroke(width = 3.5f))
+    }
+    g.haunches.forEach { arc ->
+        val path = Path().apply { arc.map(p).forEachIndexed { i, o -> if (i == 0) moveTo(o.x, o.y) else lineTo(o.x, o.y) } }
+        drawPath(path, tint.copy(alpha = 0.6f), style = Stroke(width = 1.4f))
+    }
+    g.sill?.let { (a, b) -> drawLine(tint.copy(alpha = 0.5f), p(a), p(b), strokeWidth = 1.2f) }
+    g.handles.forEach { (a, b) -> drawLine(tint.copy(alpha = 0.9f), p(a), p(b), strokeWidth = if (g.signature?.language?.flushHandles == true) 1.2f else 3f) }
+    if (g.mirror.isNotEmpty()) {
+        val m = roundedPath(g.mirror.map(p), corner * 0.1f)
+        drawPath(m, tint.copy(alpha = 0.25f)); drawPath(m, tint.copy(alpha = 0.9f), style = Stroke(width = 1.4f))
+    }
     g.spareWheel?.let { (c, r) ->
         drawCircle(tint.copy(alpha = 0.18f), radius = r * s, center = p(c))
         drawCircle(tint, radius = r * s, center = p(c), style = Stroke(width = 2f))
@@ -70,21 +87,82 @@ internal fun DrawScope.drawHoloCar(design: CarDesign, tint: Color, time: Float, 
     val head = roundedPath(g.headlight.map(p), corner * 0.15f)
     drawPath(head, tint.copy(alpha = 0.9f))
     g.drl?.let { (a, b) -> drawLine(Color.White.copy(alpha = 0.85f), p(a), p(b), strokeWidth = 2f) }
+    g.drlLeg?.let { (a, b) -> drawLine(Color.White.copy(alpha = 0.85f), p(a), p(b), strokeWidth = 2f) }
     drawPath(roundedPath(g.taillight.map(p), corner * 0.1f), Color(0xFFFF4D6D).copy(alpha = 0.9f))
 
     val spin = if (reduceMotion) 0f else time * 360f * 3f
-    val spokes = if (design.styleYear < 1990) 4 else 5
+    val style = g.signature?.wheel ?: WheelStyle.FIVE
     g.wheels.forEach { wc ->
         val c = p(wc)
         val r = g.wheelRadius * s
         drawCircle(background, radius = r + 3f, center = c)
         drawCircle(tint.copy(alpha = 0.25f), radius = r + 5f, center = c, style = Stroke(width = 8f))
         drawCircle(tint, radius = r, center = c, style = Stroke(width = 2.4f))
-        drawCircle(tint.copy(alpha = 0.7f), radius = r * 0.6f, center = c, style = Stroke(width = 1.4f))
-        for (i in 0 until spokes) {
-            val a = Math.toRadians((spin + i * 360f / spokes).toDouble())
-            drawLine(tint.copy(alpha = 0.8f), c, Offset(c.x + (r * 0.6f * cos(a)).toFloat(), c.y + (r * 0.6f * sin(a)).toFloat()), strokeWidth = 1.4f)
-        }
+        drawCircle(tint.copy(alpha = 0.7f), radius = r * 0.64f, center = c, style = Stroke(width = 1.4f))
+        drawWheelSpokes(style, c, r * 0.64f, spin, tint)
+        drawCircle(tint.copy(alpha = 0.9f), radius = r * 0.1f, center = c)
     }
     drawLine(tint.copy(alpha = 0.4f), Offset(0f, groundY), Offset(w, groundY), strokeWidth = 1f)
+}
+
+/** Radios de la llanta según su diseño (cada marca y modelo tiene el suyo). */
+private fun DrawScope.drawWheelSpokes(style: WheelStyle, c: Offset, r: Float, spin: Float, tint: Color) {
+    fun ray(deg: Float, from: Float, to: Float, width: Float = 1.4f) {
+        val a = Math.toRadians(deg.toDouble())
+        drawLine(tint.copy(alpha = 0.8f), Offset(c.x + (from * cos(a)).toFloat(), c.y + (from * sin(a)).toFloat()), Offset(c.x + (to * cos(a)).toFloat(), c.y + (to * sin(a)).toFloat()), strokeWidth = width)
+    }
+    when (style) {
+        WheelStyle.FIVE -> repeat(5) { ray(spin + it * 72f, r * 0.12f, r, 2.6f) }
+        WheelStyle.SPLIT_FIVE -> repeat(5) { ray(spin + it * 72f - 5f, r * 0.15f, r); ray(spin + it * 72f + 5f, r * 0.15f, r) }
+        WheelStyle.DOUBLE_FIVE -> repeat(5) { ray(spin + it * 72f - 9f, r * 0.15f, r, 1.8f); ray(spin + it * 72f + 9f, r * 0.15f, r, 1.8f) }
+        WheelStyle.MULTI -> repeat(10) { ray(spin + it * 36f, r * 0.12f, r, 1.1f) }
+        WheelStyle.Y_SPOKE -> repeat(5) {
+            val base = spin + it * 72f
+            ray(base, r * 0.12f, r * 0.55f, 2f); ray(base - 12f, r * 0.55f, r); ray(base + 12f, r * 0.55f, r)
+        }
+        WheelStyle.TURBINE -> repeat(8) {
+            val a0 = spin + it * 45f
+            val path = Path()
+            (0..6).forEach { k ->
+                val t = k / 6f
+                val a = Math.toRadians((a0 + t * 38f).toDouble())
+                val rr = r * (0.15f + 0.85f * t)
+                val pt = Offset(c.x + (rr * cos(a)).toFloat(), c.y + (rr * sin(a)).toFloat())
+                if (k == 0) path.moveTo(pt.x, pt.y) else path.lineTo(pt.x, pt.y)
+            }
+            drawPath(path, tint.copy(alpha = 0.8f), style = Stroke(width = 1.3f))
+        }
+        WheelStyle.AERO -> {
+            drawCircle(tint.copy(alpha = 0.22f), radius = r, center = c)
+            repeat(4) { ray(spin + it * 90f, r * 0.55f, r * 0.85f, 3f) }
+        }
+        WheelStyle.MESH -> {
+            repeat(12) { ray(spin + it * 30f, r * 0.12f, r, 0.9f) }
+            drawCircle(tint.copy(alpha = 0.6f), radius = r * 0.55f, center = c, style = Stroke(width = 1f))
+        }
+        WheelStyle.STEEL -> {
+            drawCircle(tint.copy(alpha = 0.18f), radius = r, center = c)
+            repeat(6) { k -> val a = Math.toRadians((spin + k * 60f).toDouble()); drawCircle(tint.copy(alpha = 0.8f), radius = r * 0.1f, center = Offset(c.x + (r * 0.6f * cos(a)).toFloat(), c.y + (r * 0.6f * sin(a)).toFloat()), style = Stroke(width = 1.2f)) }
+        }
+    }
+}
+
+/** Silueta orientativa de una moto naked, mirando a la derecha, para motos sin foto. */
+internal fun DrawScope.drawHoloMoto(tint: Color) {
+    val s = size.height * 0.62f; val ground = size.height * 0.94f; val x0 = size.width / 2f - s * 0.95f
+    fun p(x: Float, y: Float) = Offset(x0 + x * s, ground - y * s)
+    val r = 0.30f
+    listOf(p(r, r), p(1.60f, r)).forEach { c ->
+        drawCircle(tint.copy(alpha = 0.15f), r * s, c, style = Stroke(10f))
+        drawCircle(tint, r * s, c, style = Stroke(3f))
+        drawCircle(tint.copy(alpha = 0.6f), r * s * 0.68f, c, style = Stroke(1.4f))
+        for (k in 0 until 5) { val a = k * 1.2566f; drawLine(tint.copy(alpha = 0.6f), c, Offset(c.x + kotlin.math.cos(a) * r * s * 0.68f, c.y + kotlin.math.sin(a) * r * s * 0.68f), 1.6f) }
+    }
+    val body = roundedPath(listOf(p(0.10f, 0.92f), p(0.62f, 0.80f), p(0.82f, 0.98f), p(1.20f, 1.02f), p(1.34f, 0.84f), p(1.12f, 0.66f), p(1.18f, 0.32f), p(0.74f, 0.28f), p(0.66f, 0.58f)), s * 0.06f)
+    drawPath(body, Brush.verticalGradient(listOf(tint.copy(alpha = 0.22f), tint.copy(alpha = 0.05f))))
+    drawPath(body, tint, style = Stroke(2.2f))
+    drawLine(tint, p(1.60f, r), p(1.26f, 1.06f), 3f) // horquilla
+    drawLine(tint, p(1.26f, 1.06f), p(1.12f, 1.14f), 3f) // manillar
+    drawLine(tint, p(r, r), p(0.80f, 0.42f), 3f) // basculante
+    drawCircle(tint, s * 0.07f, p(1.40f, 0.92f), style = Stroke(2f)) // faro
 }

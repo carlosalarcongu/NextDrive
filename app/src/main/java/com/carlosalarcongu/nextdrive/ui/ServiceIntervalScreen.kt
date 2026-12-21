@@ -30,11 +30,7 @@ fun ServiceIntervalsScreen(vehicleId: Long, viewModel: NextDriveViewModel, onNav
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text("PROGRAMACIONES", fontWeight = FontWeight.Bold) },
-                navigationIcon = { IconButton(onClick = onNavigateBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "") } }, windowInsets = WindowInsets(0.dp, 0.dp, 0.dp, 0.dp)
-
-            )
+            NdTopBar("PROGRAMACIONES", onBack = onNavigateBack)
         }
     ) { paddingValues ->
         LazyColumn(modifier = Modifier.fillMaxSize().padding(paddingValues), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {

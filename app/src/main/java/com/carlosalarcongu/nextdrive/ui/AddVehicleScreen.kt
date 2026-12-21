@@ -20,6 +20,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AddAPhoto
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -92,7 +93,7 @@ fun AddVehicleScreen(vehicleId: Long? = null, viewModel: NextDriveViewModel, onN
                 customImageUri = Uri.fromFile(internalFile).toString()
             } catch (e: Exception) {
                 e.printStackTrace()
-                Toast.makeText(context, "Error al procesar la imagen", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, I18n.tr("Error al procesar la imagen"), Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -118,38 +119,51 @@ fun AddVehicleScreen(vehicleId: Long? = null, viewModel: NextDriveViewModel, onN
         }
     }
 
+    // Una foto del coche anterior no vale para otro modelo: al cambiarlo, el holograma pasa al nuevo diseño
+    var keepPhoto by remember { mutableStateOf(false) }
+    val stored = vehicleToEdit
+    val photoOutdated = isInitialized && stored != null && !keepPhoto && customImageUri != null && customImageUri == stored.imageUri &&
+        !(brand.trim().equals(stored.brand.orEmpty().trim(), ignoreCase = true) && model.trim().equals(stored.model.trim(), ignoreCase = true))
+    val photoUri = if (photoOutdated) null else customImageUri
+
     val filteredBrands = carDatabaseMock.keys.filter { it.contains(brand, ignoreCase = true) }
     val availableModels = carDatabaseMock[brand] ?: emptyList()
     val filteredModels = availableModels.filter { it.contains(model, ignoreCase = true) }
 
     Scaffold(
-        topBar = { TopAppBar(title = { Text(if (vehicleId == null) "AÑADIR VEHÍCULO" else "EDITAR VEHÍCULO", fontWeight = FontWeight.Bold) }, navigationIcon = { IconButton(onClick = onNavigateBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "") } }, windowInsets = WindowInsets(0.dp, 0.dp, 0.dp, 0.dp)) }
+        topBar = { NdTopBar(if (vehicleId == null) "AÑADIR VEHÍCULO" else "EDITAR VEHÍCULO", onBack = onNavigateBack) }
     ) { paddingValues ->
         Column(modifier = Modifier.fillMaxSize().padding(paddingValues).padding(16.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
 
-            // FOTO PERSONALIZADA
-            Card(
-                // MODIFICADO: LANZAR SELECTOR DE GALERÍA (ImageOnly)
-                modifier = Modifier.fillMaxWidth().height(160.dp).clickable {
-                    imageLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                },
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-                shape = RoundedCornerShape(16.dp)
+            // HOLOGRAMA EN VIVO: se actualiza con cada cambio de foto, marca, modelo, año o color
+            val pickPhoto = { imageLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+            val hasDesign = photoUri != null || model.isNotBlank()
+            Box(
+                Modifier.fillMaxWidth().height(200.dp).clip(RoundedCornerShape(16.dp))
+                    .background(if (hasDesign) HoloBackground else MaterialTheme.colorScheme.surfaceVariant).clickable(onClick = pickPhoto),
+                contentAlignment = Alignment.Center
             ) {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    if (customImageUri != null) {
-                        // Usamos el model vacio para que compile si es una previsualización
-                        VehicleImageLoader(vehicle = Vehicle(model = "", imageUri = customImageUri), modifier = Modifier.fillMaxSize())
-                        Box(modifier = Modifier.align(Alignment.BottomEnd).padding(8.dp).background(MaterialTheme.colorScheme.surface.copy(alpha = 0.7f), CircleShape).padding(8.dp)) {
-                            Icon(Icons.Default.Edit, "Cambiar Foto", modifier = Modifier.size(20.dp))
-                        }
-                    } else {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Icon(Icons.Default.AddAPhoto, contentDescription = "Añadir Foto", modifier = Modifier.size(40.dp), tint = MaterialTheme.colorScheme.primary)
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Text("Añadir Foto desde Galería", style = MaterialTheme.typography.labelMedium)
-                        }
-                    }
+                if (hasDesign) {
+                    VehicleHologram(
+                        vehicle = Vehicle(brand = brand, model = model, year = year.toIntOrNull(), imageUri = photoUri),
+                        tint = parseHoloColor(selectedColorHex) ?: HoloCyan, interactive = false, modifier = Modifier.fillMaxSize()
+                    )
+                } else Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Icon(Icons.Default.AddAPhoto, contentDescription = null, modifier = Modifier.size(40.dp), tint = MaterialTheme.colorScheme.primary)
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text("Añadir Foto desde Galería", style = MaterialTheme.typography.labelMedium)
+                }
+            }
+            if (photoOutdated) {
+                Text("Has cambiado de modelo: el holograma pasa a ser el del nuevo y se quita la foto anterior.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                TextButton(onClick = { keepPhoto = true }) { Text("Conservar mi foto") }
+            }
+            if (hasDesign) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = pickPhoto, modifier = Modifier.weight(1f)) {
+                    Icon(Icons.Default.AddAPhoto, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(if (photoUri != null) "Cambiar foto" else "Añadir foto")
+                }
+                if (photoUri != null) OutlinedButton(onClick = { customImageUri = null }, modifier = Modifier.weight(1f)) {
+                    Icon(Icons.Default.Delete, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.error); Spacer(Modifier.width(6.dp)); Text("Quitar foto", color = MaterialTheme.colorScheme.error)
                 }
             }
 
@@ -274,11 +288,15 @@ fun AddVehicleScreen(vehicleId: Long? = null, viewModel: NextDriveViewModel, onN
             Button(
                 onClick = {
                     if (brand.isBlank() || model.isBlank()) {
-                        Toast.makeText(context, "Marca y Modelo son obligatorios", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, I18n.tr("Marca y Modelo son obligatorios"), Toast.LENGTH_SHORT).show()
                         return@Button
                     }
-                    val vehicle = Vehicle(
+                    // Al editar se conserva lo que este formulario no muestra (favorito, aparcamiento, ficha técnica…)
+                    val base = vehicleToEdit?.takeIf { it.id == vehicleId } ?: Vehicle(model = model)
+                    val isMoto = CarCatalog.bodyStyleFor(brand, model) == BodyStyle.MOTO
+                    val vehicle = base.copy(
                         id = vehicleId ?: 0,
+                        type = if (isMoto) "Moto" else if (base.type == "Moto") "Turismo" else base.type,
                         nickname = nickname.ifBlank { null },
                         brand = brand, model = model,
                         engineName = engineName.ifBlank { null },
@@ -292,7 +310,7 @@ fun AddVehicleScreen(vehicleId: Long? = null, viewModel: NextDriveViewModel, onN
                         isDailyUse = isDailyUse,
                         isSecondHand = isSecondHand,
                         colorHex = selectedColorHex,
-                        imageUri = customImageUri
+                        imageUri = photoUri
                     )
                     if (vehicleId == null) viewModel.addVehicle(vehicle) else viewModel.updateVehicle(vehicle)
                     triggerVibration(context, prefs)
