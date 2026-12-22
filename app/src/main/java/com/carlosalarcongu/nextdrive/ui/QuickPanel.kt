@@ -32,24 +32,30 @@ import androidx.compose.ui.unit.sp
 import com.carlosalarcongu.nextdrive.data.Vehicle
 import com.carlosalarcongu.nextdrive.ui.theme.LocalCategoryColors
 import com.carlosalarcongu.nextdrive.ui.theme.LocalReduceMotion
+import com.carlosalarcongu.nextdrive.ui.theme.liquidRim
 
-/** Panel que sube desde abajo sobre el contenido oscurecido. Se cierra tocando fuera o con «atrás». */
+private val PanelShape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp)
+
+/**
+ * Panel que sube desde abajo sobre el contenido oscurecido. Se cierra tocando fuera o con «atrás».
+ * [peek] = ocupa solo la mitad y no oscurece, para ver detrás el efecto de lo que se cambia.
+ */
 @Composable
-internal fun BoxScope.QuickPanel(visible: Boolean, title: String, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+internal fun BoxScope.QuickPanel(visible: Boolean, title: String, onDismiss: () -> Unit, peek: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
     val still = LocalReduceMotion.current
     BackHandler(enabled = visible, onBack = onDismiss)
     AnimatedVisibility(visible, enter = if (still) EnterTransition.None else fadeIn(), exit = if (still) ExitTransition.None else fadeOut(), modifier = Modifier.matchParentSize()) {
-        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.6f)).clickable(remember { MutableInteractionSource() }, null, onClickLabel = tr("Cerrar"), onClick = onDismiss))
+        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = if (peek) 0f else 0.6f)).clickable(remember { MutableInteractionSource() }, null, onClickLabel = tr("Cerrar"), onClick = onDismiss))
     }
     AnimatedVisibility(
         visible, enter = if (still) EnterTransition.None else slideInVertically { it }, exit = if (still) ExitTransition.None else slideOutVertically { it },
-        modifier = Modifier.align(Alignment.BottomCenter).padding(top = 48.dp)
+        modifier = Modifier.align(Alignment.BottomCenter).padding(top = 48.dp).then(if (peek) Modifier.fillMaxHeight(0.55f) else Modifier)
     ) {
         Column(
-            Modifier.widthIn(max = 640.dp).fillMaxWidth().clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
+            Modifier.widthIn(max = 640.dp).fillMaxWidth().liquidRim(PanelShape).clip(PanelShape)
                 // Fondo opaco: con el cristal líquido los colores del tema son translúcidos y no se leía
                 .background(MaterialTheme.colorScheme.background.copy(alpha = 1f)).background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                .pointerInput(Unit) { detectTapGestures { } }.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(top = 10.dp, bottom = 20.dp),
+                .pointerInput(Unit) { detectTapGestures { } }.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(top = 10.dp, bottom = 20.dp + LocalBottomSpace.current),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Box(Modifier.align(Alignment.CenterHorizontally).size(40.dp, 4.dp).background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f), CircleShape))
@@ -64,9 +70,9 @@ internal fun BoxScope.QuickPanel(visible: Boolean, title: String, onDismiss: () 
 
 /** Todo lo que se puede apuntar, con los tipos más usados primero y del color de su categoría. */
 @Composable
-internal fun AddMenu(recent: List<InterventionKind>, onPick: (InterventionKind) -> Unit) {
+internal fun AddMenu(recent: List<InterventionKind>, electric: Boolean = false, onPick: (InterventionKind) -> Unit) {
     val colors = LocalCategoryColors.current
-    KindTile(InterventionKind.REPOSTAJE, colors.forCategory(InterventionKind.REPOSTAJE.category), wide = true) { onPick(InterventionKind.REPOSTAJE) }
+    KindTile(InterventionKind.REPOSTAJE, colors.forCategory(InterventionKind.REPOSTAJE.category), wide = true, electric = electric) { onPick(InterventionKind.REPOSTAJE) }
     val rest = InterventionKind.selectable - InterventionKind.REPOSTAJE
     val first = (recent.filter { it != InterventionKind.REPOSTAJE } + rest).distinct()
     TileGrid(first, 3) { k, m ->

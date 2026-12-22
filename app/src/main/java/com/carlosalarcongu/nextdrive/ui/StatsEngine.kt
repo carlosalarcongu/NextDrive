@@ -35,8 +35,16 @@ data class Kpis(
     val costPerKm: Double?,
     val averageConsumption: Double?,
     val averageFuelPrice: Double?,
-    val records: Int
+    val records: Int,
+    /** kWh/100 km y precio medio del kWh de las recargas eléctricas. */
+    val chargeConsumption: Double? = null,
+    val chargePrice: Double? = null
 )
+
+/** Lo cargado en un sitio. [price] es lo pagado por kWh de media, contando las recargas gratis. */
+data class ChargePlaceTotal(val place: ChargePlace, val sessions: Int, val kWh: Double, val cost: Double) {
+    val price: Double get() = cost / kWh
+}
 
 /** Una barra del gráfico mensual: etiqueta del periodo y gasto por grupo. */
 data class PeriodBucket(val label: String, val startMillis: Long, val byGroup: Map<CategoryGroup, Double>) {
@@ -75,10 +83,10 @@ object StatsEngine {
         return expenses.filter { it.dateMillis >= start }
     }
 
-    /** Precio por litro de un repostaje: el guardado o, si falta, total / litros. */
+    /** Precio por litro (o por kWh en una recarga): el guardado o, si falta, total / cantidad. */
     fun unitPrice(e: Expense): Double? {
         val p = e.pricePerLiter?.takeIf { it > 0 } ?: e.liters?.takeIf { it > 0 }?.let { e.totalCost / it }
-        return p?.takeIf { it in 0.2..5.0 }
+        return p?.takeIf { it in if (Charging.isCharge(e)) 0.01..3.0 else 0.2..5.0 }
     }
 
     fun kpis(periodExpenses: List<Expense>, period: StatsPeriod, now: Long): Kpis {
@@ -89,14 +97,17 @@ object StatsEngine {
         }.coerceAtLeast(1)
         val km = kmDriven(periodExpenses)
         val consumption = consumptionSeries(periodExpenses).map { it.y }.takeIf { it.isNotEmpty() }?.average()
-        val prices = periodExpenses.filter { it.category == "Repostaje" }.mapNotNull { unitPrice(it) }
+        val prices = periodExpenses.filter { it.category == "Repostaje" && !Charging.isCharge(it) }.mapNotNull { unitPrice(it) }
+        val charged = periodExpenses.filter { Charging.isCharge(it) && (it.liters ?: 0.0) > 0 }
         return Kpis(
             total = total,
             monthlyAverage = total / months,
             costPerKm = km?.takeIf { it > 0 }?.let { total / it },
             averageConsumption = consumption,
             averageFuelPrice = prices.takeIf { it.isNotEmpty() }?.average(),
-            records = periodExpenses.size
+            records = periodExpenses.size,
+            chargeConsumption = averageChargeConsumption(periodExpenses),
+            chargePrice = charged.takeIf { it.isNotEmpty() }?.let { l -> l.sumOf { it.totalCost } / l.sumOf { it.liters!! } }
         )
     }
 
@@ -145,7 +156,7 @@ object StatsEngine {
     }
 
     fun fuelPriceSeries(periodExpenses: List<Expense>): List<SeriesPoint> =
-        periodExpenses.filter { it.category == "Repostaje" }
+        periodExpenses.filter { it.category == "Repostaje" && !Charging.isCharge(it) }
             .mapNotNull { e -> unitPrice(e)?.let { SeriesPoint(e.dateMillis, it) } }
             .sortedBy { it.x }
 
@@ -155,7 +166,7 @@ object StatsEngine {
      * erróneas o repostajes olvidados).
      */
     fun consumptionSeries(expenses: List<Expense>): List<SeriesPoint> =
-        expenses.filter { it.category == "Repostaje" && (it.registeredKm ?: 0) > 0 && (it.liters ?: 0.0) > 0 }
+        expenses.filter { it.category == "Repostaje" && !Charging.isCharge(it) && (it.registeredKm ?: 0) > 0 && (it.liters ?: 0.0) > 0 }
             .groupBy { it.vehicleId }
             .flatMap { (_, list) ->
                 list.sortedBy { it.registeredKm }.zipWithNext().mapNotNull { (prev, cur) ->
@@ -166,6 +177,48 @@ object StatsEngine {
                 }
             }
             .sortedBy { it.x }
+
+    // ------------------------------------------------------------------ recargas eléctricas
+
+    fun chargePriceSeries(periodExpenses: List<Expense>): List<SeriesPoint> =
+        periodExpenses.filter(Charging::isCharge).mapNotNull { e -> unitPrice(e)?.let { SeriesPoint(e.dateMillis, it) } }.sortedBy { it.x }
+
+    private class ChargeLeg(val at: Long, val km: Int, val kWh: Double)
+
+    /**
+     * Tramos entre recargas con odómetro. A diferencia del depósito, el coche se enchufa a menudo y poco a poco:
+     * lo cargado sin apuntar los kilómetros se suma al tramo siguiente en vez de perderse.
+     */
+    private fun chargeLegs(expenses: List<Expense>): List<ChargeLeg> =
+        expenses.filter { Charging.isCharge(it) && (it.liters ?: 0.0) > 0 }.groupBy { it.vehicleId }.flatMap { (_, list) ->
+            val legs = mutableListOf<ChargeLeg>()
+            var from: Int? = null; var kWh = 0.0
+            list.sortedBy { it.dateMillis }.forEach { e ->
+                kWh += e.liters!!
+                val km = e.registeredKm?.takeIf { it > 0 } ?: return@forEach
+                val start = from
+                if (start == null) { from = km; kWh = 0.0; return@forEach }
+                val dist = km - start
+                if (dist in 0 until 20) return@forEach // tramo muy corto: se junta con el siguiente
+                if (dist in 20..2500 && kWh / dist * 100 in 3.0..80.0) legs += ChargeLeg(e.dateMillis, dist, kWh)
+                from = km; kWh = 0.0
+            }
+            legs
+        }.sortedBy { it.at }
+
+    /** kWh cargados por cada 100 km. Incluye lo que se pierde al cargar, que también se paga. */
+    fun chargeConsumptionSeries(expenses: List<Expense>): List<SeriesPoint> = chargeLegs(expenses).map { SeriesPoint(it.at, it.kWh / it.km * 100) }
+
+    /** Media real: todos los kWh entre todos los km (la media de los tramos daría el mismo peso a uno corto). */
+    fun averageChargeConsumption(expenses: List<Expense>): Double? =
+        chargeLegs(expenses).takeIf { it.isNotEmpty() }?.let { l -> l.sumOf { it.kWh } / l.sumOf { it.km } * 100 }
+
+    /** Cuánto se carga y cuánto cuesta en cada sitio. Las recargas sin sitio apuntado no se reparten. */
+    fun chargePlaces(expenses: List<Expense>): List<ChargePlaceTotal> =
+        expenses.filter { Charging.isCharge(it) && (it.liters ?: 0.0) > 0 }
+            .groupBy { Charging.placeOf(it) }
+            .mapNotNull { (p, l) -> p?.let { ChargePlaceTotal(it, l.size, l.sumOf { e -> e.liters!! }, l.sumOf { e -> e.totalCost }) } }
+            .sortedBy { it.place.ordinal }
 
     fun yearComparison(relevant: List<Expense>, now: Long): YearComparison {
         val cal = Calendar.getInstance().apply { timeInMillis = now }

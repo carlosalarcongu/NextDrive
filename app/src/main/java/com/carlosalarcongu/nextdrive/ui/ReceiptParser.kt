@@ -20,9 +20,13 @@ data class ReceiptData(
     val consistent: Boolean = false,
     val derivedField: String? = null
 ) {
+    /** Recarga eléctrica: [liters] son kWh y [pricePerLiter] el precio del kWh. */
+    val isCharge: Boolean get() = fuelType == ELECTRIC
     val isFuelReceipt: Boolean get() = liters != null || pricePerLiter != null || fuelProduct != null
     val foundCount: Int get() = listOf(total, liters, pricePerLiter, dateMillis, station).count { it != null }
     val isEmpty: Boolean get() = total == null && liters == null && pricePerLiter == null && dateMillis == null
+
+    companion object { const val ELECTRIC = "Eléctrico" }
 }
 
 /**
@@ -37,7 +41,8 @@ object ReceiptParser {
         "REPSOL", "CEPSA", "MOEVE", "GALP", "SHELL", "PETRONOR", "BALLENOIL", "PLENOIL", "PETROPRIX",
         "CARREFOUR", "ALCAMPO", "EROSKI", "AVIA", "DISA", "MEROIL", "Q8", "ESSO", "TOTALENERGIES", "TOTAL ENERGIES",
         "CAMPSA", "PETROCAT", "BONAREA", "BON PREU", "COSTCO", "E.LECLERC", "LECLERC", "TAMOIL", "AGIP", "ENI",
-        "VALCARCE", "GASEXPRESS", "NATURGY", "ZOLOIL", "IBERDOAN", "BP"
+        "VALCARCE", "GASEXPRESS", "NATURGY", "ZOLOIL", "IBERDOAN", "BP",
+        "IBERDROLA", "ENDESA X", "ENDESA", "WENEA", "ZUNDER", "IONITY", "EASYCHARGER", "ACCIONA", "TESLA", "POWERDOT", "ELECTRA"
     )
 
     private val totalWords = listOf("TOTAL", "IMPORTE", "A PAGAR", "PAGADO", "PAGO", "TARJETA", "VISA", "MASTERCARD", "CREDITO", "DEBITO", "EUROS", "EUR")
@@ -58,6 +63,7 @@ object ReceiptParser {
 
         val date = findDate(clean, now)
         val station = findStation(clean)
+        if (clean.any { "KWH" in it }) return parseCharge(clean, date, station)
         val (product, fuelType) = findFuel(clean)
 
         val literCandidates = findLiters(clean)
@@ -79,6 +85,25 @@ object ReceiptParser {
             t == null && l != null && p != null -> ReceiptData(round(l * p, 2), l, p, date, station, product, fuelType, derivedField = "total")
             // Total sin cuadre: si además hay litros o precio que no encajan, el total manda
             else -> ReceiptData(t, if (t != null && p != null) null else l, p, date, station, product, fuelType)
+        }
+    }
+
+    private val kwhRegex = Regex("""(?<![\d.,/])(\d{1,3}(?:[.,]\d{1,3})?)\s?KWH\b""")
+    private val kwhPriceRegex = Regex("""(?<![\d.,])(\d[.,]\d{2,4})\s?(?:€|EUR|EUROS|E)?\s?/\s?KWH\b|(?:€|EUR)\s?/\s?KWH\D{0,3}(\d[.,]\d{2,4})""")
+
+    /** Recibo de un punto de recarga: energía en kWh, precio del kWh y total. */
+    private fun parseCharge(rows: List<String>, date: Long?, station: String?): ReceiptData {
+        val energy = rows.flatMap { r -> kwhRegex.findAll(r).mapNotNull { toNumber(it.groupValues[1]) } }.filter { it in 0.1..400.0 }.distinct()
+        val prices = (rows.flatMap { r -> kwhPriceRegex.findAll(r).mapNotNull { m -> toNumber(m.groupValues[1].ifEmpty { m.groupValues[2] }) } } +
+            rows.filter { r -> priceWords.any { r.contains(it) } }.flatMap { r -> numbersIn(r).map { it.value } }).filter { it in 0.03..1.5 }.distinct()
+        val totals = findTotals(rows, exclude = (energy + prices).toSet())
+        for (t in totals) for (k in energy) for (p in prices) if (matches(k, p, t)) return ReceiptData(t, k, p, date, station, null, ReceiptData.ELECTRIC, consistent = true)
+        val t = totals.firstOrNull(); val k = energy.firstOrNull(); val p = prices.firstOrNull()
+        return when {
+            t != null && k != null && p == null -> ReceiptData(t, k, round(t / k, 3).takeIf { it in 0.03..1.5 }, date, station, null, ReceiptData.ELECTRIC, derivedField = "precio")
+            t == null && k != null && p != null -> ReceiptData(round(k * p, 2), k, p, date, station, null, ReceiptData.ELECTRIC, derivedField = "total")
+            // Puede haber cuota de conexión o tiempo de ocupación: kWh × precio no llega al total y no pasa nada
+            else -> ReceiptData(t, k, p, date, station, null, ReceiptData.ELECTRIC)
         }
     }
 

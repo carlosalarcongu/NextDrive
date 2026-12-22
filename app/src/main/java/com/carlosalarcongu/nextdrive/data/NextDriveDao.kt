@@ -23,6 +23,10 @@ interface NextDriveDao {
 
     @Query("SELECT * FROM expenses WHERE id = :id LIMIT 1") fun getExpenseById(id: Long): Flow<Expense>
     @Query("SELECT * FROM expenses WHERE isDeleted = 0 ORDER BY dateMillis DESC") fun getAllExpensesSync(): List<Expense>
+    /** Con la papelera incluida (copias de seguridad y limpieza de archivos). */
+    @Query("SELECT * FROM expenses ORDER BY dateMillis DESC") fun getAllExpensesWithTrashSync(): List<Expense>
+    @Query("UPDATE expenses SET attachedDocumentsUris = :fresh WHERE id = :id AND attachedDocumentsUris = :old") fun replaceExpenseAttachments(id: Long, old: String, fresh: String): Int
+    @Query("UPDATE expenses SET details = :details WHERE id = :id") fun setExpenseDetails(id: Long, details: String?)
     @Query("SELECT * FROM expenses WHERE vehicleId = :vehicleId AND isDeleted = 0 ORDER BY dateMillis DESC") fun getExpensesForVehicle(vehicleId: Long): Flow<List<Expense>>
     @Query("SELECT * FROM expenses WHERE isDeleted = 0 GROUP BY title ORDER BY dateMillis DESC") fun getUniqueExpensesHistory(): Flow<List<Expense>>
 
@@ -33,6 +37,8 @@ interface NextDriveDao {
     @Update fun updateDocument(document: Document)
     @Delete fun deleteDocument(document: Document)
     @Query("SELECT * FROM documents ORDER BY id DESC") fun getAllDocumentsSync(): List<Document>
+    @Query("SELECT * FROM documents") fun getAllDocumentsFlow(): Flow<List<Document>>
+    @Query("UPDATE documents SET uriString = :fresh WHERE id = :id AND uriString = :old") fun replaceDocumentUri(id: Long, old: String, fresh: String): Int
     @Query("SELECT * FROM documents WHERE vehicleId = :vehicleId ORDER BY id DESC") fun getDocumentsForVehicle(vehicleId: Long): Flow<List<Document>>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE) fun insertFolder(folder: DocumentFolder): Long
@@ -79,6 +85,17 @@ interface NextDriveDao {
     // SOFT DELETE MULTIPLE
     @Query("UPDATE expenses SET isDeleted = 1 WHERE id IN (:ids)")
     fun softDeleteExpensesByIds(ids: List<Long>)
+
+    @Query("UPDATE expenses SET isDeleted = 0 WHERE id IN (:ids)")
+    fun restoreExpensesByIds(ids: List<Long>)
+
+    /** Lo último apuntado de los coches que no están en la papelera; lo programado a futuro no cuenta. */
+    @Query("SELECT e.* FROM expenses e JOIN vehicles v ON v.id = e.vehicleId WHERE e.isDeleted = 0 AND v.isDeleted = 0 AND e.dateMillis <= CAST(strftime('%s','now') AS INTEGER) * 1000 + 60000 ORDER BY e.dateMillis DESC, e.id DESC LIMIT :limit")
+    fun getRecentExpenses(limit: Int): Flow<List<Expense>>
+
+    /** El vehículo principal preside el garaje; solo hay uno. null = ninguno. */
+    @Query("UPDATE vehicles SET isFavorite = CASE WHEN id = :id THEN 1 ELSE 0 END WHERE isFavorite = 1 OR id = :id")
+    fun setMainVehicle(id: Long?)
 
     // INTERVALOS PERSONALIZADOS
     @Query("SELECT * FROM service_intervals WHERE vehicleId = :vehicleId") fun getServiceIntervalsForVehicle(vehicleId: Long): Flow<List<ServiceInterval>>

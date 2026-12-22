@@ -27,22 +27,18 @@ class NextDriveViewModelTest {
     @Before fun setUp() { db = inMemoryDb(); dao = db.nextDriveDao(); vm = NextDriveViewModel(dao) }
     @After fun tearDown() { db.close() }
 
-    private fun export(): String {
-        var json: String? = null
-        var onMain = false
-        vm.exportDatabaseToJson { json = it; onMain = android.os.Looper.myLooper() == android.os.Looper.getMainLooper() }
-        awaitUntil { json != null }
-        assertTrue("El resultado debe llegar en el hilo principal (si no, el Toast cierra la app)", onMain)
-        return json!!
-    }
+    private val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+    private fun export(): String = com.google.gson.Gson().toJson(BackupArchive.snapshot(dao))
 
+    /** Por el camino de la app: abrir, comprobar y restaurar un JSON de una versión anterior. */
     private fun import(json: String): Boolean {
-        var result: Boolean? = null
-        var onMain = false
-        vm.importDatabaseFromJson(json) { result = it; onMain = android.os.Looper.myLooper() == android.os.Looper.getMainLooper() }
-        awaitUntil { result != null }
-        assertTrue("El resultado debe llegar en el hilo principal (si no, el Toast cierra la app)", onMain)
-        return result!!
+        val file = java.io.File(context.cacheDir, "copia.json").apply { writeText(json) }
+        vm.openBackup(context, android.net.Uri.fromFile(file))
+        awaitUntil { vm.backup.value !is BackupState.Working }
+        val ready = vm.backup.value as? BackupState.Ready ?: return false.also { vm.closeBackup() }
+        vm.restoreBackup(context, ready.plan)
+        awaitUntil { vm.backup.value !is BackupState.Working }
+        return (vm.backup.value == BackupState.Restored).also { vm.closeBackup() }
     }
 
     @Test fun `exportar e importar recupera vehiculos, gastos y carpetas`() {

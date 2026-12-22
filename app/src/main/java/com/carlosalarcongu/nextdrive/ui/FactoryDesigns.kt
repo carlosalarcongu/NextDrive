@@ -2,18 +2,6 @@ package com.carlosalarcongu.nextdrive.ui
 
 import android.content.Context
 import android.graphics.BitmapFactory
-import android.util.LruCache
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.platform.LocalContext
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
 /**
  * Diseño de fábrica de una generación concreta: una fotografía libre (Wikimedia Commons) de ese
@@ -38,7 +26,6 @@ data class FactoryDesign(
  */
 object FactoryDesigns {
     @Volatile private var loaded: List<FactoryDesign>? = null
-    private val bitmaps = LruCache<String, ImageBitmap>(12)
 
     fun all(context: Context): List<FactoryDesign> = loaded ?: synchronized(this) {
         loaded ?: runCatching { context.assets.open("holo/index.tsv").bufferedReader().use { parse(it.readText()) } }.getOrDefault(emptyList()).also { loaded = it }
@@ -98,17 +85,10 @@ object FactoryDesigns {
         else -> n
     }
 
-    internal fun cachedImage(design: FactoryDesign): ImageBitmap? = bitmaps.get(design.id)
-
-    internal fun loadImage(context: Context, design: FactoryDesign): ImageBitmap? = cachedImage(design)
-        ?: runCatching { context.assets.open(design.asset).use { BitmapFactory.decodeStream(it) } }.getOrNull()?.asImageBitmap()?.also { bitmaps.put(design.id, it) }
-}
-
-/** Foto de fábrica lista para proyectar, o null mientras carga o si no la hay. */
-@Composable
-internal fun rememberFactoryImage(design: FactoryDesign?): ImageBitmap? {
-    val context = LocalContext.current
-    var image by remember(design?.id) { mutableStateOf(design?.let { FactoryDesigns.cachedImage(it) }) }
-    LaunchedEffect(design?.id) { if (design != null && image == null) image = withContext(Dispatchers.IO) { FactoryDesigns.loadImage(context, design) } }
-    return image
+    /** Foto de fábrica con sus líneas y su halo; queda en la caché compartida de [HoloImages]. */
+    internal fun loadLayers(context: Context, design: FactoryDesign): HoloLayers? {
+        val key = HoloImages.factoryKey(design)
+        return HoloImages.get(key) ?: runCatching { context.assets.open(design.asset).use { BitmapFactory.decodeStream(it) } }.getOrNull()
+            ?.let(HoloImages::layers)?.also { HoloImages.put(key, it) }
+    }
 }

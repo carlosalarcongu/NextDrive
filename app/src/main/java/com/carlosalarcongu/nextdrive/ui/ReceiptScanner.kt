@@ -165,7 +165,7 @@ fun ReceiptScanCard(
                 Column(Modifier.weight(1f)) {
                     Text("Escanear ticket", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     Text(
-                        if (fuelMode) "Rellena importe, litros, precio, fecha y gasolinera" else "Rellena importe, fecha y establecimiento",
+                        if (fuelMode) "Rellena importe, litros o kWh, precio, fecha y establecimiento" else "Rellena importe, fecha y establecimiento",
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
@@ -207,6 +207,7 @@ private fun ScanSummary(d: ReceiptData, fuelMode: Boolean) {
         val expected = if (fuelMode) 5 else 3
         val found = if (fuelMode) d.foundCount else listOf(d.total, d.dateMillis, d.station).count { it != null }
         when {
+            fuelMode && d.isCharge && d.consistent -> StatusLine(true, "Leídos $found de $expected datos · kWh × precio cuadra con el total")
             fuelMode && d.consistent -> StatusLine(true, "Leídos $found de $expected datos · litros × precio cuadra con el total")
             fuelMode && d.derivedField != null -> StatusLine(false, "Leídos $found de $expected datos · el ${d.derivedField} se ha calculado: revísalo")
             fuelMode && d.isFuelReceipt -> StatusLine(false, "Leídos $found de $expected datos · los importes no cuadran: revísalos")

@@ -24,7 +24,8 @@ class MainActivitySmokeTest {
     @Test fun `la app arranca y se navega por todas las secciones sin fallos`() {
         compose.onNodeWithText("GARAJE").assertIsDisplayed()
         compose.onNodeWithText("MI GARAJE").assertDoesNotExist()
-        compose.onNodeWithText("Tu garaje está vacío").assertIsDisplayed()
+        // Hasta que responde la base de datos se ve «cargando», no un garaje vacío
+        compose.waitUntil(8000) { compose.onAllNodesWithText("Tu garaje está vacío").fetchSemanticsNodes().isNotEmpty() }
 
         compose.onNodeWithContentDescription("Ajustes").performClick()
         compose.onNodeWithText("AJUSTES").assertIsDisplayed()
@@ -38,7 +39,17 @@ class MainActivitySmokeTest {
         compose.waitForIdle()
         compose.onNodeWithText("Próximos").performClick()
         compose.waitForIdle()
-        compose.onNodeWithText("Garaje").performClick()
+        // «Atrás» desde una pestaña vuelve al garaje aunque se haya pasado por varias
+        compose.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        compose.onNodeWithText("GARAJE").assertIsDisplayed()
+
+        compose.onNodeWithContentDescription("Últimos registros").performClick()
+        compose.onNodeWithText("Aún no hay registros").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Volver").performClick()
+        compose.onNodeWithContentDescription("Calculadora").performClick()
+        compose.onNodeWithText("CALCULADORA").assertIsDisplayed()
+        compose.onNodeWithTag("resultado").assertExists()
+        compose.onNodeWithContentDescription("Volver").performClick()
         compose.onNodeWithText("Añadir vehículo").performClick()
         compose.onNodeWithText("AÑADIR VEHÍCULO").assertIsDisplayed()
     }

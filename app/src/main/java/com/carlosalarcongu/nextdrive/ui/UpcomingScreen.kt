@@ -60,7 +60,8 @@ internal const val ESTIMATE_ALPHA = 0.5f
 @Composable
 fun UpcomingScreen(viewModel: NextDriveViewModel, onEdit: (Long, Long, String) -> Unit, onNavigateToSettings: () -> Unit) {
     val context = LocalContext.current
-    val expenses by viewModel.allExpenses.collectAsState()
+    val stored by viewModel.expensesState.collectAsState()
+    val expenses = stored.orEmpty()
     val vehicles by viewModel.allVehicles.collectAsState()
     val intervals by viewModel.allServiceIntervals.collectAsState()
     val now = remember(expenses) { System.currentTimeMillis() }
@@ -103,7 +104,8 @@ fun UpcomingScreen(viewModel: NextDriveViewModel, onEdit: (Long, Long, String) -
             if (shown.isEmpty()) item(key = "vacio") { EmptyUpcoming(if (selectedDay != null) "Nada previsto para este día." else "Nada previsto para este mes.") }
             else items(shown, key = { it.key }) { e -> EventRow(e, names[e.vehicleId], now) { editing = e } }
         } else {
-            if (events.isEmpty()) item(key = "vacio") { EmptyUpcoming("Nada a la vista. Registra repostajes y mantenimientos y aquí verás cuándo se repetirán.") }
+            if (stored == null) item(key = "cargando") { Box(Modifier.fillMaxWidth().height(320.dp), contentAlignment = Alignment.Center) { SpeedometerLoader() } }
+            else if (events.isEmpty()) item(key = "vacio") { EmptyUpcoming("Nada a la vista. Registra repostajes y mantenimientos y aquí verás cuándo se repetirán.") }
             else items(events, key = { it.key }) { e ->
                 EventCard(
                     e, names[e.vehicleId], now, onOpen = { editing = e },

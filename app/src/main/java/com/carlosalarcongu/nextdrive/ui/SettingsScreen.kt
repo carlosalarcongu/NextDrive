@@ -17,6 +17,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.automirrored.filled.VolumeDown
@@ -34,9 +36,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.net.toUri
 import com.carlosalarcongu.nextdrive.BuildConfig
+import java.io.File
 import com.carlosalarcongu.nextdrive.ui.theme.*
-import java.io.BufferedReader
-import java.io.InputStreamReader
 import kotlin.math.roundToInt
 
 /** Muestra de colores (principal, secundario, fondo oscuro) de cada paleta para el selector. */
@@ -49,6 +50,7 @@ private fun paletteOptions(): List<PaletteOption> = buildList {
     add(PaletteOption("OCEANO", "Océano", listOf(OceanBlue, OceanTeal, OceanSky)))
     add(PaletteOption("ATARDECER", "Atardecer", listOf(SunsetOrange, SunsetPink, SunsetAmber)))
     add(PaletteOption("DALTONICO", "Daltonismo", listOf(OkabeBlue, OkabeOrange, OkabeGreen)))
+    add(PaletteOption("RACING", "Racing", listOf(Racing.Red, Racing.White, Racing.Carbon)))
     // Los colores dinámicos (Material You) solo existen a partir de Android 12
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) add(PaletteOption("DINAMICO", "Fondo de pantalla", listOf(Color(0xFF6750A4), Color(0xFF625B71), Color(0xFF7D5260))))
 }
@@ -72,6 +74,7 @@ fun SettingsScreen(
 
     val deletedVehicles by viewModel.deletedVehicles.collectAsState()
     val deletedExpenses by viewModel.deletedExpenses.collectAsState()
+    val hasVehicles = viewModel.allVehicles.collectAsState().value.isNotEmpty()
 
     // Estado de permisos de avisos: se vuelve a comprobar al regresar de cada pantalla del sistema
     var notifGranted by remember { mutableStateOf(hasNotificationPermission(context)) }
@@ -85,43 +88,20 @@ fun SettingsScreen(
         exactAlarms = canScheduleExact(context)
     }
 
-    val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
-        uri?.let {
-            viewModel.exportDatabaseToJson { jsonString ->
-                try {
-                    context.contentResolver.openOutputStream(it)?.use { os -> os.write(jsonString.toByteArray()) }
-                    Toast.makeText(context, I18n.tr("Copia de seguridad exportada"), Toast.LENGTH_LONG).show()
-                    feedback(FeedbackType.SUCCESS)
-                } catch (e: Exception) {
-                    Toast.makeText(context, I18n.tr("No se pudo guardar la copia"), Toast.LENGTH_LONG).show()
-                    feedback(FeedbackType.ERROR)
-                }
-            }
-        }
+    // El tipo genérico evita que Android cambie la extensión del archivo
+    val backup by viewModel.backup.collectAsState()
+    var exporting by remember { mutableStateOf(false) }
+    var exportPassword by remember { mutableStateOf<String?>(null) }
+    val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
+        uri?.let { exporting = false; viewModel.exportBackup(context, it, exportPassword) }
+        exportPassword = null
+    }
+    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let { viewModel.openBackup(context, it) } }
+    LaunchedEffect(backup) {
+        when (backup) { is BackupState.Exported, BackupState.Restored -> feedback(FeedbackType.SUCCESS); is BackupState.Failed -> feedback(FeedbackType.ERROR); else -> {} }
     }
 
-    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        uri?.let {
-            try {
-                val jsonString = context.contentResolver.openInputStream(it)?.use { input ->
-                    BufferedReader(InputStreamReader(input)).use { reader -> reader.readText() }
-                } ?: throw IllegalStateException("Archivo vacío")
-                viewModel.importDatabaseFromJson(jsonString) { success ->
-                    if (success) {
-                        Toast.makeText(context, I18n.tr("Datos restaurados"), Toast.LENGTH_LONG).show()
-                        feedback(FeedbackType.SUCCESS)
-                    } else {
-                        Toast.makeText(context, I18n.tr("El archivo no es una copia válida de NextDrive"), Toast.LENGTH_LONG).show()
-                        feedback(FeedbackType.ERROR)
-                    }
-                }
-            } catch (e: Exception) {
-                Toast.makeText(context, I18n.tr("No se pudo leer el archivo"), Toast.LENGTH_SHORT).show()
-                feedback(FeedbackType.ERROR)
-            }
-        }
-    }
-
+    Box(Modifier.fillMaxSize()) {
     Scaffold(
         topBar = { NdTopBar(title = "AJUSTES", onBack = onNavigateBack) }
     ) { padding ->
@@ -132,6 +112,19 @@ fun SettingsScreen(
             Spacer(Modifier.height(4.dp))
 
             // ------------------------------------------------------------ Apariencia
+            SectionHeader("Vistas de inicio", Icons.Default.ViewCarousel, Modifier.padding(horizontal = 16.dp))
+            SettingsCard {
+                // Son independientes, pero no se pueden quitar las dos: sin ninguna no habría por dónde empezar
+                SwitchRow("Vista de garaje", "Tu garaje en 3D y el menú con todas las secciones", prefs.hasGarage, Icons.Default.Garage, enabled = prefs.smartView) { onUpdatePref(PrefKeys.GARAGE_VIEW, it) }
+                SwitchRow("Vista inteligente", "Una sola vista sin menús, con lo que más te conviene hacer ahora", prefs.smartView, Icons.Default.AutoAwesome, enabled = !prefs.smartView || prefs.garageView) { onUpdatePref(PrefKeys.SMART_VIEW, it) }
+                AnimatedVisibility(prefs.hasBothViews) {
+                    Column {
+                        ChoiceRow("Al abrir la app", listOf("GARAJE" to "Garaje", "INTELIGENTE" to "Inteligente"), if (prefs.startSmart) "INTELIGENTE" else "GARAJE", Icons.Default.Home) { onUpdatePref(PrefKeys.START_SMART, it == "INTELIGENTE") }
+                        Text("Puedes pasar de una a otra con el botón que verás en cada vista.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+                    }
+                }
+            }
+
             SectionHeader("Tu garaje", Icons.Default.Garage, Modifier.padding(horizontal = 16.dp))
             SettingsCard {
                 var name by remember(prefs.ownerName.isEmpty()) { mutableStateOf(prefs.ownerName) }
@@ -143,6 +136,13 @@ fun SettingsScreen(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
                 )
                 ChoiceRow("Historial de gastos", HistoryView.entries.map { it.name to it.label }, prefs.historyView, Icons.Default.StackedBarChart) { onUpdatePref(PrefKeys.HISTORY_VIEW, it) }
+                var styling by rememberSaveable { mutableStateOf(false) }
+                ActionRow("Personalizar garaje", "Ambiente, luces, suelo, orden y hologramas", Icons.Default.Palette, showChevron = !styling) { styling = !styling }
+                AnimatedVisibility(styling) {
+                    Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        GarageStyleForm(onPref = onUpdatePref, onReset = { PrefsStore.resetGarage(context) })
+                    }
+                }
             }
 
             SectionHeader("Apariencia", Icons.Default.ColorLens, Modifier.padding(horizontal = 16.dp))
@@ -168,6 +168,10 @@ fun SettingsScreen(
                         }
                     }
                 }
+                if (prefs.isRacing) Text(
+                    "Racing es más que colores: siempre oscuro, con fibra de carbono, semáforo, cuentavueltas, su propio menú y boxes en el garaje.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 16.dp)
+                )
                 if (prefs.palette == "DINAMICO" && prefs.highContrast) {
                     Text(
                         "Con alto contraste activado se usa la paleta Océano.",
@@ -204,7 +208,7 @@ fun SettingsScreen(
                     checked = prefs.boldText, icon = Icons.Default.FormatBold
                 ) { onUpdatePref(PrefKeys.BOLD_TEXT, it) }
                 SwitchRow(
-                    title = "Cristal líquido", subtitle = "Fondo fluido y paneles translúcidos con desenfoque",
+                    title = "Cristal líquido", subtitle = "Paneles que refractan lo que tienen detrás y reflejos que siguen al móvil",
                     checked = prefs.liquidGlass, icon = Icons.Default.BlurOn
                 ) { onUpdatePref(PrefKeys.LIQUID_GLASS, it) }
                 SwitchRow(
@@ -346,8 +350,12 @@ fun SettingsScreen(
             // ------------------------------------------------------------ Datos
             SectionHeader("Datos y privacidad", Icons.Default.Storage, Modifier.padding(horizontal = 16.dp))
             SettingsCard {
-                ActionRow("Exportar copia de seguridad", "Guarda tus datos en un archivo JSON", Icons.Default.Upload) { exportLauncher.launch("NextDrive_Backup.json") }
-                ActionRow("Importar copia de seguridad", "Restaura un archivo JSON exportado", Icons.Default.Download) { importLauncher.launch(arrayOf("application/json")) }
+                ActionRow("Hacer copia completa", if (prefs.lastBackup > 0) "Última copia: ${formatDate(prefs.lastBackup, prefs)}" else "Todavía no has hecho ninguna", Icons.Default.Upload) { exporting = true }
+                ActionRow("Restaurar una copia", "También valen las copias antiguas en JSON", Icons.Default.Download) { importLauncher.launch(arrayOf("*/*")) }
+                ChoiceRow(
+                    title = "Recordar la copia", icon = Icons.Default.NotificationsActive,
+                    options = listOf("0" to "Nunca", "30" to "Cada mes", "90" to "Cada 3 meses"), selectedKey = prefs.backupReminderDays.toString()
+                ) { onUpdatePref(PrefKeys.BACKUP_REMINDER, it.toInt()); BackupReminder.sync(context, hasVehicles) }
                 val trashCount = deletedVehicles.size + deletedExpenses.size
                 ActionRow("Papelera de reciclaje", if (trashCount == 0) "Vacía" else "$trashCount elemento(s) para restaurar", Icons.Default.Restore) { showTrashDialog = true }
                 ActionRow("Política de privacidad", "Consulta cómo tratamos (o no) tus datos", Icons.Default.PrivacyTip) { onNavigateToLegal(false) }
@@ -375,7 +383,7 @@ fun SettingsScreen(
         }
 
         if (showCreditsDialog) {
-            val designs = remember { FactoryDesigns.all(context) }
+            val designs = remember { FactoryDesigns.all(context).sortedWith(compareBy({ it.brand.lowercase() }, { it.models.first() }, { it.fromYear })) }
             AlertDialog(
                 onDismissRequest = { showCreditsDialog = false },
                 title = { Text("Créditos de las fotos") },
@@ -407,12 +415,23 @@ fun SettingsScreen(
         }
         if (showDeleteDialog) { AlertDialog(onDismissRequest = { showDeleteDialog = false }, title = { Text("¿BORRAR TODO?") }, text = { Text("Se eliminará todo tu garaje y gastos de forma irreversible.") }, confirmButton = { Button(onClick = { viewModel.deleteAllData(); wipePrivateFiles(context); onUpdatePref(PrefKeys.OWNER_NAME, ""); showDeleteDialog = false; feedback(FeedbackType.WARNING) }, colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)) { Text("BORRAR") } }, dismissButton = { TextButton(onClick = { showDeleteDialog = false }) { Text("Cancelar") } }) }
     }
+    QuickPanel(exporting, "Copia de seguridad", { exporting = false }) {
+        ExportForm { password ->
+            exportPassword = password
+            runCatching { exportLauncher.launch(backupFileName(password != null)) }.onFailure { Toast.makeText(context, I18n.tr("No se pudo guardar la copia"), Toast.LENGTH_LONG).show() }
+        }
+    }
+    QuickPanel(backup != BackupState.Idle, "Copia de seguridad", viewModel::closeBackup) {
+        BackupProgress(backup, onPassword = { uri, password -> viewModel.openBackup(context, uri, password) }, onRestore = { viewModel.restoreBackup(context, it) }, onClose = viewModel::closeBackup)
+    }
+    }
 }
 
 /** Borra las copias que la app guarda de fotos, tickets y recortes (los archivos originales del usuario no se tocan). */
 internal fun wipePrivateFiles(context: Context) {
     listOf(context.filesDir, context.cacheDir).forEach { java.io.File(it, "tickets").deleteRecursively() }
-    listOf("vehicles", "holo_cutouts").forEach { java.io.File(context.filesDir, it).deleteRecursively() }
+    File(context.cacheDir, "restaurar").deleteRecursively()
+    listOf("vehicles", "holo_cutouts", PrivateFiles.DIR).forEach { java.io.File(context.filesDir, it).deleteRecursively() }
     context.filesDir.listFiles { f -> f.name.startsWith("vehicle_image_") }?.forEach { it.delete() }
 }
 

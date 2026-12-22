@@ -2,4 +2,5 @@
 <paths>
     <cache-path name="tickets" path="tickets/" />
     <files-path name="ticket_images" path="tickets/" />
+    <files-path name="attachments" path="attachments/" />
 </paths>

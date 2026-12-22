@@ -64,7 +64,7 @@ object Widgets {
         val layout = when (kind) { RefuelWidget::class.java -> R.layout.widget_refuel; ParkWidget::class.java -> R.layout.widget_park; KmWidget::class.java -> R.layout.widget_km; else -> R.layout.widget_garage }
         val rv = RemoteViews(context.packageName, layout)
         if (kind == GarageWidget::class.java) {
-            rv.setImageViewBitmap(R.id.w_image, GaragePicture.render(context, vehicles.take(5), prefs))
+            rv.setImageViewBitmap(R.id.w_image, GaragePicture.render(context, GarageOrder.of(prefs.garageOrder).sort(vehicles).take(5), prefs))
             rv.setOnClickPendingIntent(R.id.w_root, open(context, widgetId, SCREEN_GARAGE, null))
             return rv
         }
@@ -85,8 +85,9 @@ object Widgets {
         val km = formatDistance(v.currentKm ?: 0, prefs)
         when (kind) {
             RefuelWidget::class.java -> {
-                rv.setTextViewText(R.id.w_sub, I18n.tr("Repostaje rápido"))
-                rv.setContentDescription(R.id.w_b1, I18n.tr("Repostaje rápido"))
+                val action = I18n.tr(if (Charging.isElectric(v)) "Recarga rápida" else "Repostaje rápido")
+                rv.setTextViewText(R.id.w_sub, action)
+                rv.setContentDescription(R.id.w_b1, action)
                 rv.setOnClickPendingIntent(R.id.w_b1, open(context, widgetId, SCREEN_REFUEL, v.id))
             }
             ParkWidget::class.java -> {

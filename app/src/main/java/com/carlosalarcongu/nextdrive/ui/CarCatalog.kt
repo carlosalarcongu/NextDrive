@@ -187,16 +187,142 @@ object CarCatalog {
             m("125 Duke", MOTO), m("390 Duke", MOTO), m("690 Duke", MOTO), m("790 Duke", MOTO), m("890 Duke", MOTO),
             m("1290 Super Duke R", MOTO), m("RC 125", MOTO), m("RC 390", MOTO), m("390 Adventure", MOTO), m("890 Adventure", MOTO)
         ),
-        "Toyota" to listOf(m("Prius+", MPV), m("Auris", HB), m("Corolla Sedan", SD)),
-        "Audi" to listOf(m("A2", HB), m("A8", SD), m("R8", CP), m("TT Roadster", CV)),
-        "Volkswagen" to listOf(m("Scirocco", CP), m("Sharan", MPV), m("Amarok", PU)),
-        "Peugeot" to listOf(m("307", HB), m("206 SD", SD)),
-        "Renault" to listOf(m("5", HB), m("Laguna", HB)),
+        "Toyota" to listOf(
+            m("Prius+", MPV), m("Auris", HB), m("Corolla Sedan", SD), m("Aygo", MICRO), m("Land Cruiser 300", OFF), m("Land Cruiser 250", OFF),
+            m("GR Supra", CP), m("Avensis", SD), m("Camry", SD), m("Celica", CP), m("iQ", MICRO), m("MR2", CP), m("bZ4X", SUV), m("GR86", CP)
+        ),
+        "Audi" to listOf(
+            m("A2", HB), m("A8", SD), m("R8", CP), m("TT Roadster", CV), m("Q8", SUV), m("e-tron", SUV), m("e-tron GT", SD), m("Q4 e-tron", SUV),
+            m("Q4", SUV), m("TT Coupé", CP), m("A7", HB), m("80", SD), m("100", SD), m("Quattro", CP), m("Ur-Quattro", CP), m("Q6 e-tron", SUV),
+            m("Q6", SUV)
+        ),
+        "Volkswagen" to listOf(
+            m("Scirocco", CP), m("Sharan", MPV), m("Amarok", PU), m("ID.7", SD), m("ID. Buzz", VAN), m("Taigo", SUV), m("Touareg", SUV),
+            m("Beetle", HB), m("Escarabajo", HB), m("New Beetle", HB), m("Arteon", SD), m("Up!", MICRO)
+        ),
+        "Peugeot" to listOf(
+            m("307", HB), m("206 SD", SD), m("207", HB), m("407", SD), m("205", HB), m("107", MICRO), m("RCZ", CP), m("306", HB)
+        ),
+        "Renault" to listOf(
+            m("5", HB), m("Laguna", HB), m("Grand Scénic", MPV), m("Scénic E-Tech", SUV), m("Koleos", SUV), m("Espace", MPV), m("Talisman", SD),
+            m("4", HB), m("R4", HB), m("4L", HB), m("Mégane E-Tech", HB), m("Modus", MPV)
+        ),
         "Mercedes-Benz" to listOf(
-            m("190", SD), m("190 SL", CV), m("560 SEC", CP), m("Clase CLS", SD), m("Clase CLK", CP), m("Clase GLB", SUV), m("Clase GLK", SUV), m("Clase GL", SUV), m("Clase GLS", SUV),
-            m("Clase M", SUV), m("Clase R", MPV), m("Clase SL", CV), m("Clase SLK", CV), m("Clase V", VAN), m("Clase X", PU),
-            m("Vito", VAN), m("Viano", VAN), m("300 SL", CP), m("SLS AMG", CP), m("AMG GT", CP),
-            m("EQA", SUV), m("EQB", SUV), m("EQC", SUV), m("EQE", SD), m("EQS", SD)
+            m("190", SD), m("190 SL", CV), m("560 SEC", CP), m("Clase CLS", SD), m("Clase CLK", CP), m("Clase GLB", SUV), m("Clase GLK", SUV),
+            m("Clase GL", SUV), m("Clase GLS", SUV), m("Clase M", SUV), m("Clase R", MPV), m("Clase SL", CV), m("Clase SLK", CV),
+            m("Clase V", VAN), m("Clase X", PU), m("Vito", VAN), m("Viano", VAN), m("300 SL", CP), m("SLS AMG", CP), m("AMG GT", CP),
+            m("EQA", SUV), m("EQB", SUV), m("EQC", SUV), m("EQE", SD), m("EQS", SD), m("Citan", VAN), m("Sprinter", VAN), m("Clase G 4x4", OFF),
+            m("G 500 4x4", OFF), m("SLR McLaren", CP), m("SLR", CP), m("Vaneo", MPV), m("W123", SD), m("200 D", SD), m("230 E", SD),
+            m("240 D", SD), m("280 E", SD), m("300 D", SD), m("W115", SD), m("W114", SD), m("220 D", SD), m("CLE", CP), m("Clase CLE", CP),
+            m("AMG ONE", CP), m("230 SL", CV), m("250 SL", CV), m("280 SL", CV), m("W113", CV), m("EQE SUV", SUV), m("EQS SUV", SUV),
+            m("W116", SD), m("280 SE", SD), m("350 SE", SD), m("450 SE", SD), m("450 SEL", SD)
+        ),
+        "Alfa Romeo" to listOf(
+            m("156", SD), m("GT", CP), m("166", SD), m("8C Competizione", CP), m("8C", CP)
+        ),
+        "Aston Martin" to listOf(
+            m("DBS Superleggera", CP), m("Virage", CP), m("DB4", CP)
+        ),
+        "BMW" to listOf(
+            m("X6", SUV), m("iX", SUV), m("Serie 7", SD), m("Z3", CV), m("Serie 8", CP)
+        ),
+        "BYD" to listOf(
+            m("Seagull", MICRO), m("Song Plus", SUV), m("E6", MPV), m("F3", SD), m("Shark", PU), m("Qin", SD), m("Qin Plus", SD)
+        ),
+        "Citroën" to listOf(
+            m("C5", SD), m("C6", SD), m("Xsara", HB), m("C4 Cactus", SUV), m("C4 Picasso", MPV), m("C4 SpaceTourer", MPV), m("C2", HB),
+            m("2CV", MICRO), m("AX", HB), m("Ami", MICRO)
+        ),
+        "Dacia" to listOf(
+            m("1300", SD), m("Solenza", HB), m("SuperNova", HB)
+        ),
+        "DS Automobiles" to listOf(
+            m("DS 3 Crossback", HB), m("DS 7 Crossback", SUV), m("DS 8", SD), m("DS 6", SUV), m("DS 5LS", SD), m("DS 19", SD), m("DS 20", SD),
+            m("DS 21", SD), m("DS 23", SD), m("ID 19", SD), m("DS3", HB)
+        ),
+        "Ferrari" to listOf(
+            m("296", CP), m("SF90", CP), m("812", CP), m("F8", CP), m("488", CP), m("488 Spider", CP), m("458", CP), m("458 Spider", CP),
+            m("California", CV), m("F430", CP), m("Testarossa", CP), m("LaFerrari", CP)
+        ),
+        "Fiat" to listOf(
+            m("500e", HB), m("Bravo", HB), m("Stilo", HB), m("Seicento", MICRO), m("124 Spider", CV), m("131", SD), m("Grande Punto", HB),
+            m("Uno", HB)
+        ),
+        "Ford" to listOf(
+            m("Ka", MICRO), m("EcoSport", SUV), m("C-Max", MPV), m("S-Max", MPV)
+        ),
+        "Honda" to listOf(
+            m("Insight", HB), m("CR-Z", CP), m("Prelude", CP)
+        ),
+        "Hyundai" to listOf(
+            m("IONIQ", HB), m("ix20", MPV), m("Accent", SD), m("Coupé", CP), m("Tiburon", CP)
+        ),
+        "Jaguar" to listOf(
+            m("E-Type", CP), m("XJS", CP), m("XJ220", CP)
+        ),
+        "Jeep" to listOf(
+            m("Grand Wagoneer", SUV), m("Liberty", SUV), m("CJ-2A", OFF), m("CJ", OFF)
+        ),
+        "Kia" to listOf(
+            m("EV9", SUV), m("Soul", HB), m("Stinger", SD), m("Venga", MPV), m("Carens", MPV), m("K5", SD)
+        ),
+        "Land Rover" to listOf(
+            m("Defender", OFF), m("Freelander 2", SUV), m("Series I", OFF)
+        ),
+        "Lexus" to listOf(
+            m("GS", SD), m("RC", CP), m("LFA", CP), m("GX", SUV)
+        ),
+        "Maserati" to listOf(
+            m("Coupé", CP), m("4200 GT", CP), m("MC12", CP), m("Bora", CP), m("Merak", CP)
+        ),
+        "Mazda" to listOf(
+            m("CX-80", SUV), m("CX-7", SUV), m("RX-7", CP), m("Mazda5", MPV), m("626", SD)
+        ),
+        "MG" to listOf(
+            m("MG F", CV), m("TF", CV), m("MGA", CV), m("Midget", CV), m("ZR", HB), m("MG6", SD)
+        ),
+        "MINI" to listOf(
+            m("Mini", MICRO), m("Mini Classic", MICRO)
+        ),
+        "Mitsubishi" to listOf(
+            m("Mirage", MICRO), m("Montero", OFF), m("Triton", PU), m("Eclipse", CP), m("3000GT", CP), m("Carisma", SD), m("Galant", SD)
+        ),
+        "Nissan" to listOf(
+            m("350Z", CP), m("GT-R", CP), m("Primera", SD), m("Patrol", OFF), m("Pulsar", HB)
+        ),
+        "Opel" to listOf(
+            m("Insignia Sports Tourer", ES), m("Adam", MICRO), m("Karl", MICRO), m("Tigra", CP), m("Antara", SUV), m("Agila", MICRO),
+            m("Omega", SD)
+        ),
+        "Polestar" to listOf(
+            m("Polestar 6", CV)
+        ),
+        "Porsche" to listOf(
+            m("718 Boxster", CV), m("718 Spyder", CV), m("918 Spyder", CV), m("918", CV), m("356", CP)
+        ),
+        "SEAT" to listOf(
+            m("Exeo", SD), m("Arosa", MICRO), m("Marbella", MICRO), m("600", MICRO), m("127", HB), m("124", SD), m("131", SD)
+        ),
+        "Skoda" to listOf(
+            m("Yeti", SUV), m("Rapid", SD), m("Felicia", HB), m("Favorit", HB)
+        ),
+        "Subaru" to listOf(
+            m("Ascent", SUV), m("SVX", CP), m("Justy", HB), m("Baja", PU)
+        ),
+        "Suzuki" to listOf(
+            m("SX4 S-Cross", SUV), m("Splash", MICRO), m("Celerio", MICRO), m("Liana", SD), m("Kizashi", SD)
+        ),
+        "Volvo" to listOf(
+            m("EX90", SUV), m("C70", CV), m("S40", SD), m("V70", ES), m("850", SD), m("S80", SD), m("V50", ES), m("P1800", CP)
+        ),
+        "Abarth" to listOf(
+            m("595C", CV), m("131 Rally", CP), m("131 Abarth", CP), m("A112 Abarth", MICRO), m("A112", MICRO), m("205", CP)
+        ),
+        "Cupra" to listOf(
+            m("Leon ST", ES)
+        ),
+        "Smart" to listOf(
+            m("City-Coupé", MICRO), m("Fortwo Cabrio", CV)
         )
     )
 

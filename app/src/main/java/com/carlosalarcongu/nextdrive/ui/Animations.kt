@@ -23,7 +23,8 @@ import com.carlosalarcongu.nextdrive.ui.theme.LocalReduceMotion
 fun SpeedometerLoader(modifier: Modifier = Modifier) {
     val reduceMotion = LocalReduceMotion.current
     val infiniteTransition = rememberInfiniteTransition(label = "speedometer")
-    val animatedSpeed by infiniteTransition.animateFloat(
+    // Se lee al dibujar: la aguja se mueve sin recomponer la pantalla
+    val animatedSpeed = infiniteTransition.animateFloat(
         initialValue = 0f,
         targetValue = 180f, // Medio círculo
         animationSpec = infiniteRepeatable(
@@ -34,7 +35,6 @@ fun SpeedometerLoader(modifier: Modifier = Modifier) {
     )
 
     // Con "Reducir animaciones" la aguja queda quieta en el centro
-    val currentSpeed = if (reduceMotion) 90f else animatedSpeed
     val primaryColor = MaterialTheme.colorScheme.primary
 
     Box(modifier = modifier.size(80.dp), contentAlignment = Alignment.Center) {
@@ -54,7 +54,7 @@ fun SpeedometerLoader(modifier: Modifier = Modifier) {
                 style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
             )
             // Aguja indicadora
-            rotate(degrees = currentSpeed, pivot = center) {
+            rotate(degrees = if (reduceMotion) 90f else animatedSpeed.value, pivot = center) {
                 drawLine(
                     color = primaryColor,
                     start = center,

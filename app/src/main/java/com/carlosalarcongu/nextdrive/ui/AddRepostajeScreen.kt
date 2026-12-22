@@ -45,15 +45,28 @@ fun AddRepostajeScreen(vehicleId: Long, expenseId: Long? = null, viewModel: Next
     var dateMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var attachments by remember { mutableStateOf(listOf<String>()) }
 
-    fun volumeText(l: Double?): String = l?.let { if (prefs.isGallons) "%.2f".format(Locale.US, litersToUnit(it, prefs)) else it.toString() } ?: ""
-    fun priceText(p: Double?): String = p?.let { if (prefs.isGallons) "%.3f".format(Locale.US, literPriceToUnit(it, prefs)) else it.toString() } ?: ""
+    // Recarga o combustible: lo decide el coche; en un híbrido enchufable, quien apunta
+    val past by viewModel.getExpensesForVehicle(vehicleId).collectAsState(emptyList())
+    var chargeChoice by remember { mutableStateOf<Boolean?>(null) }
+    val charge = chargeChoice ?: expenseToEdit?.let(Charging::isCharge) ?: Charging.isElectric(vehicle)
+    val plugIn = Charging.isPlugIn(vehicle)
+    var placeChoice by remember { mutableStateOf<ChargePlace?>(null) }
+    val place = placeChoice ?: if (expenseToEdit != null) Charging.placeOf(expenseToEdit!!) else past.firstOrNull(Charging::isCharge)?.let(Charging::placeOf) ?: ChargePlace.HOME
+    // Precio puesto por la app (el de la última vez en ese sitio): se cambia solo mientras nadie lo toque
+    var suggestedPrice by remember { mutableStateOf("") }
+    val gallons = prefs.isGallons && !charge // los kWh son kWh en todas partes
+
+    fun volumeText(l: Double?): String = l?.let { if (gallons) "%.2f".format(Locale.US, litersToUnit(it, prefs)) else it.toString() } ?: ""
+    fun priceText(p: Double?): String = p?.let { if (gallons) "%.3f".format(Locale.US, literPriceToUnit(it, prefs)) else it.toString() } ?: ""
 
     LaunchedEffect(expenseToEdit) {
         val e = expenseToEdit
         if (e != null && !isInitialized) {
             title = e.title
-            pricePerLiter = priceText(e.pricePerLiter)
-            liters = volumeText(e.liters)
+            // `charge` todavía puede ser de antes de cargar el registro: se mira en él
+            val asIs = Charging.isCharge(e)
+            pricePerLiter = if (asIs) e.pricePerLiter?.toString() ?: "" else priceText(e.pricePerLiter)
+            liters = if (asIs) e.liters?.toString() ?: "" else volumeText(e.liters)
             totalCost = e.totalCost.toString()
             odometer = kmInput(e.registeredKm, prefs)
             dateMillis = e.dateMillis
@@ -62,13 +75,27 @@ fun AddRepostajeScreen(vehicleId: Long, expenseId: Long? = null, viewModel: Next
         }
     }
 
+    LaunchedEffect(charge) {
+        if (expenseId == null && title in listOf("Repostaje", "Recarga")) title = if (charge) "Recarga" else "Repostaje"
+    }
+    fun switchTo(electric: Boolean) {
+        if (electric == charge) return
+        chargeChoice = electric; liters = ""; pricePerLiter = ""; suggestedPrice = "" // litros y kWh no se convierten entre sí
+    }
+
     fun applyScan(r: ScanResult) {
         val d = r.data
-        d.liters?.let { liters = "%.2f".format(Locale.US, litersToUnit(it, prefs)) }
-        d.pricePerLiter?.let { pricePerLiter = "%.3f".format(Locale.US, literPriceToUnit(it, prefs)) }
+        if (plugIn && d.isFuelReceipt) switchTo(d.isCharge)
+        val electric = if (plugIn && d.isFuelReceipt) d.isCharge else charge
+        // Un tique de gasolina en un eléctrico (o al revés) solo sirve para el importe y la fecha
+        if (d.isCharge == electric) {
+            d.liters?.let { liters = "%.2f".format(Locale.US, if (electric) it else litersToUnit(it, prefs)) }
+            d.pricePerLiter?.let { pricePerLiter = "%.3f".format(Locale.US, if (electric) it else literPriceToUnit(it, prefs)) }
+            if (electric && !d.isEmpty) placeChoice = ChargePlace.PUBLIC
+        }
         d.total?.let { totalCost = "%.2f".format(Locale.US, it) }
         d.dateMillis?.let { dateMillis = it }
-        val name = listOfNotNull("Repostaje", d.station).joinToString(" ")
+        val name = listOfNotNull(if (electric) "Recarga" else "Repostaje", d.station).joinToString(" ")
         if (!d.isEmpty) title = if (d.fuelProduct != null) "$name · ${d.fuelProduct}" else name
         r.savedImageUri?.let { attachments = attachments + it }
     }
@@ -104,16 +131,17 @@ fun AddRepostajeScreen(vehicleId: Long, expenseId: Long? = null, viewModel: Next
         val t = parseUserDecimal(totalCost)
         val km = parseKm(odometer, prefs, expenseToEdit?.registeredKm)
         when {
-            title.isBlank() || t == null || t <= 0 -> Toast.makeText(context, I18n.tr("Indica al menos el coste total"), Toast.LENGTH_SHORT).show()
+            title.isBlank() || t == null || t < 0 || (t == 0.0 && !(charge && (parseUserDecimal(liters) ?: 0.0) > 0)) -> Toast.makeText(context, I18n.tr("Indica al menos el coste total"), Toast.LENGTH_SHORT).show()
             else -> {
                 // Al editar se conservan el resto de campos del gasto (comentarios, grupo…)
                 val base = expenseToEdit ?: Expense(vehicleId = vehicleId, title = "", dateMillis = dateMillis, totalCost = t, category = "Repostaje", iconName = "Gasolinera")
                 val exp = base.copy(
                     id = expenseId ?: 0, title = title.trim(), dateMillis = dateMillis, totalCost = t,
                     // Un valor sin tocar se guarda tal cual estaba, sin error de redondeo
-                    pricePerLiter = if (expenseToEdit != null && pricePerLiter == priceText(expenseToEdit?.pricePerLiter)) expenseToEdit?.pricePerLiter else parseUserDecimal(pricePerLiter)?.let { unitPriceToLiter(it, prefs) },
-                    liters = if (expenseToEdit != null && liters == volumeText(expenseToEdit?.liters)) expenseToEdit?.liters else parseUserDecimal(liters)?.let { unitToLiters(it, prefs) },
+                    pricePerLiter = if (expenseToEdit != null && pricePerLiter == priceText(expenseToEdit?.pricePerLiter)) expenseToEdit?.pricePerLiter else parseUserDecimal(pricePerLiter)?.let { if (charge) it else unitPriceToLiter(it, prefs) },
+                    liters = if (expenseToEdit != null && liters == volumeText(expenseToEdit?.liters)) expenseToEdit?.liters else parseUserDecimal(liters)?.let { if (charge) it else unitToLiters(it, prefs) },
                     registeredKm = km,
+                    details = if (charge) Charging.details(place) else base.details?.takeIf { !Charging.isCharge(base) },
                     attachedDocumentsUris = attachments.joinToString(",").ifBlank { null }
                 )
                 if (expenseId == null) viewModel.addExpense(exp) else viewModel.updateExpense(exp)
@@ -123,6 +151,15 @@ fun AddRepostajeScreen(vehicleId: Long, expenseId: Long? = null, viewModel: Next
                 onNavigateBack()
             }
         }
+    }
+
+    LaunchedEffect(charge, place, past) {
+        if (expenseId != null || pricePerLiter != suggestedPrice) return@LaunchedEffect
+        val next = if (charge && place != null) Charging.lastPrice(past, place)?.toString() ?: "" else ""
+        if (next == suggestedPrice) return@LaunchedEffect
+        suggestedPrice = next
+        // El total calculado con la tarifa anterior ya no vale
+        if (next.isNotEmpty()) onPrice(next) else { pricePerLiter = ""; if (liters.isNotBlank()) totalCost = "" }
     }
 
     val accent = LocalCategoryColors.current.fuel
@@ -137,18 +174,18 @@ fun AddRepostajeScreen(vehicleId: Long, expenseId: Long? = null, viewModel: Next
 
     Scaffold(
         bottomBar = { SaveBar(parseUserDecimal(totalCost)?.let { formatMoney(it, prefs) }, accent, ::save) },
-        topBar = { NdTopBar("REPOSTAJE", onBack = onNavigateBack) }
+        topBar = { NdTopBar(if (charge) "RECARGA" else "REPOSTAJE", onBack = onNavigateBack) }
     ) { paddingValues ->
         Column(
             modifier = Modifier.padding(paddingValues).fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             ExpenseHero(
-                color = accent, icon = Icons.Default.LocalGasStation, title = "Repostaje", vehicleName = vehicle?.let { holoDisplayName(it) } ?: "",
+                color = accent, icon = if (charge) Icons.Default.EvStation else Icons.Default.LocalGasStation, title = if (charge) "Recarga" else "Repostaje", vehicleName = vehicle?.let { holoDisplayName(it) } ?: "",
                 amount = totalCost, amountLabel = "Coste total (${prefs.currencySymbol})", onAmount = ::onTotal
             ) {
                 Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf(20, 30, 50, 70).forEach { euros ->
+                    (if (charge) listOf(5, 10, 20, 30) else listOf(20, 30, 50, 70)).forEach { euros ->
                         Surface(
                             onClick = { quickAmount(euros) }, shape = RoundedCornerShape(50), color = Color.White.copy(alpha = 0.2f), contentColor = Color.White,
                             modifier = Modifier.weight(1f)
@@ -157,23 +194,33 @@ fun AddRepostajeScreen(vehicleId: Long, expenseId: Long? = null, viewModel: Next
                 }
             }
 
+            if (plugIn) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(selected = !charge, onClick = { switchTo(false) }, modifier = Modifier.weight(1f), leadingIcon = { Icon(Icons.Default.LocalGasStation, null) }, label = { Text("Combustible") })
+                FilterChip(selected = charge, onClick = { switchTo(true) }, modifier = Modifier.weight(1f), leadingIcon = { Icon(Icons.Default.EvStation, null) }, label = { Text("Electricidad") })
+            }
+
             ReceiptScanCard(onResult = ::applyScan, scanner = scanner)
 
-            FormSection("Combustible", Icons.Default.LocalGasStation, accent) {
+            FormSection(if (charge) "Electricidad" else "Combustible", if (charge) Icons.Default.EvStation else Icons.Default.LocalGasStation, accent) {
+                if (charge) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ChargePlace.entries.forEach { p ->
+                        FilterChip(selected = place == p, onClick = { placeChoice = p }, modifier = Modifier.weight(1f), label = { Text(p.label, maxLines = 2, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) })
+                    }
+                }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                    TankGauge(unitToLiters(parseUserDecimal(liters) ?: 0.0, prefs), tank, accent)
+                    TankGauge((parseUserDecimal(liters) ?: 0.0).let { if (charge) it else unitToLiters(it, prefs) }, tank.takeIf { !charge }, accent, battery = charge)
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         OutlinedTextField(
-                            value = liters, onValueChange = ::onLiters, label = { Text(if (prefs.isGallons) "Cantidad (galones)" else "Cantidad (litros)") }, leadingIcon = { Icon(Icons.Default.WaterDrop, null) },
+                            value = liters, onValueChange = ::onLiters, label = { Text(if (charge) "Energía (kWh)" else if (prefs.isGallons) "Cantidad (galones)" else "Cantidad (litros)") }, leadingIcon = { Icon(if (charge) Icons.Default.Bolt else Icons.Default.WaterDrop, null) },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, modifier = Modifier.fillMaxWidth()
                         )
                         OutlinedTextField(
-                            value = pricePerLiter, onValueChange = ::onPrice, label = { Text(if (prefs.isGallons) "Precio por galón" else "Precio por litro") }, suffix = { Text("${prefs.currencySymbol}/${prefs.volUnit}") }, leadingIcon = { Icon(Icons.Default.Euro, null) },
+                            value = pricePerLiter, onValueChange = ::onPrice, label = { Text(if (charge) "Precio del kWh" else if (prefs.isGallons) "Precio por galón" else "Precio por litro") }, suffix = { Text("${prefs.currencySymbol}/${if (charge) "kWh" else prefs.volUnit}") }, leadingIcon = { Icon(Icons.Default.Euro, null) },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, modifier = Modifier.fillMaxWidth()
                         )
                     }
                 }
-                Text("Con dos datos cualesquiera se calcula el tercero", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(if (charge) "Con dos datos cualesquiera se calcula el tercero. Si fue gratis, pon 0 en el total." else "Con dos datos cualesquiera se calcula el tercero", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
 
             FormSection("Cuándo y dónde", Icons.Default.Place, accent) {

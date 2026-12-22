@@ -1,5 +1,7 @@
 package com.carlosalarcongu.nextdrive.ui
 
+import android.content.Context
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -7,32 +9,55 @@ import com.carlosalarcongu.nextdrive.data.Document
 import com.carlosalarcongu.nextdrive.data.Expense
 import com.carlosalarcongu.nextdrive.data.NextDriveDao
 import com.carlosalarcongu.nextdrive.data.Vehicle
-import com.google.gson.Gson
-import com.google.gson.reflect.TypeToken
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.carlosalarcongu.nextdrive.data.DocumentFolder
 import com.carlosalarcongu.nextdrive.data.ServiceInterval
 
-data class DatabaseBackup(
-    val vehicles: List<Vehicle>,
-    val expenses: List<Expense>,
-    val documents: List<Document>,
-    // Añadidos en la versión 2.0: las copias antiguas no los traen y se importan igual
-    val folders: List<DocumentFolder>? = null,
-    val serviceIntervals: List<ServiceInterval>? = null,
-    val backupVersion: Int = 2
-)
+
+/** En qué punto está la copia de seguridad que se hace o se restaura. */
+sealed interface BackupState {
+    data object Idle : BackupState
+    data class Working(val message: String) : BackupState
+    data class Exported(val report: ExportReport) : BackupState
+    data class NeedsPassword(val source: Uri, val wrong: Boolean) : BackupState
+    data class Ready(val plan: RestorePlan) : BackupState
+    data object Restored : BackupState
+    data class Failed(val message: String) : BackupState
+}
 
 class NextDriveViewModel(private val dao: NextDriveDao) : ViewModel() {
 
-    val allExpenses: StateFlow<List<Expense>> = dao.getAllExpensesSyncFlow().stateIn(scope = viewModelScope, started = SharingStarted.WhileSubscribed(5000), initialValue = emptyList())
-    val allVehicles: StateFlow<List<Vehicle>> = dao.getAllVehicles().stateIn(scope = viewModelScope, started = SharingStarted.WhileSubscribed(5000), initialValue = emptyList())
+    /** null mientras la base de datos no ha respondido, para no confundir «cargando» con «vacío». */
+    val expensesState: StateFlow<List<Expense>?> = dao.getAllExpensesSyncFlow().loadable()
+    val vehiclesState: StateFlow<List<Vehicle>?> = dao.getAllVehicles().loadable()
+    val allExpenses: StateFlow<List<Expense>> = expensesState.map { it.orEmpty() }.stateIn(scope = viewModelScope, started = SharingStarted.WhileSubscribed(5000), initialValue = emptyList())
+    val allVehicles: StateFlow<List<Vehicle>> = vehiclesState.map { it.orEmpty() }.stateIn(scope = viewModelScope, started = SharingStarted.WhileSubscribed(5000), initialValue = emptyList())
+    /** Los últimos registros para el garaje, sin traer todo el historial a memoria. */
+    val recentExpenses: StateFlow<List<Expense>> = dao.getRecentExpenses(3).stateIn(scope = viewModelScope, started = SharingStarted.WhileSubscribed(5000), initialValue = emptyList())
+
+    private fun <T> Flow<List<T>>.loadable(): StateFlow<List<T>?> = map<List<T>, List<T>?> { it }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+
+    // Una consulta por vehículo y pantalla: si cada recomposición creara un Flow nuevo, volvería a consultar la base de datos
+    private val flows = HashMap<String, Flow<*>>()
+    @Suppress("UNCHECKED_CAST")
+    private fun <T> once(key: String, create: () -> Flow<T>): Flow<T> = flows.getOrPut(key, create) as Flow<T>
+
+    // DESHACER
+    /** Lo último que se mandó a la papelera, mientras se puede recuperar de un toque. */
+    class Undo(val message: String, internal val restore: () -> Unit)
+    private val _undo = MutableStateFlow<Undo?>(null)
+    val undo: StateFlow<Undo?> = _undo.asStateFlow()
+    fun undoLast() { val u = _undo.value ?: return; _undo.value = null; viewModelScope.launch(Dispatchers.IO) { u.restore() } }
+    fun dismissUndo(u: Undo) { _undo.compareAndSet(u, null) }
 
     // PAPELERA
     val deletedVehicles: StateFlow<List<Vehicle>> = dao.getDeletedVehicles().stateIn(scope = viewModelScope, started = SharingStarted.WhileSubscribed(5000), initialValue = emptyList())
@@ -42,21 +67,33 @@ class NextDriveViewModel(private val dao: NextDriveDao) : ViewModel() {
     fun updateVehicle(vehicle: Vehicle) = viewModelScope.launch(Dispatchers.IO) { dao.updateVehicle(vehicle) }
 
     // Ahora mandamos a la papelera en lugar de destruir
-    fun softDeleteVehicle(vehicle: Vehicle) = viewModelScope.launch(Dispatchers.IO) { dao.updateVehicle(vehicle.copy(isDeleted = true)) }
+    fun softDeleteVehicle(vehicle: Vehicle) = viewModelScope.launch(Dispatchers.IO) {
+        dao.updateVehicle(vehicle.copy(isDeleted = true))
+        _undo.value = Undo("Vehículo en la papelera") { dao.updateVehicle(vehicle) }
+    }
+    fun setMainVehicle(id: Long?) = viewModelScope.launch(Dispatchers.IO) { dao.setMainVehicle(id) }
     fun restoreVehicle(vehicle: Vehicle) = viewModelScope.launch(Dispatchers.IO) { dao.updateVehicle(vehicle.copy(isDeleted = false)) }
     fun hardDeleteVehicle(vehicle: Vehicle) = viewModelScope.launch(Dispatchers.IO) { dao.deleteVehicle(vehicle) }
 
-    fun getVehicleById(id: Long): Flow<Vehicle> = dao.getVehicleById(id)
+    fun getVehicleById(id: Long): Flow<Vehicle> = once("v$id") { dao.getVehicleById(id) }
 
     // Gastos Múltiples a la Papelera
-    fun softDeleteMultipleExpenses(ids: List<Long>) = viewModelScope.launch(Dispatchers.IO) { dao.softDeleteExpensesByIds(ids) }
-    fun softDeleteExpenseById(id: Long) = viewModelScope.launch(Dispatchers.IO) { dao.softDeleteExpensesByIds(listOf(id)) }
+    fun softDeleteMultipleExpenses(ids: List<Long>) = viewModelScope.launch(Dispatchers.IO) {
+        dao.softDeleteExpensesByIds(ids)
+        _undo.value = Undo(if (ids.size == 1) "Registro en la papelera" else "${ids.size} registros en la papelera") { dao.restoreExpensesByIds(ids) }
+    }
+    fun softDeleteExpenseById(id: Long) = softDeleteMultipleExpenses(listOf(id))
 
     fun addExpense(expense: Expense) = viewModelScope.launch(Dispatchers.IO) { dao.insertExpense(expense) }
+    /** Apunta hoy el mismo gasto, con opción de deshacerlo. */
+    fun repeatExpense(expense: Expense) = viewModelScope.launch(Dispatchers.IO) {
+        val id = dao.insertExpense(RecentLogic.repeat(expense, System.currentTimeMillis()))
+        _undo.value = Undo("Apuntado hoy: ${expense.title}") { dao.softDeleteExpensesByIds(listOf(id)) }
+    }
     fun updateExpense(expense: Expense) = viewModelScope.launch(Dispatchers.IO) { dao.updateExpense(expense) }
 
     // Papelera individual de Gastos
-    fun softDeleteExpense(expense: Expense) = viewModelScope.launch(Dispatchers.IO) { dao.updateExpense(expense.copy(isDeleted = true)) }
+    fun softDeleteExpense(expense: Expense) = softDeleteMultipleExpenses(listOf(expense.id))
     fun restoreExpense(expense: Expense) = viewModelScope.launch(Dispatchers.IO) { dao.updateExpense(expense.copy(isDeleted = false)) }
     fun hardDeleteExpense(expense: Expense) = viewModelScope.launch(Dispatchers.IO) { dao.deleteExpense(expense) }
 
@@ -75,13 +112,20 @@ class NextDriveViewModel(private val dao: NextDriveDao) : ViewModel() {
         dao.updateExpense(expense.copy(hasReminder = false, reminderType = null, reminderDateMillis = null, reminderKm = null, reminderTimePeriod = null))
     }
 
-    fun getExpenseById(id: Long): Flow<Expense> = dao.getExpenseById(id)
-    fun getExpensesForVehicle(vehicleId: Long): Flow<List<Expense>> = dao.getExpensesForVehicle(vehicleId)
+    fun getExpenseById(id: Long): Flow<Expense> = once("e$id") { dao.getExpenseById(id) }
+    fun getExpensesForVehicle(vehicleId: Long): Flow<List<Expense>> = once("ev$vehicleId") { dao.getExpensesForVehicle(vehicleId) }
     fun getUniqueExpensesHistory(): Flow<List<Expense>> = dao.getUniqueExpensesHistory()
 
     fun addDocument(document: Document) = viewModelScope.launch(Dispatchers.IO) { dao.insertDocument(document) }
     fun deleteDocument(document: Document) = viewModelScope.launch(Dispatchers.IO) { dao.deleteDocument(document) }
-    fun getDocumentsForVehicle(vehicleId: Long): Flow<List<Document>> = dao.getDocumentsForVehicle(vehicleId)
+    /** Los papeles del coche, sin las fotos de su registro, que se guardan en la misma tabla. */
+    fun getDocumentsForVehicle(vehicleId: Long): Flow<List<Document>> = once("d$vehicleId") { dao.getDocumentsForVehicle(vehicleId).map { l -> l.filterNot(PhotoLog::isPhoto) } }
+    /** El registro de fotos, la más reciente primero. */
+    fun getPhotosForVehicle(vehicleId: Long): Flow<List<Document>> = once("f$vehicleId") { dao.getDocumentsForVehicle(vehicleId).map { l -> l.filter(PhotoLog::isPhoto).sortedByDescending(PhotoLog::takenAt) } }
+    fun deletePhoto(photo: Document) = viewModelScope.launch(Dispatchers.IO) {
+        dao.deleteDocument(photo) // el archivo se borra solo al día siguiente, así que se puede deshacer
+        _undo.value = Undo("Foto borrada") { dao.insertDocument(photo) }
+    }
 
     fun deleteAllData() = viewModelScope.launch(Dispatchers.IO) {
         dao.deleteAllDocuments()
@@ -96,41 +140,63 @@ class NextDriveViewModel(private val dao: NextDriveDao) : ViewModel() {
         exps.forEach { dao.deleteExpense(it) }
     }
 
-    fun exportDatabaseToJson(onResult: (String) -> Unit) {
-        viewModelScope.launch(Dispatchers.IO) {
-            val vehicles = dao.getAllVehiclesSync()
-            val expenses = dao.getAllExpensesSync()
-            val documents = dao.getAllDocumentsSync()
+    // --- COPIA DE SEGURIDAD ---
+    // Vive en el ViewModel: girar la pantalla o salir de Ajustes no corta una copia a medias
+    private val _backup = MutableStateFlow<BackupState>(BackupState.Idle)
+    val backup: StateFlow<BackupState> = _backup.asStateFlow()
 
-            val backup = DatabaseBackup(vehicles, expenses, documents, dao.getAllFoldersSync(), dao.getAllServiceIntervalsSync())
-            val jsonString = Gson().toJson(backup)
-            // El resultado se entrega en el hilo principal: quien llama muestra Toasts y escribe en la UI
-            withContext(Dispatchers.Main) { onResult(jsonString) }
+    fun exportBackup(context: Context, target: Uri, password: String?) {
+        val app = context.applicationContext
+        if (_backup.value is BackupState.Working) return
+        _backup.value = BackupState.Working("Preparando la copia…")
+        viewModelScope.launch(Dispatchers.IO) {
+            _backup.value = try {
+                val out = app.contentResolver.openOutputStream(target, "wt") ?: throw java.io.IOException("Sin acceso")
+                val report = out.use { BackupArchive.write(app, dao, it, password) }
+                PrefsStore.put(app, PrefKeys.LAST_BACKUP, System.currentTimeMillis())
+                BackupReminder.sync(app, dao.getAllVehiclesSync().isNotEmpty())
+                BackupState.Exported(report)
+            } catch (e: Exception) {
+                e.printStackTrace()
+                // Un archivo a medias parecería una copia buena
+                runCatching { android.provider.DocumentsContract.deleteDocument(app.contentResolver, target) }
+                BackupState.Failed("No se pudo guardar la copia")
+            }
         }
     }
 
-    fun importDatabaseFromJson(jsonString: String, onResult: (Boolean) -> Unit) {
+    /** Lee y comprueba una copia; los datos no se tocan hasta [restoreBackup]. */
+    fun openBackup(context: Context, source: Uri, password: String? = null) {
+        val app = context.applicationContext
+        if (_backup.value is BackupState.Working) return
+        _backup.value = BackupState.Working("Comprobando la copia…")
         viewModelScope.launch(Dispatchers.IO) {
-            val ok = try {
-                val backupType = object : TypeToken<DatabaseBackup>() {}.type
-                val backup: DatabaseBackup? = Gson().fromJson(jsonString, backupType)
-                val clean = backup?.let { sanitizeBackup(it) }
-                if (clean == null) false else {
-                    dao.replaceAllData(clean.vehicles, clean.expenses, clean.documents, clean.folders.orEmpty(), clean.serviceIntervals.orEmpty())
-                    true
-                }
-            } catch (e: Exception) {
-                // JSON mal formado, tipos incorrectos o restricciones de la base de datos:
-                // la transacción se deshace y los datos actuales no se tocan
-                e.printStackTrace()
-                false
+            _backup.value = when (val r = BackupArchive.read(app, { app.contentResolver.openInputStream(source)!! }, password)) {
+                is BackupArchive.Read.Ready -> BackupState.Ready(r.plan)
+                BackupArchive.Read.NeedsPassword -> BackupState.NeedsPassword(source, false)
+                BackupArchive.Read.WrongPassword -> BackupState.NeedsPassword(source, true)
+                BackupArchive.Read.Invalid -> BackupState.Failed("El archivo está dañado o no es una copia de NextDrive")
             }
-            withContext(Dispatchers.Main) { onResult(ok) }
         }
+    }
+
+    fun restoreBackup(context: Context, plan: RestorePlan) {
+        val app = context.applicationContext
+        _backup.value = BackupState.Working("Restaurando…")
+        viewModelScope.launch(Dispatchers.IO) {
+            _backup.value = if (BackupArchive.apply(app, dao, plan)) BackupState.Restored else BackupState.Failed("No se pudo restaurar. Tus datos siguen como estaban.")
+        }
+    }
+
+    fun closeBackup() {
+        val s = _backup.value
+        if (s is BackupState.Working) return
+        if (s is BackupState.Ready) viewModelScope.launch(Dispatchers.IO) { s.plan.discard() }
+        _backup.value = BackupState.Idle
     }
 
     // --- INTERVALOS PERSONALIZADOS ---
-    fun getServiceIntervalsForVehicle(vehicleId: Long): Flow<List<ServiceInterval>> = dao.getServiceIntervalsForVehicle(vehicleId)
+    fun getServiceIntervalsForVehicle(vehicleId: Long): Flow<List<ServiceInterval>> = once("s$vehicleId") { dao.getServiceIntervalsForVehicle(vehicleId) }
     fun saveServiceInterval(interval: ServiceInterval) = viewModelScope.launch(Dispatchers.IO) {
         if (interval.id == 0L) dao.insertServiceInterval(interval) else dao.updateServiceInterval(interval)
     }
@@ -138,7 +204,7 @@ class NextDriveViewModel(private val dao: NextDriveDao) : ViewModel() {
     fun updateDocument(document: Document) = viewModelScope.launch(Dispatchers.IO) { dao.updateDocument(document) }
     fun addFolder(folder: DocumentFolder) = viewModelScope.launch(Dispatchers.IO) { dao.insertFolder(folder) }
     fun deleteFolder(folder: DocumentFolder) = viewModelScope.launch(Dispatchers.IO) { dao.deleteFolder(folder) }
-    fun getFoldersForVehicle(vehicleId: Long): Flow<List<DocumentFolder>> = dao.getFoldersForVehicle(vehicleId)
+    fun getFoldersForVehicle(vehicleId: Long): Flow<List<DocumentFolder>> = once("f$vehicleId") { dao.getFoldersForVehicle(vehicleId) }
     /**
      * Calcula la previsión de gasto por años.
      * @param selectedVehicleIds Set con los IDs de los coches a incluir. Si está vacío, incluye todos.
@@ -266,5 +332,7 @@ internal fun sanitizeBackup(b: DatabaseBackup): DatabaseBackup? {
         )
     }
     val intervals = b.serviceIntervals.orEmpty().filterNotNull().filter { it.vehicleId in ids }.map { i -> i.copy(serviceName = orDefault(i.serviceName, "Otro servicio")) }
-    return DatabaseBackup(vehicles, expenses, documents, folders, intervals)
+    val files = b.files?.filterNotNull()?.filter { f -> (f.entry as String?) != null }?.map { f -> f.copy(name = orDefault(f.name, "archivo")) }
+    val settings = b.settings?.filter { (k, v) -> (k as String?) != null && (v as String?) != null }
+    return DatabaseBackup(vehicles, expenses, documents, folders, intervals, b.backupVersion, b.createdAt, files, settings)
 }

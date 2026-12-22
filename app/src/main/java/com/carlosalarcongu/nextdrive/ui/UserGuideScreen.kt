@@ -37,7 +37,15 @@ fun UserGuideScreen(onNavigateBack: () -> Unit) {
 
             item { GuideSection(Icons.Default.BarChart, "5. Estadísticas Visuales", "Analiza en qué se va el dinero de tu coche.", "Ejemplo: Entras a estadísticas y seleccionas el gráfico 'Circular'. De un vistazo verás que el 60% de tu gasto es en 'Repostaje' y un 40% en 'Mantenimientos'.") }
 
-            item { GuideSection(Icons.Default.ImportExport, "6. Copias de Seguridad", "Tus datos son tuyos. Evita perderlos al cambiar de móvil.", "Ejemplo: Vas al menú (rueda dentada) en 'Mi Garaje' y pulsas 'Exportar Copia'. Se generará un archivo JSON con absolutamente todos tus coches y gastos que puedes guardar en la nube.") }
+            item { GuideSection(Icons.Default.ImportExport, "6. Copias de Seguridad", "Tus datos son tuyos. Evita perderlos al cambiar de móvil.", "Ejemplo: En Ajustes > Datos y privacidad pulsas 'Hacer copia completa' y eliges dónde guardarla. El archivo lleva tus coches, gastos, fotos, documentos y tickets, y puedes ponerle contraseña. En el móvil nuevo, pulsa 'Restaurar una copia'.") }
+
+            item { GuideSection(Icons.Default.History, "7. Últimos Registros", "Lo último que apuntaste en cualquier coche, por días y con búsqueda.", "Ejemplo: Pagas el mismo aparcamiento cada lunes. Abres 'Últimos registros', mantienes pulsado el del lunes pasado y eliges 'Repetir hoy'. Y si borras algo por error, pulsa 'DESHACER'.") }
+
+            item { GuideSection(Icons.Default.Calculate, "8. Calculadora de Viaje", "Pon una distancia, un importe, unos litros o kWh, o un porcentaje de depósito o batería y verás todo lo demás.", "Ejemplo: Sois 4 y vais a un sitio a 300 km. Eliges 'Distancia', marcas 'Ida y vuelta', añades los peajes y ves cuánto toca a cada uno. Usa tu consumo real si anotas los kilómetros al repostar.") }
+
+            item { GuideSection(Icons.Default.Palette, "9. Tu Garaje, a tu Gusto", "Cambia el ambiente, las luces, el suelo, el orden de los coches y el acabado de los hologramas.", "Ejemplo: En el garaje pulsas la paleta, eliges 'Neón' y suelo 'Pulido'. Después mantienes pulsado tu coche preferido y tocas la estrella: ocupará la plaza principal. Abre su holograma y arrastra el dedo: lo verás en 3D por todos los lados.") }
+
+            item { GuideSection(Icons.Default.ViewCarousel, "10. Vistas, Tema Racing y Fotos", "Elige cómo empieza la app, dale aire de carreras y guarda fotos de tu coche.", "Ejemplo: En Ajustes > Vistas de inicio activa la 'Vista inteligente': si has aparcado te ofrece volver al coche y, si toca la ITV, registrarla. Puede convivir con el garaje. 'Racing' está con las demás paletas de colores, y las fotos, en la cámara que hay sobre la imagen de cada coche.") }
         }
     }
 }

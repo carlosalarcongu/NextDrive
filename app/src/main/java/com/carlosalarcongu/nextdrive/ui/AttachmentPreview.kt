@@ -26,6 +26,7 @@ import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.AttachFile
 import androidx.compose.material.icons.filled.BrokenImage
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -106,10 +107,10 @@ internal object AttachmentLoader {
     }
 }
 
-private sealed interface PreviewState { data object Loading : PreviewState; data object Failed : PreviewState; class Ready(val page: AttachmentLoader.Page) : PreviewState }
+internal sealed interface PreviewState { data object Loading : PreviewState; data object Failed : PreviewState; class Ready(val page: AttachmentLoader.Page) : PreviewState }
 
 @Composable
-private fun rememberPage(a: Attachment, page: Int, maxPx: Int): PreviewState {
+internal fun rememberPage(a: Attachment, page: Int, maxPx: Int): PreviewState {
     val context = LocalContext.current
     var state by remember(a.uri) { mutableStateOf<PreviewState>(PreviewState.Loading) }
     LaunchedEffect(a.uri, page, maxPx) {
@@ -157,7 +158,7 @@ private fun PageControls(page: Int, pages: Int, modifier: Modifier = Modifier, o
 
 /** Visor a pantalla completa dentro de la app: se amplía con dos dedos. */
 @Composable
-internal fun AttachmentViewer(a: Attachment, onClose: () -> Unit) {
+internal fun AttachmentViewer(a: Attachment, onDelete: (() -> Unit)? = null, onClose: () -> Unit) {
     val context = LocalContext.current
     BackHandler(onBack = onClose)
     var page by remember(a.uri) { mutableIntStateOf(0) }
@@ -184,6 +185,7 @@ internal fun AttachmentViewer(a: Attachment, onClose: () -> Unit) {
         Row(Modifier.fillMaxWidth().background(Color.Black.copy(alpha = 0.5f)).padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onClose) { Icon(Icons.Default.Close, tr("Cerrar"), tint = Color.White) }
             Text(a.name, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            if (onDelete != null) IconButton(onClick = onDelete) { Icon(Icons.Default.Delete, tr("Borrar"), tint = Color.White) }
             IconButton(onClick = { AttachmentLoader.openOutside(context, a) }) { Icon(Icons.AutoMirrored.Filled.OpenInNew, tr("Abrir con otra app"), tint = Color.White) }
         }
     }

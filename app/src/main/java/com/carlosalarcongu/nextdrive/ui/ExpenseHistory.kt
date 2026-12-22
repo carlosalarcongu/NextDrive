@@ -18,6 +18,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -77,6 +78,8 @@ internal object HistoryLogic {
     }
 }
 
+private const val HISTORY_PAGE = 30
+
 @Composable
 private fun kindColor(e: Expense): Color = LocalCategoryColors.current.forCategory(e.category)
 
@@ -99,33 +102,40 @@ internal fun ExpenseHistory(
             Text("Aún no hay gastos. Pulsa + para apuntar el primero.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 16.dp))
             return@Column
         }
+        // El historial va entero dentro de una sola tarjeta de la página: se pinta por tandas para no cargar años de golpe
+        var limit by rememberSaveable(view) { mutableIntStateOf(HISTORY_PAGE) }
         when (view) {
             HistoryView.LISTA -> {
                 val fmt = remember { SimpleDateFormat("LLLL yyyy", currentLocale()) }
-                expenses.sortedByDescending { it.dateMillis }.groupBy { fmt.format(Date(it.dateMillis)) }.forEach { (month, list) ->
+                val months = remember(expenses) { expenses.sortedByDescending { it.dateMillis }.groupBy { fmt.format(Date(it.dateMillis)) }.toList() }
+                var room = limit
+                for ((month, list) in months) {
+                    if (room <= 0) break
                     Row(Modifier.fillMaxWidth().padding(top = 4.dp)) {
                         Text(month.replaceFirstChar { it.titlecase(currentLocale()) }, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                         Text(formatMoney(list.sumOf { it.totalCost }, prefs), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    list.forEach { e -> ExpenseRow(e, e.id in selectedIds, 0f, { onClick(e) }, { onLongClick(e) }) }
+                    list.take(room).forEach { e -> ExpenseRow(e, e.id in selectedIds, 0f, { onClick(e) }, { onLongClick(e) }) }
+                    room -= list.size
                 }
             }
             HistoryView.COSTE -> {
                 val max = expenses.maxOf { it.totalCost }
-                expenses.sortedByDescending { it.totalCost }.forEach { e -> ExpenseRow(e, e.id in selectedIds, HistoryLogic.weight(e.totalCost, max), { onClick(e) }, { onLongClick(e) }) }
+                remember(expenses) { expenses.sortedByDescending { it.totalCost } }.take(limit).forEach { e -> ExpenseRow(e, e.id in selectedIds, HistoryLogic.weight(e.totalCost, max), { onClick(e) }, { onLongClick(e) }) }
             }
             HistoryView.CALENDARIO -> ExpenseCalendar(expenses, selectedIds, onClick, onLongClick)
-            HistoryView.BARRAS -> KindBars(HistoryLogic.bars(expenses), onClick)
+            HistoryView.BARRAS -> KindBars(remember(expenses) { HistoryLogic.bars(expenses) }, onClick)
         }
+        if ((view == HistoryView.LISTA || view == HistoryView.COSTE) && expenses.size > limit) FilledTonalButton(onClick = { limit += HISTORY_PAGE * 2 }, modifier = Modifier.fillMaxWidth()) { Text("Ver más (${expenses.size - limit})") }
     }
 }
 
 /** Un gasto. [weight] 0 = fila normal; hasta 1 crece en alto, letra y color según lo que costó. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-internal fun ExpenseRow(e: Expense, selected: Boolean, weight: Float, onClick: () -> Unit, onLongClick: () -> Unit) {
+internal fun ExpenseRow(e: Expense, selected: Boolean, weight: Float, onClick: () -> Unit, onLongClick: () -> Unit, vehicleName: String? = null, showDate: Boolean = true) {
     val prefs = LocalUserPrefs.current
-    val color = kindColor(e); val kind = InterventionKind.of(e); val shape = RoundedCornerShape(18.dp)
+    val color = kindColor(e); val kind = InterventionKind.of(e); val charge = Charging.isCharge(e); val shape = RoundedCornerShape(18.dp)
     val icon = (40 + 26 * weight).dp
     Row(
         Modifier.fillMaxWidth().heightIn(min = (64 + 112 * weight).dp).clip(shape).testTag("gasto-${e.id}")
@@ -135,14 +145,14 @@ internal fun ExpenseRow(e: Expense, selected: Boolean, weight: Float, onClick: (
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(Modifier.size(icon).clip(CircleShape).background(if (selected) MaterialTheme.colorScheme.primary else color), contentAlignment = Alignment.Center) {
-            Icon(if (selected) Icons.Default.Check else kind.icon(), null, tint = Color.White, modifier = Modifier.size(icon * 0.55f))
+            Icon(if (selected) Icons.Default.Check else if (charge) Icons.Default.EvStation else kind.icon(), null, tint = Color.White, modifier = Modifier.size(icon * 0.55f))
         }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(e.title, fontWeight = FontWeight.Bold, fontSize = (16 + 6 * weight).sp, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = (19 + 7 * weight).sp)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    listOfNotNull(kind.label.takeIf { it != e.title }, formatDate(e.dateMillis, prefs), e.registeredKm?.let { formatDistance(it, prefs) }).joinToString(" · "),
+                    listOfNotNull(vehicleName, (if (charge) "Recarga" else kind.label).takeIf { it != e.title }, Charging.placeOf(e)?.label, e.liters?.takeIf { charge }?.let { "${formatNumber(it, 1)} kWh" }, formatDate(e.dateMillis, prefs).takeIf { showDate }, e.registeredKm?.let { formatDistance(it, prefs).replace(" ", "\u00A0") }).joinToString(" · "),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false)
                 )
                 if (!e.attachedDocumentsUris.isNullOrBlank()) { Spacer(Modifier.width(4.dp)); Icon(Icons.Default.AttachFile, tr("Con adjuntos"), Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant) }

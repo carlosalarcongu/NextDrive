@@ -1,6 +1,15 @@
 package com.carlosalarcongu.nextdrive.ui
 
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.Shape
+import com.carlosalarcongu.nextdrive.ui.theme.LocalLiquidGlass
+import com.carlosalarcongu.nextdrive.ui.theme.LocalRacing
+import com.carlosalarcongu.nextdrive.ui.theme.Racing
+import com.carlosalarcongu.nextdrive.ui.theme.liquidPress
+import com.carlosalarcongu.nextdrive.ui.theme.liquidRim
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -29,14 +38,27 @@ import androidx.compose.ui.unit.dp
  */
 val LocalBottomSpace = compositionLocalOf<Dp> { 0.dp }
 
+/** Forma de los controles que flotan sobre el contenido. */
+@Composable
+private fun controlShape(): Shape = if (LocalRacing.current) MaterialTheme.shapes.small else CircleShape
+
+@Composable
+private fun controlFill(): Color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = if (LocalLiquidGlass.current) 0.66f else 0.88f)
+
+@Composable
+private fun controlEdge(shape: Shape): Modifier = when {
+    LocalLiquidGlass.current -> Modifier.liquidRim(shape)
+    LocalRacing.current -> Modifier.border(1.dp, Racing.Red.copy(alpha = 0.7f), shape)
+    else -> Modifier.border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f), shape)
+}
+
 /** Botón redondo incrustado en la pantalla (sustituye a los de las antiguas barras superiores). */
 @Composable
 fun FloatingAction(icon: ImageVector, description: String, modifier: Modifier = Modifier, tint: Color = MaterialTheme.colorScheme.onSurface, onClick: () -> Unit) {
+    val source = remember { MutableInteractionSource() }; val shape = controlShape()
     Box(
-        modifier.size(48.dp).clip(CircleShape)
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.88f))
-            .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f), CircleShape)
-            .clickable(role = Role.Button, onClick = onClick),
+        modifier.size(48.dp).liquidPress(source).clip(shape).background(controlFill()).then(controlEdge(shape))
+            .clickable(source, LocalIndication.current, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center
     ) { Icon(icon, contentDescription = tr(description), tint = tint) }
 }
@@ -47,17 +69,15 @@ fun SettingsAction(onClick: () -> Unit) = FloatingAction(Icons.Default.Settings,
 /** Selector de dos o más vistas en forma de píldora. */
 @Composable
 fun ViewSwitch(options: List<Triple<String, String, ImageVector>>, selected: String, modifier: Modifier = Modifier, describe: ((String) -> String)? = null, onSelect: (String) -> Unit) {
+    val shape = controlShape()
     Row(
-        modifier.height(48.dp).clip(CircleShape)
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.88f))
-            .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f), CircleShape)
-            .padding(4.dp).selectableGroup()
+        modifier.height(48.dp).clip(shape).background(controlFill()).then(controlEdge(shape)).padding(4.dp).selectableGroup()
     ) {
         options.forEach { (key, label, icon) ->
             val on = key == selected
             val color = if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
             Row(
-                Modifier.weight(1f).fillMaxHeight().clip(CircleShape)
+                Modifier.weight(1f).fillMaxHeight().clip(shape)
                     .background(if (on) MaterialTheme.colorScheme.primary else Color.Transparent)
                     .selectable(selected = on, role = Role.Tab) { onSelect(key) }.padding(horizontal = 8.dp),
                 horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically

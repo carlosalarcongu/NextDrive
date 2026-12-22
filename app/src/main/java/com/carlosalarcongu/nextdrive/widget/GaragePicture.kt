@@ -5,23 +5,20 @@ import android.graphics.Bitmap
 import android.graphics.Paint
 import android.graphics.Typeface
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Canvas
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import com.carlosalarcongu.nextdrive.data.Vehicle
 import com.carlosalarcongu.nextdrive.ui.*
-import kotlin.math.roundToInt
 
 /** El garaje en primera persona dibujado como imagen para el widget (un widget no puede usar Compose). */
 internal object GaragePicture {
@@ -31,14 +28,16 @@ internal object GaragePicture {
     fun render(context: Context, vehicles: List<Vehicle>, prefs: UserPrefs): Bitmap {
         val bmp = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888)
         val count = vehicles.size
+        val style = GarageStyle.of(prefs)
+        val sign = style.light.color?.toArgb() ?: 0xFF00E5FF.toInt()
         CanvasDrawScope().draw(Density(2f), LayoutDirection.Ltr, Canvas(bmp.asImageBitmap()), Size(W.toFloat(), H.toFloat())) {
-            // Más cerca que en la app: el widget es apaisado y pequeño
-            val pr = Projector(size.width, size.height, if (count <= 1) 2.2f else 0.6f, zoom = 1.9f)
-            drawGarageRoom(count, pr, vehicles.firstOrNull()?.let { parseHoloColor(it.colorHex) } ?: HoloCyan)
-            vehicles.indices.sortedByDescending { GarageCamera.slotZ(it, count) }.forEach { i -> drawCar(context, vehicles[i], i, pr, count) }
+            // Encuadre más cerrado que en la app: el widget es apaisado y pequeño
+            val pr = Projector(size.width, size.height, 0f, GarageView.of(size.width, size.height, count, 0f, wide = 1.9f))
+            drawGarageRoom(count, pr, style.accent(vehicles.firstOrNull()?.let { parseHoloColor(it.colorHex) }), style = style)
+            vehicles.indices.sortedByDescending { GarageCamera.slotZ(it, count) }.forEach { i -> drawCar(context, vehicles[i], i, pr, count, HoloStyle.of(prefs.holoStyle), style.bay(i)) }
         }
         val c = android.graphics.Canvas(bmp)
-        val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER; typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD); letterSpacing = 0.12f; color = 0xFF00E5FF.toInt(); textSize = 34f; setShadowLayer(14f, 0f, 0f, 0xFF00E5FF.toInt()) }
+        val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER; typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD); letterSpacing = 0.12f; color = sign; textSize = 34f; setShadowLayer(14f, 0f, 0f, sign) }
         val owner = prefs.ownerName.trim()
         val title = I18n.tr(if (owner.isEmpty()) "GARAJE" else "GARAJE DE ${owner.uppercase()}")
         while (p.measureText(title) > W * 0.9f) p.textSize -= 2f
@@ -50,23 +49,29 @@ internal object GaragePicture {
         return out
     }
 
-    private fun DrawScope.drawCar(context: Context, v: Vehicle, index: Int, pr: Projector, count: Int) {
+    private fun DrawScope.drawCar(context: Context, v: Vehicle, index: Int, pr: Projector, count: Int, holo: HoloStyle, bay: HoloBay) {
         val z = GarageCamera.slotZ(index, count); val side = GarageCamera.side(index)
         val tint = parseHoloColor(v.colorHex) ?: HoloCyan
         val floor = pr.pt(GarageCamera.slotX(index), 0f, z); val s = pr.scale(z)
         val moto = CarCatalog.bodyStyleFor(v.brand, v.model) == BodyStyle.MOTO
         // 4,7 m de coche; los de los lados, girados, se ven más cortos
         val w = 4.7f * s * (if (side == 0) 1f else 0.74f); val h = 4.7f * s / 2.3f
-        val image = if (v.imageUri.isNullOrBlank()) FactoryDesigns.find(context, v.brand, v.model, v.year)?.let { FactoryDesigns.loadImage(context, it) }
-        else HoloCutout.cached(context, v.imageUri)?.asImageBitmap()
+        val factory = if (v.imageUri.isNullOrBlank()) FactoryDesigns.find(context, v.brand, v.model, v.year) else null
+        val layers = if (v.imageUri.isNullOrBlank()) factory?.let { FactoryDesigns.loadLayers(context, it) }
+        else HoloImages.get(v.imageUri) ?: HoloCutout.cached(context, v.imageUri)?.let(HoloImages::layers)
+        val design = CarDesigns.designFor(v.brand, v.model, v.year)
+        val scene = layers?.scene(design, factory) ?: HoloScene(HoloMeshes.of(design), null)
         translate(floor.x - w / 2, floor.y - h * 0.94f) {
             scale(if (side > 0) -1f else 1f, 1f, pivot = Offset(w / 2, h / 2)) {
-                if (image != null) {
-                    val k = minOf(w / image.width, h * (if (moto) 0.78f else 1f) / image.height) ; val dw = image.width * k; val dh = image.height * k
-                    drawImage(image, dstOffset = IntOffset(((w - dw) / 2).roundToInt(), (h - dh).roundToInt()), dstSize = IntSize(dw.roundToInt(), dh.roundToInt()), alpha = 0.95f, colorFilter = ColorFilter.colorMatrix(cutoutMatrix(tint)), filterQuality = FilterQuality.Medium)
+                if (layers != null) {
+                    val iw = layers.image.width; val ih = layers.image.height
+                    val k = minOf(w / iw, h * (if (moto) 0.78f else 1f) / ih); val dw = iw * k; val dh = ih * k
+                    val at = Rect(Offset((w - dw) / 2, h - dh), Size(dw, dh))
+                    HoloBay.around(scene, layers, at, Size(w, h), moto)?.let { drawBay(it, bay) }
+                    drawHoloLayers(layers, at, tint, holo)
                 } else CanvasDrawScope().draw(this, layoutDirection, drawContext.canvas, Size(w, h)) {
-                    val design = CarDesigns.designFor(v.brand, v.model, v.year)
-                    if (design.body == BodyStyle.MOTO) drawHoloMoto(tint) else drawHoloCar(design, tint, 0f, true, HoloBackground)
+                    HoloBay.around(scene, null, null, size, moto)?.let { drawBay(it, bay) }
+                    drawHolo3D(scene, null, null, 0f, 0f, tint, holo, HoloPainter(), design.body == BodyStyle.MOTO)
                 }
             }
         }

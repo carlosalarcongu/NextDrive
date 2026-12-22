@@ -3,6 +3,8 @@ package com.carlosalarcongu.nextdrive.ui
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Matrix
+import android.media.ExifInterface
 import android.net.Uri
 import androidx.core.content.FileProvider
 import com.google.mlkit.vision.common.InputImage
@@ -83,15 +85,30 @@ object HoloCutout {
         return if (right < 0) null else listOf(left, top, right, bottom)
     }
 
-    internal fun loadScaled(context: Context, imageUri: String): Bitmap? = try {
+    /** La foto a un tamaño manejable (como mucho [maxSide] de lado) y derecha, aunque se hiciera con el móvil girado. */
+    internal fun loadScaled(context: Context, imageUri: String, maxSide: Int = MAX_SIDE): Bitmap? = try {
         val uri = Uri.parse(imageUri)
         fun open() = if (uri.scheme == "file") FileInputStream(File(uri.path!!)) else context.contentResolver.openInputStream(uri)
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         open()?.use { BitmapFactory.decodeStream(it, null, bounds) }
         var sample = 1
-        while (bounds.outWidth / (sample * 2) >= MAX_SIDE || bounds.outHeight / (sample * 2) >= MAX_SIDE) sample *= 2
-        open()?.use { BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample }) }
+        while (bounds.outWidth / (sample * 2) >= maxSide || bounds.outHeight / (sample * 2) >= maxSide) sample *= 2
+        val degrees = runCatching { open()?.use { rotationOf(ExifInterface(it)) } }.getOrNull() ?: 0
+        open()?.use { BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample }) }?.let { fit(it, maxSide, degrees) }
     } catch (e: Exception) { null }
+
+    private fun rotationOf(exif: ExifInterface) = when (exif.getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)) {
+        ExifInterface.ORIENTATION_ROTATE_90 -> 90; ExifInterface.ORIENTATION_ROTATE_180 -> 180; ExifInterface.ORIENTATION_ROTATE_270 -> 270; else -> 0
+    }
+
+    /** El muestreo solo reduce a la mitad cada vez: aquí se ajusta al tamaño exacto y se endereza. */
+    internal fun fit(b: Bitmap, maxSide: Int, degrees: Int): Bitmap {
+        val k = (maxSide.toFloat() / maxOf(b.width, b.height)).coerceAtMost(1f)
+        if (k == 1f && degrees == 0) return b
+        val out = Bitmap.createBitmap(b, 0, 0, b.width, b.height, Matrix().apply { postScale(k, k); postRotate(degrees.toFloat()) }, true)
+        if (out !== b) b.recycle()
+        return out
+    }
 
     private fun cacheFile(context: Context, imageUri: String): File {
         val hash = MessageDigest.getInstance("SHA-1").digest(imageUri.toByteArray()).joinToString("") { "%02x".format(it) }

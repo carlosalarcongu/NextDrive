@@ -259,7 +259,7 @@ fun AddVehicleScreen(vehicleId: Long? = null, viewModel: NextDriveViewModel, onN
             )
 
             Text("Tipo de Combustible:", style = MaterialTheme.typography.labelLarge, modifier = Modifier.align(Alignment.Start))
-            val fuels = listOf("Gasolina", "Diésel", "Híbrido", "Eléctrico", "GLP", "Otros")
+            val fuels = listOf("Gasolina", "Diésel", "Híbrido", Charging.PLUG_IN_HYBRID, "Eléctrico", "GLP", "Otros")
             Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 fuels.forEach { fuel ->
                     FilterChip(

@@ -105,7 +105,10 @@ data class InterventionDetails(
     val towTruck: Boolean = false,
     val resolved: Boolean = true,
     val underWarranty: Boolean = false,
-    val reference: String? = null
+    val reference: String? = null,
+    /** Solo en recargas eléctricas: ver [Charging]. */
+    val energy: String? = null,
+    val place: String? = null
 ) {
     fun toJson(): String = gson.toJson(this)
 

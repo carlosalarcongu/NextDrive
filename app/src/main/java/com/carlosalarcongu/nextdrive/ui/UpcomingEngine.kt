@@ -59,9 +59,9 @@ object UpcomingEngine {
             listOfNotNull(nextRefuel(own, now)) + nextServices(v, own, defs, kmPerDay(v, own, now))
         }
 
-    /** Próximo repostaje: último + separación habitual (mediana). Si se dejó de repostar, no se inventa nada. */
+    /** Próximo repostaje: último + separación habitual (mediana). Si se dejó de repostar, no se inventa nada. Las recargas no se predicen: enchufar el coche es rutina. */
     private fun nextRefuel(own: List<Expense>, now: Long): UpcomingEvent? {
-        val refuels = own.filter { InterventionKind.of(it) == InterventionKind.REPOSTAJE }.sortedBy { it.dateMillis }
+        val refuels = own.filter { InterventionKind.of(it) == InterventionKind.REPOSTAJE && !Charging.isCharge(it) }.sortedBy { it.dateMillis }
         if (refuels.size < 2 || refuels.any { it.isActive() }) return null
         val gap = median(refuels.zipWithNext { a, b -> (b.dateMillis - a.dateMillis) / DAY.toDouble() }.filter { it >= 0.5 }) ?: return null
         val last = refuels.last()

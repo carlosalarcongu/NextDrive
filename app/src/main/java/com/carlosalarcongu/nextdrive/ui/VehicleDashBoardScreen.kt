@@ -35,11 +35,12 @@ import com.carlosalarcongu.nextdrive.data.Document
 import com.carlosalarcongu.nextdrive.data.Expense
 import com.carlosalarcongu.nextdrive.data.Vehicle
 import com.carlosalarcongu.nextdrive.ui.theme.LocalCategoryColors
+import com.carlosalarcongu.nextdrive.ui.theme.LocalRacing
 import kotlinx.coroutines.launch
 import java.util.Calendar
 
 enum class DashboardModule(val label: String) {
-    IMAGE("Imagen del Vehículo"), SUMMARY("Resumen"), INFO_PARKING("Aparcamiento"), SPECS("Ficha técnica"),
+    IMAGE("Imagen del Vehículo"), SUMMARY("Resumen"), RECENT("Últimos registros"), INFO_PARKING("Aparcamiento"), SPECS("Ficha técnica"),
     DOCS("Documentos"), INTERVALS("Programaciones"), EXPENSES("Historial de Gastos");
 
     companion object {
@@ -62,7 +63,10 @@ fun VehicleDashboardScreen(
     onNavigateToAdd: (Long, String?) -> Unit, onNavigateToEditExpense: (Long, String, Long) -> Unit,
     onNavigateToSettingsIntervals: (Long) -> Unit,
     onNavigateToHologram: (Long) -> Unit,
-    onUpdateDashboardOrder: (String) -> Unit
+    onUpdateDashboardOrder: (String) -> Unit,
+    onNavigateToRecent: (Long) -> Unit = {},
+    onNavigateToCalculator: (Long) -> Unit = {},
+    onNavigateToPhotos: (Long) -> Unit = {}
 ) {
     val context = LocalContext.current
     val prefs = LocalUserPrefs.current
@@ -70,6 +74,8 @@ fun VehicleDashboardScreen(
     val expenses by viewModel.getExpensesForVehicle(vehicleId).collectAsState(initial = emptyList())
     val documents by viewModel.getDocumentsForVehicle(vehicleId).collectAsState(initial = emptyList())
     val intervals by viewModel.getServiceIntervalsForVehicle(vehicleId).collectAsState(initial = emptyList())
+    val photos by viewModel.getPhotosForVehicle(vehicleId).collectAsState(initial = emptyList())
+    val racing = LocalRacing.current
     val haptic = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
 
@@ -79,12 +85,14 @@ fun VehicleDashboardScreen(
     var viewing by remember { mutableStateOf<Attachment?>(null) }
     var locating by remember { mutableStateOf(false) }
     var historyView by remember(prefs.historyView) { mutableStateOf(HistoryView.of(prefs.historyView)) }
+    val latest = remember(expenses) { System.currentTimeMillis().let { now -> expenses.filter { it.dateMillis <= now } }.take(3) }
     var order by remember { mutableStateOf(DashboardModule.order(prefs.dashboardOrder)) }
 
     val askLocation = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) panel = Panel.PARK else Toast.makeText(context, I18n.tr("Permiso GPS denegado"), Toast.LENGTH_SHORT).show()
     }
-    val v = vehicle ?: return
+    val v = vehicle
+    if (v == null) { Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { SpeedometerLoader() }; return }
     BackHandler(enabled = selectedIds.isNotEmpty() || organizing) { selectedIds = emptySet(); organizing = false }
 
     fun tick() = performFeedback(context, prefs, FeedbackType.SELECT)
@@ -139,19 +147,36 @@ fun VehicleDashboardScreen(
                     return@LazyColumn
                 }
                 order.forEach { module ->
+                    if (module == DashboardModule.RECENT && latest.isEmpty()) return@forEach
                     item(key = module.name) {
                         when (module) {
                             DashboardModule.IMAGE -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                VehicleHero(v, onHologram = { tick(); onNavigateToHologram(vehicleId) }, onKm = { tick(); panel = Panel.KM })
+                                Box {
+                                    val open = { tick(); onNavigateToHologram(vehicleId) }
+                                    if (racing) RaceHero(v, rememberRacePosition(v, viewModel), Modifier.clip(MaterialTheme.shapes.large), onOpen = open)
+                                    else VehicleHero(v, onHologram = open, onKm = { tick(); panel = Panel.KM })
+                                    PhotosChip(photos.size, Modifier.align(Alignment.TopStart).padding(6.dp)) { tick(); onNavigateToPhotos(vehicleId) }
+                                }
                                 val c = LocalCategoryColors.current
                                 Row(Modifier.fillMaxWidth()) {
-                                    QuickAction("Repostar", Icons.Default.LocalGasStation, c.fuel, Modifier.weight(1f)) { tick(); onNavigateToAdd(vehicleId, InterventionKind.REPOSTAJE.key) }
+                                    QuickAction(if (Charging.isElectric(v)) "Recargar" else "Repostar", if (Charging.isElectric(v)) Icons.Default.EvStation else Icons.Default.LocalGasStation, c.fuel, Modifier.weight(1f)) { tick(); onNavigateToAdd(vehicleId, InterventionKind.REPOSTAJE.key) }
                                     QuickAction("Kilómetros", Icons.Default.Speed, MaterialTheme.colorScheme.primary, Modifier.weight(1f)) { tick(); panel = Panel.KM }
                                     QuickAction("Aparcar", Icons.Default.LocalParking, c.forCategory("Trámites"), Modifier.weight(1f)) { startParking() }
+                                    QuickAction("Calcular", Icons.Default.Calculate, MaterialTheme.colorScheme.tertiary, Modifier.weight(1f)) { tick(); onNavigateToCalculator(vehicleId) }
                                     QuickAction("Papeles", Icons.Default.Folder, c.forCategory("Otros"), Modifier.weight(1f)) { tick(); onNavigateToDocuments(vehicleId) }
                                 }
                             }
-                            DashboardModule.SUMMARY -> SummaryModule(v, expenses, intervals)
+                            DashboardModule.SUMMARY -> Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                                SummaryModule(v, expenses, intervals)
+                                if (racing) RaceDetails(v, listOf(v), expenses, intervals, remember(expenses) { System.currentTimeMillis() }, quiet = true)
+                            }
+                            DashboardModule.RECENT -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text("Últimos registros", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                                    TextButton(onClick = { tick(); onNavigateToRecent(vehicleId) }) { Text("Ver todos") }
+                                }
+                                latest.forEach { e -> ExpenseRow(e, false, 0f, { onNavigateToEditExpense(vehicleId, e.category, e.id) }, { onNavigateToRecent(vehicleId) }) }
+                            }
                             DashboardModule.INFO_PARKING -> ParkingModule(v, locating, onPark = ::startParking) { viewModel.updateVehicle(Parking.release(context, v)); triggerVibration(context, prefs) }
                             DashboardModule.SPECS -> VehicleSpecsCard(v, onSave = { viewModel.updateVehicle(it) })
                             DashboardModule.DOCS -> DocsModule(documents, expenses, onAll = { onNavigateToDocuments(vehicleId) }) { viewing = it }
@@ -171,7 +196,7 @@ fun VehicleDashboardScreen(
 
         QuickPanel(panel == Panel.ADD, "¿Qué quieres apuntar?", { panel = null }) {
             val recent = remember(expenses) { expenses.take(30).groupingBy { InterventionKind.of(it) }.eachCount().entries.sortedByDescending { it.value }.map { it.key } }
-            AddMenu(recent) { k -> panel = null; tick(); onNavigateToAdd(vehicleId, k.key) }
+            AddMenu(recent, electric = Charging.isElectric(v)) { k -> panel = null; tick(); onNavigateToAdd(vehicleId, k.key) }
         }
         QuickPanel(panel == Panel.KM, "Actualizar kilómetros", { panel = null }) {
             KmForm(v) { km -> viewModel.updateVehicle(v.copy(currentKm = km)); triggerVibration(context, prefs); panel = null }
@@ -240,7 +265,12 @@ private fun SummaryModule(v: Vehicle, expenses: List<Expense>, intervals: List<c
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             StatTile("Este mes", formatMoney(past.filter { it.dateMillis >= monthStart }.sumOf { it.totalCost }, prefs), Icons.Default.CalendarMonth, Modifier.weight(1f))
-            StatTile("Consumo medio", kpis.averageConsumption?.let { formatConsumption(it, prefs) } ?: "—", Icons.Default.WaterDrop, Modifier.weight(1f))
+            StatTile("Consumo medio", kpis.averageConsumption?.let { formatConsumption(it, prefs) } ?: kpis.chargeConsumption?.let { formatChargeConsumption(it, prefs) } ?: "—", if (Charging.isElectric(v)) Icons.Default.Bolt else Icons.Default.WaterDrop, Modifier.weight(1f))
+        }
+        // Un híbrido enchufable gasta de las dos cosas
+        if (kpis.averageConsumption != null && kpis.chargeConsumption != null) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            StatTile("Consumo eléctrico", formatChargeConsumption(kpis.chargeConsumption, prefs), Icons.Default.Bolt, Modifier.weight(1f))
+            StatTile("Precio del kWh", kpis.chargePrice?.let { formatUnitPrice(it, prefs, "kWh") } ?: "—", Icons.Default.EvStation, Modifier.weight(1f))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             StatTile("Coste por ${prefs.distUnit}", kpis.costPerKm?.let { formatUnitPrice(it, prefs, prefs.distUnit) } ?: "—", Icons.Default.Route, Modifier.weight(1f))
@@ -276,7 +306,7 @@ private fun ParkingModule(v: Vehicle, locating: Boolean, onPark: () -> Unit, onR
 }
 
 /** Ruta a pie con Google Maps o, si no está, con la app de mapas que haya. */
-private fun walkToCar(context: Context, v: Vehicle) {
+internal fun walkToCar(context: Context, v: Vehicle) {
     val at = "${v.parkingLat},${v.parkingLon}"
     val maps = Intent(Intent.ACTION_VIEW, Uri.parse("google.navigation:q=$at&mode=w")).setPackage("com.google.android.apps.maps")
     runCatching { context.startActivity(maps) }.recoverCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("geo:$at?q=$at"))) }

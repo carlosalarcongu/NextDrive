@@ -864,3 +864,284 @@ Responsabilidad	Liability	Responsabilité	Responsabilità	المسؤولية
 En la medida en que lo permita la ley, el desarrollador no responde de los daños derivados de datos incorrectos, avisos perdidos o pérdida de información. Esto no limita los derechos que la ley te reconoce como consumidor.	To the extent the law allows, the developer is not liable for damage arising from incorrect data, missed reminders or loss of information. This does not limit your legal rights as a consumer.	Dans la mesure permise par la loi, le développeur n’est pas responsable des dommages dus à des données erronées, des rappels manqués ou une perte d’informations. Cela ne limite pas vos droits légaux de consommateur.	Nei limiti consentiti dalla legge, lo sviluppatore non risponde dei danni derivanti da dati errati, avvisi persi o perdita di informazioni. Ciò non limita i diritti che la legge ti riconosce come consumatore.	في حدود ما يسمح به القانون، لا يتحمل المطوّر مسؤولية الأضرار الناتجة عن بيانات خاطئة أو تنبيهات فائتة أو فقدان معلومات. لا يحد ذلك من حقوقك القانونية كمستهلك.
 Ley aplicable	Governing law	Droit applicable	Legge applicabile	القانون المطبق
 Estos términos se rigen por la ley española, sin perjuicio de los derechos que te dé la ley del país donde vives.	These terms are governed by Spanish law, without prejudice to the rights granted by the law of the country where you live.	Ces conditions sont régies par le droit espagnol, sans préjudice des droits que vous accorde la loi de votre pays de résidence.	Questi termini sono regolati dalla legge spagnola, fatti salvi i diritti riconosciuti dalla legge del paese in cui vivi.	تخضع هذه الشروط للقانون الإسباني دون الإخلال بالحقوق التي يمنحها قانون بلد إقامتك.
+Copia de seguridad	Backup	Sauvegarde	Backup	نسخة احتياطية
+Un solo archivo con tus vehículos, gastos, fotos, documentos, tickets y ajustes. Guárdalo fuera del móvil: en la nube o en el ordenador.	A single file with your vehicles, expenses, photos, documents, receipts and settings. Keep it off your phone: in the cloud or on a computer.	Un seul fichier avec vos véhicules, dépenses, photos, documents, tickets et réglages. Gardez-le hors du téléphone : dans le cloud ou sur un ordinateur.	Un solo file con veicoli, spese, foto, documenti, scontrini e impostazioni. Conservalo fuori dal telefono: nel cloud o sul computer.	ملف واحد يضم مركباتك ومصاريفك وصورك ومستنداتك وإيصالاتك وإعداداتك. احفظه خارج الهاتف: في السحابة أو على الحاسوب.
+Proteger con contraseña	Protect with a password	Protéger par mot de passe	Proteggi con password	الحماية بكلمة مرور
+Recomendado si la vas a subir a la nube	Recommended if you will upload it to the cloud	Recommandé si vous l’envoyez dans le cloud	Consigliato se la carichi nel cloud	موصى به إذا كنت سترفعها إلى السحابة
+Contraseña	Password	Mot de passe	Password	كلمة المرور
+Contraseña (mínimo {} caracteres)	Password (at least {} characters)	Mot de passe ({} caractères minimum)	Password (almeno {} caratteri)	كلمة المرور ({} أحرف على الأقل)
+Repite la contraseña	Repeat the password	Répétez le mot de passe	Ripeti la password	أعد كتابة كلمة المرور
+No coinciden	They do not match	Ils ne correspondent pas	Non coincidono	غير متطابقتين
+Apúntala: si la olvidas, nadie puede abrir la copia.	Write it down: if you forget it, nobody can open the backup.	Notez-le : si vous l’oubliez, personne ne pourra ouvrir la sauvegarde.	Annotala: se la dimentichi, nessuno può aprire il backup.	دوّنها: إذا نسيتها فلن يستطيع أحد فتح النسخة.
+Elegir dónde guardarla	Choose where to save it	Choisir où l’enregistrer	Scegli dove salvarlo	اختر مكان الحفظ
+Copia guardada	Backup saved	Sauvegarde enregistrée	Backup salvato	تم حفظ النسخة
+Incluye tus datos y 1 archivo.	Includes your data and 1 file.	Comprend vos données et 1 fichier.	Include i tuoi dati e 1 file.	تشمل بياناتك وملفًا واحدًا.
+Incluye tus datos y {} archivos.	Includes your data and {} files.	Comprend vos données et {} fichiers.	Include i tuoi dati e {} file.	تشمل بياناتك و{} من الملفات.
+Archivos que faltan: {}	Missing files: {}	Fichiers manquants : {}	File mancanti: {}	ملفات ناقصة: {}
+Ya no están en el móvil o no se pueden leer. Vuelve a adjuntarlos si los tienes.	They are no longer on the phone or cannot be read. Attach them again if you have them.	Ils ne sont plus sur le téléphone ou sont illisibles. Joignez-les à nouveau si vous les avez.	Non sono più sul telefono o non si possono leggere. Allegali di nuovo se li hai.	لم تعد على الهاتف أو لا يمكن قراءتها. أرفقها من جديد إن كانت لديك.
+Esta copia está protegida. Escribe la contraseña que le pusiste.	This backup is protected. Enter the password you gave it.	Cette sauvegarde est protégée. Saisissez le mot de passe choisi.	Questo backup è protetto. Inserisci la password che hai scelto.	هذه النسخة محمية. أدخل كلمة المرور التي وضعتها لها.
+Esa contraseña no abre la copia	That password does not open the backup	Ce mot de passe n’ouvre pas la sauvegarde	Questa password non apre il backup	كلمة المرور هذه لا تفتح النسخة
+Abrir copia	Open backup	Ouvrir la sauvegarde	Apri backup	فتح النسخة
+Copia del {}	Backup from {}	Sauvegarde du {}	Backup del {}	نسخة بتاريخ {}
+Vehículos: {}	Vehicles: {}	Véhicules : {}	Veicoli: {}	المركبات: {}
+Registros: {}	Records: {}	Entrées : {}	Voci: {}	السجلات: {}
+Archivos: {}	Files: {}	Fichiers : {}	File: {}	الملفات: {}
+Es una copia antigua: trae los registros, pero no las fotos, los documentos ni los tickets.	This is an old backup: it has the records, but not the photos, documents or receipts.	C’est une ancienne sauvegarde : elle contient les entrées, mais pas les photos, documents ni tickets.	È un backup vecchio: contiene le voci, ma non foto, documenti o scontrini.	هذه نسخة قديمة: تحتوي على السجلات دون الصور أو المستندات أو الإيصالات.
+Sustituye todo lo que hay ahora	Replaces everything there is now	Remplace tout le contenu actuel	Sostituisce tutto ciò che c’è ora	تستبدل كل الموجود حاليًا
+Los datos actuales de la app se cambian por los de la copia.	The app’s current data is replaced with the backup’s.	Les données actuelles de l’app sont remplacées par celles de la sauvegarde.	I dati attuali dell’app vengono sostituiti con quelli del backup.	تُستبدل بيانات التطبيق الحالية ببيانات النسخة.
+Restaurar esta copia	Restore this backup	Restaurer cette sauvegarde	Ripristina questo backup	استعادة هذه النسخة
+Tu garaje está como en la copia.	Your garage is as it was in the backup.	Votre garage est comme dans la sauvegarde.	Il tuo garage è come nel backup.	مرآبك الآن كما في النسخة.
+No ha funcionado	It did not work	Échec	Non ha funzionato	لم تنجح العملية
+Ocultar contraseña	Hide password	Masquer le mot de passe	Nascondi password	إخفاء كلمة المرور
+Ver contraseña	Show password	Afficher le mot de passe	Mostra password	إظهار كلمة المرور
+Preparando la copia…	Preparing the backup…	Préparation de la sauvegarde…	Preparazione del backup…	جارٍ إعداد النسخة…
+Comprobando la copia…	Checking the backup…	Vérification de la sauvegarde…	Verifica del backup…	جارٍ فحص النسخة…
+Restaurando…	Restoring…	Restauration…	Ripristino…	جارٍ الاستعادة…
+El archivo está dañado o no es una copia de NextDrive	The file is damaged or is not a NextDrive backup	Le fichier est endommagé ou n’est pas une sauvegarde NextDrive	Il file è danneggiato o non è un backup di NextDrive	الملف تالف أو ليس نسخة من NextDrive
+No se pudo restaurar. Tus datos siguen como estaban.	Could not restore. Your data is unchanged.	Restauration impossible. Vos données sont inchangées.	Ripristino non riuscito. I tuoi dati sono invariati.	تعذرت الاستعادة. بياناتك كما كانت.
+Hacer copia completa	Make a full backup	Faire une sauvegarde complète	Fai un backup completo	إنشاء نسخة كاملة
+Última copia: {}	Last backup: {}	Dernière sauvegarde : {}	Ultimo backup: {}	آخر نسخة: {}
+Todavía no has hecho ninguna	You have not made one yet	Vous n’en avez encore fait aucune	Non ne hai ancora fatto uno	لم تنشئ أي نسخة بعد
+Restaurar una copia	Restore a backup	Restaurer une sauvegarde	Ripristina un backup	استعادة نسخة
+También valen las copias antiguas en JSON	Old JSON backups work too	Les anciennes sauvegardes JSON sont aussi acceptées	Vanno bene anche i vecchi backup JSON	تعمل أيضًا النسخ القديمة بصيغة JSON
+Recordar la copia	Backup reminder	Rappel de sauvegarde	Promemoria backup	التذكير بالنسخ
+Nunca	Never	Jamais	Mai	أبدًا
+Cada mes	Every month	Chaque mois	Ogni mese	كل شهر
+Cada 3 meses	Every 3 months	Tous les 3 mois	Ogni 3 mesi	كل 3 أشهر
+Haz una copia de seguridad	Make a backup	Faites une sauvegarde	Fai un backup	أنشئ نسخة احتياطية
+Guarda tus vehículos, gastos y papeles en Ajustes > Datos y privacidad.	Save your vehicles, expenses and papers in Settings > Data and privacy.	Enregistrez véhicules, dépenses et papiers dans Réglages > Données et confidentialité.	Salva veicoli, spese e documenti in Impostazioni > Dati e privacy.	احفظ مركباتك ومصاريفك وأوراقك من الإعدادات > البيانات والخصوصية.
+RECARGA	CHARGE	RECHARGE	RICARICA	شحن
+Recargas	Charges	Recharges	Ricariche	عمليات الشحن
+Recargar	Charge	Recharger	Ricarica	اشحن
+Recarga rápida	Quick charge entry	Recharge express	Ricarica veloce	تسجيل شحن سريع
+Casa	Home	Maison	Casa	المنزل
+Calle	Public	Voie publique	Pubblica	محطة عامة
+Trabajo	Work	Travail	Lavoro	العمل
+En casa, en la calle o en el trabajo	At home, in public or at work	À la maison, dans la rue ou au travail	A casa, in strada o al lavoro	في المنزل أو الشارع أو العمل
+Híbrido enchufable	Plug-in hybrid	Hybride rechargeable	Ibrida plug-in	هجين قابل للشحن
+Energía (kWh)	Energy (kWh)	Énergie (kWh)	Energia (kWh)	الطاقة (kWh)
+Precio del kWh	Price per kWh	Prix du kWh	Prezzo al kWh	سعر kWh
+Con dos datos cualesquiera se calcula el tercero. Si fue gratis, pon 0 en el total.	Any two values give the third. If it was free, enter 0 as the total.	Deux valeurs suffisent pour calculer la troisième. Si c’était gratuit, mettez 0 au total.	Con due dati si calcola il terzo. Se era gratis, metti 0 nel totale.	يُحسب الثالث من أي قيمتين. إذا كان مجانيًا فضع 0 في الإجمالي.
+Rellena importe, litros o kWh, precio, fecha y establecimiento	Fills in amount, litres or kWh, price, date and place	Remplit montant, litres ou kWh, prix, date et établissement	Compila importo, litri o kWh, prezzo, data ed esercizio	يملأ المبلغ واللترات أو kWh والسعر والتاريخ والمكان
+Leídos {} de {} datos · kWh × precio cuadra con el total	Read {} of {} values · kWh × price matches the total	{} données lues sur {} · kWh × prix correspond au total	Letti {} dati su {} · kWh × prezzo corrisponde al totale	قُرئ {} من {} بيانات · kWh × السعر يطابق الإجمالي
+Consumo eléctrico	Electric consumption	Consommation électrique	Consumo elettrico	استهلاك الكهرباء
+Media {}, con lo que se pierde al cargar	Average {}, including charging losses	Moyenne {}, pertes de charge comprises	Media {}, comprese le perdite di ricarica	المتوسط {} شاملًا فاقد الشحن
+kWh cada 100 {}	kWh per 100 {}	kWh aux 100 {}	kWh ogni 100 {}	kWh لكل 100 {}
+Anota los kilómetros del odómetro al recargar y aquí verás cuántos kWh gasta de verdad tu coche.	Note the odometer when you charge and you will see here how many kWh your car really uses.	Notez le compteur à chaque recharge et vous verrez ici combien de kWh consomme vraiment votre voiture.	Annota il contachilometri quando ricarichi e qui vedrai quanti kWh consuma davvero la tua auto.	سجّل قراءة العداد عند الشحن وسترى هنا كم kWh تستهلك سيارتك فعلًا.
+Media {}, contando las recargas gratis	Average {}, counting free charges	Moyenne {}, recharges gratuites comprises	Media {}, contando le ricariche gratuite	المتوسط {} مع احتساب الشحن المجاني
+Dónde recargas	Where you charge	Où vous rechargez	Dove ricarichi	أين تشحن
+Lo que te cuesta el kWh en cada sitio	What a kWh costs you in each place	Ce que coûte le kWh à chaque endroit	Quanto ti costa il kWh in ogni luogo	تكلفة kWh في كل مكان
+Gratis	Free	Gratuit	Gratis	مجاني
+Cada 100 {}	Per 100 {}	Aux 100 {}	Ogni 100 {}	لكل 100 {}
+Archivos que adjuntas	Files you attach	Fichiers joints	File che alleghi	الملفات التي ترفقها
+La app guarda su propia copia de cada documento o tique que añades, así que mover o borrar el original no le afecta. Si borras el documento o el gasto, esa copia se elimina al abrir la app a partir del día siguiente.	The app keeps its own copy of every document or receipt you add, so moving or deleting the original does not affect it. If you delete the document or the expense, that copy is removed when you open the app from the next day on.	L’app garde sa propre copie de chaque document ou ticket ajouté : déplacer ou supprimer l’original n’a pas d’effet. Si vous supprimez le document ou la dépense, cette copie est effacée à l’ouverture de l’app à partir du lendemain.	L’app conserva una propria copia di ogni documento o scontrino aggiunto, quindi spostare o eliminare l’originale non ha effetto. Se elimini il documento o la spesa, la copia viene rimossa all’apertura dell’app dal giorno successivo.	يحتفظ التطبيق بنسخته الخاصة من كل مستند أو إيصال تضيفه، فلا يؤثر فيه نقل الأصل أو حذفه. وإذا حذفت المستند أو المصروف تُحذف تلك النسخة عند فتح التطبيق بدءًا من اليوم التالي.
+Si tienes activada la copia de Android, el sistema puede guardar los datos de la app en tu cuenta de Google. Los documentos y tickets no entran en ella. La copia que exportas desde Ajustes lleva también esos archivos y tus ajustes: solo va cifrada si le pones contraseña, así que guárdala en un lugar seguro.	If Android backup is on, the system may save the app’s data to your Google account. Documents and receipts are not included. The backup you export from Settings also carries those files and your settings: it is only encrypted if you set a password, so keep it somewhere safe.	Si la sauvegarde Android est activée, le système peut enregistrer les données de l’app dans votre compte Google. Les documents et tickets n’en font pas partie. La sauvegarde exportée depuis les Réglages contient aussi ces fichiers et vos réglages : elle n’est chiffrée que si vous mettez un mot de passe, gardez-la donc en lieu sûr.	Se il backup di Android è attivo, il sistema può salvare i dati dell’app nel tuo account Google. Documenti e scontrini non sono inclusi. Il backup esportato dalle Impostazioni contiene anche quei file e le impostazioni: è cifrato solo se imposti una password, quindi conservalo in un luogo sicuro.	إذا كان النسخ الاحتياطي في أندرويد مفعّلًا فقد يحفظ النظام بيانات التطبيق في حسابك على Google، ولا يشمل ذلك المستندات والإيصالات. أما النسخة التي تصدّرها من الإعدادات فتضم تلك الملفات وإعداداتك أيضًا، ولا تُشفَّر إلا إذا وضعت كلمة مرور، فاحفظها في مكان آمن.
+Los datos solo están en tu móvil: si lo pierdes o desinstalas la app sin una copia, no se pueden recuperar. Exporta una copia de vez en cuando; incluye los registros y también las fotos, los documentos y los tickets. Si la proteges con contraseña y la olvidas, nadie puede recuperarla.	Your data is only on your phone: if you lose it or uninstall the app without a backup, it cannot be recovered. Export a backup now and then; it includes the records and also photos, documents and receipts. If you protect it with a password and forget it, nobody can recover it.	Vos données ne sont que sur votre téléphone : si vous le perdez ou désinstallez l’app sans sauvegarde, elles sont irrécupérables. Exportez une sauvegarde de temps en temps ; elle comprend les entrées ainsi que les photos, documents et tickets. Si vous oubliez son mot de passe, personne ne pourra la récupérer.	I dati sono solo sul tuo telefono: se lo perdi o disinstalli l’app senza un backup, non si possono recuperare. Esporta un backup ogni tanto; include le voci e anche foto, documenti e scontrini. Se lo proteggi con una password e la dimentichi, nessuno può recuperarlo.	بياناتك على هاتفك فقط: إذا فقدته أو أزلت التطبيق دون نسخة فلا يمكن استعادتها. صدّر نسخة من حين لآخر؛ فهي تشمل السجلات والصور والمستندات والإيصالات. وإذا حميتها بكلمة مرور ونسيتها فلن يستطيع أحد استعادتها.
+Ejemplo: En Ajustes > Datos y privacidad pulsas 'Hacer copia completa' y eliges dónde guardarla. El archivo lleva tus coches, gastos, fotos, documentos y tickets, y puedes ponerle contraseña. En el móvil nuevo, pulsa 'Restaurar una copia'.	Example: In Settings > Data and privacy, tap 'Make a full backup' and choose where to save it. The file holds your cars, expenses, photos, documents and receipts, and you can add a password. On the new phone, tap 'Restore a backup'.	Exemple : dans Réglages > Données et confidentialité, touchez « Faire une sauvegarde complète » et choisissez où l’enregistrer. Le fichier contient voitures, dépenses, photos, documents et tickets, avec mot de passe si vous voulez. Sur le nouveau téléphone, touchez « Restaurer une sauvegarde ».	Esempio: in Impostazioni > Dati e privacy tocca 'Fai un backup completo' e scegli dove salvarlo. Il file contiene auto, spese, foto, documenti e scontrini, e puoi mettere una password. Sul nuovo telefono tocca 'Ripristina un backup'.	مثال: من الإعدادات > البيانات والخصوصية اضغط «إنشاء نسخة كاملة» واختر مكان حفظها. يضم الملف سياراتك ومصاريفك وصورك ومستنداتك وإيصالاتك، ويمكنك وضع كلمة مرور. وفي الهاتف الجديد اضغط «استعادة نسخة».
+Personalizar garaje	Customize garage	Personnaliser le garage	Personalizza garage	تخصيص الكراج
+Ambiente, luces, suelo, orden y hologramas	Theme, lights, floor, order and holograms	Ambiance, lumières, sol, ordre et hologrammes	Ambiente, luci, pavimento, ordine e ologrammi	الأجواء والأضواء والأرضية والترتيب والمجسّمات
+Ambiente	Theme	Ambiance	Ambiente	الأجواء
+Color de las luces	Light color	Couleur des lumières	Colore delle luci	لون الأضواء
+Suelo	Floor	Sol	Pavimento	الأرضية
+Hologramas	Holograms	Hologrammes	Ologrammi	المجسّمات
+Orden de los coches	Car order	Ordre des voitures	Ordine delle auto	ترتيب السيارات
+Nombres sobre los coches	Names above the cars	Noms au-dessus des voitures	Nomi sopra le auto	الأسماء فوق السيارات
+Números de plaza en el suelo	Bay numbers on the floor	Numéros de place au sol	Numeri dei posti a terra	أرقام المواقف على الأرض
+Últimos registros en el garaje	Latest records in the garage	Dernières entrées dans le garage	Ultime voci nel garage	أحدث السجلات في الكراج
+Volver al garaje original	Restore original garage	Revenir au garage d’origine	Ripristina il garage originale	استعادة الكراج الأصلي
+Industrial	Industrial	Industriel	Industriale	صناعي
+Neón	Neon	Néon	Neon	نيون
+Concesionario	Showroom	Concession	Concessionaria	معرض سيارات
+Taller clásico	Classic workshop	Atelier classique	Officina classica	ورشة كلاسيكية
+Nave espacial	Spaceship	Vaisseau spatial	Astronave	مركبة فضائية
+Medianoche	Midnight	Minuit	Mezzanotte	منتصف الليل
+Del coche	Car color	De la voiture	Dell’auto	لون السيارة
+Verde	Green	Vert	Verde	أخضر
+Ámbar	Amber	Ambre	Ambra	كهرماني
+Rojo	Red	Rouge	Rosso	أحمر
+Violeta	Violet	Violet	Viola	بنفسجي
+Blanco	White	Blanc	Bianco	أبيض
+Hormigón	Concrete	Béton	Cemento	خرسانة
+Pulido	Polished	Poli	Lucido	مصقول
+Damero	Checkered	Damier	A scacchi	مربّعات
+Clásico	Classic	Classique	Classico	كلاسيكي
+Contornos	Outlines	Contours	Contorni	خطوط خارجية
+Sólido	Solid	Plein	Pieno	مصمت
+Líneas de barrido y contornos	Scan lines and outlines	Lignes de balayage et contours	Linee di scansione e contorni	خطوط مسح وخطوط خارجية
+Solo el trazo luminoso	Only the glowing lines	Seulement le tracé lumineux	Solo il tratto luminoso	الخط المضيء فقط
+Nítido, sin líneas de barrido	Sharp, no scan lines	Net, sans lignes de balayage	Nitido, senza linee di scansione	واضح دون خطوط مسح
+Principal primero	Main car first	Principale d’abord	Prima la principale	الرئيسية أولًا
+Por nombre	By name	Par nom	Per nome	حسب الاسم
+Más kilómetros	Highest mileage	Plus de kilomètres	Più chilometri	الأكثر مسافة
+Más antiguos	Oldest	Plus anciennes	Più vecchie	الأقدم
+Poner como principal	Set as main car	Définir comme principale	Imposta come principale	تعيين كرئيسية
+Quitar como principal	Unset as main car	Retirer comme principale	Rimuovi come principale	إلغاء كرئيسية
+CARGANDO…	LOADING…	CHARGEMENT…	CARICAMENTO…	جارٍ التحميل…
+Arrastra para girar 360° · Pellizca para ampliar	Drag to rotate 360° · Pinch to zoom	Glissez pour tourner à 360° · Pincez pour zoomer	Trascina per ruotare a 360° · Pizzica per ingrandire	اسحب للتدوير 360° · اقرص للتكبير
+Las partes que no salen en la foto son una reconstrucción 3D aproximada.	The parts not shown in the photo are an approximate 3D reconstruction.	Les parties absentes de la photo sont une reconstitution 3D approximative.	Le parti che non si vedono nella foto sono una ricostruzione 3D approssimativa.	الأجزاء التي لا تظهر في الصورة هي إعادة بناء ثلاثية الأبعاد تقريبية.
+Últimos registros	Latest records	Dernières entrées	Ultime voci	أحدث السجلات
+Ver todos	See all	Tout voir	Vedi tutto	عرض الكل
+Buscar por nombre, taller, nota o coche	Search by name, workshop, note or car	Rechercher par nom, garage, note ou voiture	Cerca per nome, officina, nota o auto	ابحث بالاسم أو الورشة أو الملاحظة أو السيارة
+Borrar búsqueda	Clear search	Effacer la recherche	Cancella ricerca	مسح البحث
+Aún no hay registros	No records yet	Aucune entrée pour l’instant	Ancora nessuna voce	لا توجد سجلات بعد
+Nada con esos filtros	Nothing with those filters	Rien avec ces filtres	Niente con questi filtri	لا شيء بهذه المرشحات
+Lo que apuntes en cualquier coche aparecerá aquí, lo más nuevo primero.	Whatever you log for any car will appear here, newest first.	Tout ce que vous notez pour une voiture apparaîtra ici, le plus récent d’abord.	Tutto ciò che registri per un’auto apparirà qui, dal più recente.	كل ما تسجّله لأي سيارة سيظهر هنا، الأحدث أولًا.
+Prueba con otra palabra o quita algún filtro.	Try another word or remove a filter.	Essayez un autre mot ou retirez un filtre.	Prova un’altra parola o togli un filtro.	جرّب كلمة أخرى أو أزل أحد المرشحات.
+Repetir hoy	Repeat today	Répéter aujourd’hui	Ripeti oggi	تكرار اليوم
+Crea otro igual con la fecha de hoy, sin tickets ni kilómetros	Creates a copy dated today, without receipts or mileage	Crée une copie à la date du jour, sans tickets ni kilomètres	Crea una copia con la data di oggi, senza scontrini né chilometri	ينشئ نسخة بتاريخ اليوم دون إيصالات أو مسافة
+Enviar a la papelera	Move to trash	Mettre à la corbeille	Sposta nel cestino	نقل إلى سلة المهملات
+Vehículo en la papelera	Vehicle moved to trash	Véhicule dans la corbeille	Veicolo nel cestino	المركبة في سلة المهملات
+Registro en la papelera	Record moved to trash	Entrée dans la corbeille	Voce nel cestino	السجل في سلة المهملات
+{} registros en la papelera	{} records moved to trash	{} entrées dans la corbeille	{} voci nel cestino	{} سجلات في سلة المهملات
+DESHACER	UNDO	ANNULER	ANNULLA	تراجع
+Ver más ({})	Show more ({})	Voir plus ({})	Mostra altro ({})	عرض المزيد ({})
+Calculadora	Calculator	Calculatrice	Calcolatrice	الحاسبة
+Calcular	Calculate	Calculer	Calcola	احسب
+Calculadora de viaje y consumo	Trip and consumption calculator	Calculatrice de trajet et de consommation	Calcolatrice di viaggio e consumo	حاسبة الرحلة والاستهلاك
+Coste	Cost	Coût	Costo	التكلفة
+Carga	Charge	Charge	Carica	الشحن
+Energía	Energy	Énergie	Energia	الطاقة
+Compartir	Share	Partager	Condividi	مشاركة
+¿Cuánto me cuesta el viaje?	How much will the trip cost?	Combien me coûte le trajet ?	Quanto mi costa il viaggio?	كم ستكلفني الرحلة؟
+¿Hasta dónde llego con este dinero?	How far will this money take me?	Jusqu’où puis-je aller avec cet argent ?	Dove arrivo con questi soldi?	إلى أين أصل بهذا المبلغ؟
+¿Cuánto dan de sí estos kWh?	How far do these kWh go?	Jusqu’où vont ces kWh ?	Quanto durano questi kWh?	إلى أي مسافة تكفي هذه الكيلوواط ساعة؟
+¿Cuánto da de sí este combustible?	How far does this fuel go?	Jusqu’où va ce carburant ?	Quanto dura questo carburante?	إلى أي مسافة يكفي هذا الوقود؟
+¿Cuánto dura esta batería?	How far does this charge go?	Jusqu’où va cette batterie ?	Quanto dura questa batteria?	إلى أي مسافة تكفي هذه البطارية؟
+¿Cuánto dura este depósito?	How far does this tank go?	Jusqu’où va ce réservoir ?	Quanto dura questo serbatoio?	إلى أي مسافة يكفي هذا الخزان؟
+Distancia ({})	Distance ({})	Distance ({})	Distanza ({})	المسافة ({})
+Presupuesto ({})	Budget ({})	Budget ({})	Budget ({})	الميزانية ({})
+Cantidad ({})	Amount ({})	Quantité ({})	Quantità ({})	الكمية ({})
+Carga de la batería (%)	Battery charge (%)	Charge de la batterie (%)	Carica della batteria (%)	شحن البطارية (%)
+Nivel del depósito (%)	Tank level (%)	Niveau du réservoir (%)	Livello del serbatoio (%)	مستوى الخزان (%)
+El viaje	The trip	Le trajet	Il viaggio	الرحلة
+Personas	People	Personnes	Persone	الأشخاص
+El coste se reparte entre todos	The cost is split between everyone	Le coût est partagé entre tous	Il costo si divide tra tutti	تُقسَّم التكلفة على الجميع
+Una persona menos	One person fewer	Une personne de moins	Una persona in meno	شخص أقل
+Una persona más	One more person	Une personne de plus	Una persona in più	شخص إضافي
+Ida y vuelta	Round trip	Aller-retour	Andata e ritorno	ذهاب وإياب
+Peajes, aparcamiento…	Tolls, parking…	Péages, parking…	Pedaggi, parcheggio…	رسوم الطرق، المواقف…
+Pon la capacidad abajo para calcular por carga	Enter the capacity below to calculate by charge	Indiquez la capacité plus bas pour calculer par charge	Inserisci la capacità più in basso per calcolare in base alla carica	أدخل السعة أدناه للحساب حسب الشحن
+Rellena la cantidad, el consumo y el precio para ver el resultado	Fill in the amount, consumption and price to see the result	Remplissez la quantité, la consommation et le prix pour voir le résultat	Compila quantità, consumo e prezzo per vedere il risultato	املأ الكمية والاستهلاك والسعر لعرض النتيجة
+Datos del coche	Car data	Données de la voiture	Dati dell’auto	بيانات السيارة
+Cambiado a mano	Edited by you	Modifié à la main	Modificato a mano	معدّل يدويًا
+Tu media real, según tus registros	Your real average, from your records	Votre moyenne réelle, d’après vos entrées	La tua media reale, dalle tue voci	متوسطك الحقيقي حسب سجلاتك
+Valor orientativo: anota los kilómetros al repostar para usar el tuyo	Estimate: log your mileage when refueling to use your own	Valeur indicative : notez les kilomètres au plein pour utiliser la vôtre	Valore indicativo: annota i chilometri al rifornimento per usare il tuo	قيمة تقريبية: سجّل المسافة عند التزود لاستخدام قيمتك
+Lo último que pagaste	The last price you paid	Le dernier prix payé	L’ultimo prezzo pagato	آخر سعر دفعته
+Valor orientativo	Estimate	Valeur indicative	Valore indicativo	قيمة تقريبية
+Capacidad aproximada	Approximate capacity	Capacité approximative	Capacità approssimativa	السعة التقريبية
+Es una estimación: el gasto real depende de la conducción, el tráfico, la carga y el tiempo.	This is an estimate: real use depends on driving, traffic, load and weather.	C’est une estimation : la dépense réelle dépend de la conduite, du trafic, de la charge et de la météo.	È una stima: la spesa reale dipende da guida, traffico, carico e meteo.	هذا تقدير: الاستهلاك الفعلي يعتمد على القيادة والازدحام والحمولة والطقس.
+Por persona	Per person	Par personne	A persona	للشخص
+Coste total	Total cost	Coût total	Costo totale	التكلفة الإجمالية
+{} entre {} personas	{} between {} people	{} pour {} personnes	{} tra {} persone	{} على {} أشخاص
+De la batería	Of the battery	De la batterie	Della batteria	من البطارية
+Del depósito	Of the tank	Du réservoir	Del serbatoio	من الخزان
+Paradas a cargar	Charging stops	Arrêts recharge	Soste di ricarica	توقفات الشحن
+Paradas a repostar	Fuel stops	Arrêts carburant	Soste di rifornimento	توقفات الوقود
+CO₂ aproximado	Approximate CO₂	CO₂ approximatif	CO₂ approssimativo	CO₂ التقريبي
+Más de un lleno	More than a full one	Plus d’un plein	Più di un pieno	أكثر من تعبئة كاملة
+{} % de la batería	{}% of the battery	{} % de la batterie	{}% della batteria	{}% من البطارية
+El mismo viaje con tus coches	The same trip with your cars	Le même trajet avec vos voitures	Lo stesso viaggio con le tue auto	الرحلة نفسها بسياراتك
+Solo combustible o electricidad, sin peajes	Fuel or electricity only, no tolls	Carburant ou électricité seulement, sans péages	Solo carburante o elettricità, senza pedaggi	الوقود أو الكهرباء فقط، دون رسوم الطرق
+7. Últimos Registros	7. Latest Records	7. Dernières entrées	7. Ultime voci	7. أحدث السجلات
+Lo último que apuntaste en cualquier coche, por días y con búsqueda.	The latest things you logged for any car, by day and searchable.	Ce que vous avez noté récemment pour toutes les voitures, par jour et avec recherche.	Le ultime cose registrate per ogni auto, per giorno e con ricerca.	آخر ما سجّلته لأي سيارة، حسب اليوم ومع البحث.
+Ejemplo: Pagas el mismo aparcamiento cada lunes. Abres 'Últimos registros', mantienes pulsado el del lunes pasado y eliges 'Repetir hoy'. Y si borras algo por error, pulsa 'DESHACER'.	Example: You pay for the same parking every Monday. Open 'Latest records', press and hold last Monday's and choose 'Repeat today'. And if you delete something by mistake, tap 'UNDO'.	Exemple : vous payez le même parking chaque lundi. Ouvrez « Dernières entrées », appuyez longuement sur celui de lundi dernier et choisissez « Répéter aujourd’hui ». Et si vous supprimez par erreur, touchez « ANNULER ».	Esempio: paghi lo stesso parcheggio ogni lunedì. Apri 'Ultime voci', tieni premuto quello di lunedì scorso e scegli 'Ripeti oggi'. E se cancelli qualcosa per errore, tocca 'ANNULLA'.	مثال: تدفع الموقف نفسه كل اثنين. افتح «أحدث السجلات» واضغط مطولًا على سجل الاثنين الماضي ثم اختر «تكرار اليوم». وإذا حذفت شيئًا بالخطأ فاضغط «تراجع».
+8. Calculadora de Viaje	8. Trip Calculator	8. Calculatrice de trajet	8. Calcolatrice di viaggio	8. حاسبة الرحلة
+Pon una distancia, un importe, unos litros o kWh, o un porcentaje de depósito o batería y verás todo lo demás.	Enter a distance, an amount of money, liters or kWh, or a tank or battery percentage and see everything else.	Saisissez une distance, un montant, des litres ou kWh, ou un pourcentage de réservoir ou de batterie et voyez tout le reste.	Inserisci una distanza, un importo, dei litri o kWh, o una percentuale di serbatoio o batteria e vedrai tutto il resto.	أدخل مسافة أو مبلغًا أو لترات أو kWh أو نسبة من الخزان أو البطارية وسترى كل شيء آخر.
+Ejemplo: Sois 4 y vais a un sitio a 300 km. Eliges 'Distancia', marcas 'Ida y vuelta', añades los peajes y ves cuánto toca a cada uno. Usa tu consumo real si anotas los kilómetros al repostar.	Example: There are 4 of you going somewhere 300 km away. Choose 'Distance', tick 'Round trip', add the tolls and see each person's share. It uses your real consumption if you log mileage when refueling.	Exemple : vous êtes 4 et allez à 300 km. Choisissez « Distance », cochez « Aller-retour », ajoutez les péages et voyez la part de chacun. Votre consommation réelle est utilisée si vous notez les kilomètres au plein.	Esempio: siete in 4 e andate a 300 km. Scegli 'Distanza', spunta 'Andata e ritorno', aggiungi i pedaggi e vedi quanto tocca a ciascuno. Usa il tuo consumo reale se annoti i chilometri al rifornimento.	مثال: أنتم 4 وتقصدون مكانًا يبعد 300 كم. اختر «المسافة» وحدّد «ذهاب وإياب» وأضف رسوم الطرق لترى نصيب كل شخص. تُستخدم قيمة استهلاكك الحقيقية إذا سجّلت المسافة عند التزود.
+9. Tu Garaje, a tu Gusto	9. Your Garage, Your Way	9. Votre garage à votre goût	9. Il tuo garage, a modo tuo	9. كراجك على ذوقك
+Cambia el ambiente, las luces, el suelo, el orden de los coches y el acabado de los hologramas.	Change the theme, lights, floor, car order and hologram finish.	Changez l’ambiance, les lumières, le sol, l’ordre des voitures et le rendu des hologrammes.	Cambia ambiente, luci, pavimento, ordine delle auto e finitura degli ologrammi.	غيّر الأجواء والأضواء والأرضية وترتيب السيارات وشكل المجسّمات.
+Ejemplo: En el garaje pulsas la paleta, eliges 'Neón' y suelo 'Pulido'. Después mantienes pulsado tu coche preferido y tocas la estrella: ocupará la plaza principal. Abre su holograma y arrastra el dedo: lo verás en 3D por todos los lados.	Example: In the garage, tap the palette and choose 'Neon' with a 'Polished' floor. Then press and hold your favorite car and tap the star: it will take the main bay. Open its hologram and drag your finger: you will see it in 3D from every side.	Exemple : dans le garage, touchez la palette, choisissez « Néon » et le sol « Poli ». Puis appuyez longuement sur votre voiture préférée et touchez l’étoile : elle occupera la place principale. Ouvrez son hologramme et glissez le doigt : vous le verrez en 3D sous tous les angles.	Esempio: nel garage tocca la tavolozza, scegli 'Neon' e pavimento 'Lucido'. Poi tieni premuta la tua auto preferita e tocca la stella: occuperà il posto principale. Apri il suo ologramma e trascina il dito: lo vedrai in 3D da ogni lato.	مثال: في الكراج اضغط لوحة الألوان واختر «نيون» وأرضية «مصقول». ثم اضغط مطولًا على سيارتك المفضلة والمس النجمة: ستحتل الموقف الرئيسي. افتح الهولوغرام واسحب بإصبعك: سترى سيارتك ثلاثية الأبعاد من كل الجهات.
+Inteligente	Smart	Intelligent	Intelligente	ذكي
+Racing	Racing	Racing	Racing	سباقات
+Tu garaje en 3D y el menú con todas las secciones	Your 3D garage and the menu with every section	Votre garage en 3D et le menu avec toutes les sections	Il tuo garage in 3D e il menu con tutte le sezioni	كراجك ثلاثي الأبعاد مع قائمة بكل الأقسام
+Una sola vista sin menús, con lo que más te conviene hacer ahora	A single view with no menus, showing what makes most sense to do now	Une seule vue sans menus, avec ce qu’il vaut mieux faire maintenant	Un’unica vista senza menu, con ciò che più ti conviene fare ora	عرض واحد دون قوائم، فيه أنسب ما يمكنك فعله الآن
+Paneles que refractan lo que tienen detrás y reflejos que siguen al móvil	Panels that refract what is behind them and reflections that follow your phone	Panneaux qui réfractent l’arrière-plan et reflets qui suivent le téléphone	Pannelli che rifrangono ciò che hanno dietro e riflessi che seguono il telefono	ألواح تكسر ضوء ما خلفها وانعكاسات تتبع حركة الهاتف
+Boxes de carreras	Racing pits	Stands de course	Box da corsa	مرآب سباقات
+Nuevo coche	New car	Nouvelle voiture	Nuova auto	سيارة جديدة
+Ya lo he cogido	I’ve picked it up	Je l’ai récupérée	L’ho ripresa	استعدتها
+Repetir	Repeat	Répéter	Ripeti	تكرار
+Anotar gasto	Log expense	Noter une dépense	Registra spesa	تسجيل مصروف
+Anotar	Log	Noter	Annota	تسجيل
+Inicio	Home	Accueil	Inizio	الرئيسية
+Previsión	Forecast	Prévision	Previsione	التوقعات
+Empieza por tu coche o tu moto	Start with your car or motorbike	Commencez par votre voiture ou votre moto	Inizia dalla tua auto o moto	ابدأ بسيارتك أو دراجتك النارية
+Tienes guardado dónde lo aparcaste	You saved where you parked it	Vous avez enregistré où elle est garée	Hai salvato dove l’hai parcheggiata	لديك مكان الموقف محفوظًا
+El tique vale hasta las {}	The ticket is valid until {}	Le ticket est valable jusqu’à {}	Il ticket vale fino alle {}	التذكرة صالحة حتى {}
+Ya has llegado a los kilómetros	You’ve reached the mileage	Vous avez atteint le kilométrage	Hai raggiunto i chilometri	بلغت المسافة المحددة
+Te quedan pocos kilómetros	Only a few kilometers left	Il vous reste peu de kilomètres	Ti restano pochi chilometri	بقيت كيلومترات قليلة
+Tocaba hace {} días	Was due {} days ago	À faire depuis {} jours	Da fare da {} giorni	كان مستحقًا قبل {} أيام
+Tocaba ayer	Was due yesterday	C’était pour hier	Era per ieri	كان مستحقًا أمس
+Toca hoy	Due today	C’est aujourd’hui	È oggi	مستحق اليوم
+Toca mañana	Due tomorrow	C’est demain	È domani	مستحق غدًا
+Faltan {} días	{} days left	Dans {} jours	Mancano {} giorni	بقي {} أيام
+Toca repostar	Time to refuel	C’est le moment du plein	È ora di fare rifornimento	حان وقت التزود
+Buscar la gasolinera más barata	Find the cheapest station	Trouver la station la moins chère	Trova il distributore più economico	ابحث عن أرخص محطة
+Antes de repostar	Before refueling	Avant de faire le plein	Prima di fare rifornimento	قبل التزود
+Puntos de recarga	Charging points	Bornes de recharge	Punti di ricarica	نقاط الشحن
+Repetir: {}	Repeat: {}	Répéter : {}	Ripeti: {}	تكرار: {}
+Lo apuntas todas las semanas este día	You log it every week on this day	Vous le notez chaque semaine ce jour-là	Lo registri ogni settimana in questo giorno	تسجّله كل أسبوع في هذا اليوم
+Apuntado hoy: {}	Logged today: {}	Noté aujourd’hui : {}	Registrato oggi: {}	سُجّل اليوم: {}
+Pon los kilómetros	Enter the mileage	Indiquez le kilométrage	Inserisci i chilometri	أدخل المسافة
+Sin ellos no se pueden calcular consumos ni avisos	Without it, consumption and alerts can’t be calculated	Sans lui, ni consommation ni rappels	Senza non si possono calcolare consumi né avvisi	بدونها لا يمكن حساب الاستهلاك أو التنبيهات
+Actualiza los kilómetros	Update the mileage	Mettez à jour le kilométrage	Aggiorna i chilometri	حدّث المسافة
+La última lectura es de hace {} días	The last reading was {} days ago	Le dernier relevé date de {} jours	L’ultima lettura è di {} giorni fa	آخر قراءة قبل {} يومًا
+Mira cómo cerró el mes	See how the month ended	Voyez le bilan du mois	Guarda com’è finito il mese	اطّلع على حصيلة الشهر
+Acaba de empezar uno nuevo	A new one has just begun	Un nouveau vient de commencer	Ne è appena iniziato uno nuovo	بدأ شهر جديد للتو
+Buenos días	Good morning	Bonjour	Buongiorno	صباح الخير
+Buenas tardes	Good afternoon	Bon après-midi	Buon pomeriggio	مساء الخير
+Buenas noches	Good evening	Bonsoir	Buonasera	مساء الخير
+Buenos días, {}	Good morning, {}	Bonjour, {}	Buongiorno, {}	صباح الخير يا {}
+Buenas tardes, {}	Good afternoon, {}	Bon après-midi, {}	Buon pomeriggio, {}	مساء الخير يا {}
+Buenas noches, {}	Good evening, {}	Bonsoir, {}	Buonasera, {}	مساء الخير يا {}
+Todo en orden, no hay nada pendiente	All good, nothing pending	Tout est en ordre, rien en attente	Tutto a posto, niente in sospeso	كل شيء على ما يرام، لا شيء معلّق
+Una cosa para ahora	One thing for now	Une chose pour maintenant	Una cosa per adesso	أمر واحد الآن
+{} cosas para ahora	{} things for now	{} choses pour maintenant	{} cose per adesso	{} أمور الآن
+{} este mes	{} this month	{} ce mois-ci	{} questo mese	{} هذا الشهر
+Abrir el panel de {}	Open {}’s dashboard	Ouvrir le tableau de {}	Apri il pannello di {}	فتح لوحة {}
+Telemetría	Telemetry	Télémétrie	Telemetria	القياسات
+Estrategia	Strategy	Stratégie	Strategia	الاستراتيجية
+Repetir la salida	Repeat the start	Refaire le départ	Ripeti la partenza	إعادة الانطلاق
+Semáforo de salida	Start lights	Feux de départ	Semaforo di partenza	إشارات الانطلاق
+¡GAS, GAS, GAS!	GO, GO, GO!	À FOND, À FOND !	GAS, GAS, GAS!	انطلق، انطلق!
+Siguiente coche	Next car	Voiture suivante	Auto successiva	السيارة التالية
+RADIO DEL EQUIPO	TEAM RADIO	RADIO DE L’ÉCURIE	RADIO DEL TEAM	لاسلكي الفريق
+Box, box: {}, sin más vueltas	Box, box: {}, no more laps	Box, box : {}, plus un tour de plus	Box, box: {}, niente altri giri	إلى الصيانة: {}، دون لفات أخرى
+Box, box: toca repostar	Box, box: time to refuel	Box, box : il faut faire le plein	Box, box: è ora di rifornire	إلى الصيانة: حان وقت التزود
+Prepara la parada: {} en {} días	Prepare the stop: {} in {} days	Préparez l’arrêt : {} dans {} jours	Prepara la sosta: {} tra {} giorni	استعد للتوقف: {} خلال {} أيام
+¡Vuelta rápida! Tu mejor consumo: {}	Fastest lap! Your best consumption: {}	Meilleur tour ! Votre meilleure consommation : {}	Giro veloce! Il tuo consumo migliore: {}	أسرع لفة! أفضل استهلاك لك: {}
+Pierdes {} respecto a tu mejor vuelta. Suave con el gas	You’re losing {} to your best lap. Easy on the throttle	Vous perdez {} sur votre meilleur tour. Doucement sur les gaz	Perdi {} rispetto al tuo miglior giro. Piano con il gas	تخسر {} مقارنة بأفضل لفة. خفف الضغط على الدواسة
+Ritmo limpio. Seguimos en pista	Clean pace. We stay out	Bon rythme. On reste en piste	Ritmo pulito. Restiamo in pista	إيقاع ممتاز. نواصل على الحلبة
+Recarga cuando quieras	Charge whenever you like	Rechargez quand vous voulez	Ricarica quando vuoi	اشحن متى شئت
+Reposta dos veces para calibrar	Refuel twice to calibrate	Faites deux pleins pour calibrer	Fai due rifornimenti per calibrare	تزوّد مرتين للمعايرة
+{} para el pit stop	{} to the pit stop	{} avant l’arrêt	{} al pit stop	{} حتى التوقف
+días para el pit stop	days to the pit stop	jours avant l’arrêt	giorni al pit stop	أيام حتى التوقف
+×10 % de la batería	×10% of the battery	×10 % de la batterie	×10% della batteria	×10% من البطارية
+×10 % del depósito usado	×10% of the tank used	×10 % du réservoir utilisé	×10% del serbatoio usato	×10% من الخزان المستهلك
+Récord	Record	Record	Record	رقم قياسي
+Mejora	Faster	En progrès	Migliora	أسرع
+Más lenta	Slower	Plus lent	Più lento	أبطأ
+ÚLTIMAS VUELTAS	LATEST LAPS	DERNIERS TOURS	ULTIMI GIRI	آخر اللفات
+De repostaje a repostaje, por consumo	From refuel to refuel, by consumption	D’un plein à l’autre, par consommation	Da un pieno all’altro, per consumo	من تزود إلى آخر، حسب الاستهلاك
+Anota los kilómetros en cada repostaje y aquí saldrán tus vueltas.	Log the mileage at every refuel and your laps will show up here.	Notez les kilomètres à chaque plein et vos tours s’afficheront ici.	Annota i chilometri a ogni rifornimento e qui vedrai i tuoi giri.	سجّل المسافة عند كل تزود وستظهر لفاتك هنا.
+CLASIFICACIÓN	STANDINGS	CLASSEMENT	CLASSIFICA	الترتيب
+Coste por {}, con todo tu historial	Cost per {}, over your whole history	Coût par {}, sur tout votre historique	Costo per {}, con tutto lo storico	التكلفة لكل {}، مع كامل سجلك
+SIN TIEMPO	NO TIME	SANS TEMPS	SENZA TEMPO	دون توقيت
+Vistas de inicio	Home views	Vues d’accueil	Viste iniziali	عروض البداية
+Vista de garaje	Garage view	Vue garage	Vista garage	عرض الكراج
+Vista inteligente	Smart view	Vue intelligente	Vista intelligente	العرض الذكي
+Al abrir la app	When opening the app	À l’ouverture de l’app	All’apertura dell’app	عند فتح التطبيق
+Puedes pasar de una a otra con el botón que verás en cada vista.	You can switch between them with the button shown in each view.	Vous pouvez passer de l’une à l’autre avec le bouton de chaque vue.	Puoi passare dall’una all’altra con il pulsante presente in ogni vista.	يمكنك التنقل بينهما بالزر الظاهر في كل عرض.
+Racing es más que colores: siempre oscuro, con fibra de carbono, semáforo, cuentavueltas, su propio menú y boxes en el garaje.	Racing is more than colors: always dark, with carbon fiber, start lights, a rev counter, its own menu and pits in the garage.	Racing, c’est plus que des couleurs : toujours sombre, avec fibre de carbone, feux de départ, compte-tours, son propre menu et des stands dans le garage.	Racing è più che colori: sempre scuro, con fibra di carbonio, semaforo, contagiri, un menu proprio e i box nel garage.	سباقات أكثر من مجرد ألوان: داكن دائمًا، بألياف الكربون وإشارات الانطلاق وعدّاد الدورات وقائمة خاصة ومرآب سباقات في الكراج.
+El tema Racing convierte el garaje en boxes. El ambiente que elijas aquí se verá con los demás temas.	The Racing theme turns the garage into pits. The theme you pick here will show with the other color themes.	Le thème Racing transforme le garage en stands. L’ambiance choisie ici s’affichera avec les autres thèmes.	Il tema Racing trasforma il garage in box. L’ambiente che scegli qui si vedrà con gli altri temi.	سمة السباقات تحوّل الكراج إلى مرآب سباقات. ما تختاره هنا سيظهر مع السمات الأخرى.
+Boxes	Pits	Stands	Box	الصيانة
+Fotos	Photos	Photos	Foto	الصور
+Fotos del coche	Car photos	Photos de la voiture	Foto dell’auto	صور السيارة
+Sin fotos todavía	No photos yet	Pas encore de photos	Ancora nessuna foto	لا توجد صور بعد
+Guarda aquí cómo está tu coche: un golpe, una reforma o un viaje.	Keep a record of your car here: a dent, a mod or a trip.	Gardez ici l’état de votre voiture : un choc, une modification ou un voyage.	Conserva qui com’è la tua auto: un’ammaccatura, una modifica o un viaggio.	احفظ هنا حالة سيارتك: صدمة أو تعديل أو رحلة.
+Añadir de la galería	Add from gallery	Ajouter depuis la galerie	Aggiungi dalla galleria	إضافة من المعرض
+Foto borrada	Photo deleted	Photo supprimée	Foto eliminata	حُذفت الصورة
+Alguna foto no se ha podido guardar	Some photos could not be saved	Certaines photos n’ont pas pu être enregistrées	Alcune foto non sono state salvate	تعذّر حفظ بعض الصور
+No hay ninguna app de cámara	There is no camera app	Aucune app d’appareil photo	Nessuna app fotocamera	لا يوجد تطبيق كاميرا
+10. Vistas, Tema Racing y Fotos	10. Views, Racing Theme and Photos	10. Vues, thème Racing et photos	10. Viste, tema Racing e foto	10. العروض وسمة السباقات والصور
+Elige cómo empieza la app, dale aire de carreras y guarda fotos de tu coche.	Choose how the app starts, give it a racing feel and keep photos of your car.	Choisissez comment l’app démarre, donnez-lui un air de course et gardez des photos de votre voiture.	Scegli come si apre l’app, dalle un’aria da corsa e conserva le foto della tua auto.	اختر كيف يبدأ التطبيق وامنحه طابع السباقات واحتفظ بصور سيارتك.
+Ejemplo: En Ajustes > Vistas de inicio activa la 'Vista inteligente': si has aparcado te ofrece volver al coche y, si toca la ITV, registrarla. Puede convivir con el garaje. 'Racing' está con las demás paletas de colores, y las fotos, en la cámara que hay sobre la imagen de cada coche.	Example: In Settings > Home views turn on 'Smart view': if you have parked, it offers to take you back to the car and, if the inspection is due, to log it. It can live alongside the garage. 'Racing' is with the other color palettes, and photos are under the camera icon on each car’s image.	Exemple : dans Réglages > Vues d’accueil, activez la « Vue intelligente » : si vous êtes garé, elle propose de retourner à la voiture et, si le contrôle technique approche, de l’enregistrer. Elle peut coexister avec le garage. « Racing » se trouve avec les autres palettes de couleurs, et les photos, sous l’icône d’appareil photo de chaque voiture.	Esempio: in Impostazioni > Viste iniziali attiva la 'Vista intelligente': se hai parcheggiato ti offre di tornare all’auto e, se tocca la revisione, di registrarla. Può convivere con il garage. 'Racing' è con le altre palette di colori e le foto sono nell’icona della fotocamera sull’immagine di ogni auto.	مثال: من الإعدادات > عروض البداية فعّل «العرض الذكي»: إذا ركنت السيارة يعرض العودة إليها، وإذا حان الفحص الفني يعرض تسجيله. ويمكن أن يعمل مع الكراج. «سباقات» موجودة مع لوحات الألوان الأخرى، والصور في رمز الكاميرا على صورة كل سيارة.

@@ -57,7 +57,7 @@ fun InterventionKind.icon(): ImageVector = when (this) {
 
 /** Selector de tipo de intervención (todas salvo el repostaje, que tiene su propio formulario). */
 @Composable
-fun InterventionKindGrid(onPick: (InterventionKind) -> Unit, modifier: Modifier = Modifier, includeRefuel: Boolean = false) {
+fun InterventionKindGrid(onPick: (InterventionKind) -> Unit, modifier: Modifier = Modifier, includeRefuel: Boolean = false, electric: Boolean = false) {
     val kinds = InterventionKind.selectable.filter { includeRefuel || it != InterventionKind.REPOSTAJE }
     LazyVerticalGrid(
         columns = GridCells.Adaptive(150.dp), modifier = modifier, contentPadding = PaddingValues(12.dp),
@@ -65,7 +65,7 @@ fun InterventionKindGrid(onPick: (InterventionKind) -> Unit, modifier: Modifier 
     ) {
         // El repostaje es lo más frecuente: ocupa toda la fila
         items(kinds, span = { k -> GridItemSpan(if (k == InterventionKind.REPOSTAJE) maxLineSpan else 1) }) { k ->
-            KindTile(k, LocalCategoryColors.current.forCategory(k.category), wide = k == InterventionKind.REPOSTAJE) { onPick(k) }
+            KindTile(k, LocalCategoryColors.current.forCategory(k.category), wide = k == InterventionKind.REPOSTAJE, electric = electric && k == InterventionKind.REPOSTAJE) { onPick(k) }
         }
     }
 }
@@ -229,7 +229,7 @@ fun InterventionScreen(
         if (k == null) {
             Column(Modifier.padding(padding).fillMaxSize()) {
                 Text("¿Qué quieres registrar?", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 16.dp, top = 8.dp))
-                InterventionKindGrid(onPick = { if (it == InterventionKind.REPOSTAJE) onPickRefuel() else kind = it }, includeRefuel = true, modifier = Modifier.weight(1f))
+                InterventionKindGrid(onPick = { if (it == InterventionKind.REPOSTAJE) onPickRefuel() else kind = it }, includeRefuel = true, electric = Charging.isElectric(vehicle), modifier = Modifier.weight(1f))
             }
             return@Scaffold
         }

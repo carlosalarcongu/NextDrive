@@ -76,7 +76,13 @@ data class CarGeometry(
     val sill: Pair<Offset, Offset>? = null,
     val pillarFill: List<Offset>? = null,
     val drlLeg: Pair<Offset, Offset>? = null,
-    val windowCorner: Float = 0.4f
+    val windowCorner: Float = 0.4f,
+    /** Puntos de apoyo para levantar la maqueta 3D ([HoloMeshes]): bajos, cintura, pilar A y extremos del techo. */
+    val floorY: Float = 0.15f,
+    val beltY: Float = 0.9f,
+    val cowlX: Float = 0f,
+    val roofFrontX: Float = 0f,
+    val roofRearX: Float = 0f
 )
 
 object CarDesigns {
@@ -259,7 +265,7 @@ object CarDesigns {
             }
             RearShape.BED -> {
                 val bedY = yb + 0.06f
-                val cabBack = cowlX - (if (L > 5.3f) 2.10f else 1.45f)
+                val cabBack = cowlX - (if (L > 5.1f) 2.10f else 1.45f)
                 pts += p(0.02f, gc + 0.12f); pts += p(0f, bedY); pts += p(cabBack - 0.04f, bedY)
                 roofRearX = cabBack + 0.10f
                 pts += p(cabBack, H - 0.10f); pts += p(roofRearX, H)
@@ -417,7 +423,8 @@ object CarDesigns {
         return CarGeometry(pts, windows, doorLines, p(0.08f, yb) to p(L - 0.25f, yb), listOf(p(xr, r), p(xf, r)), r,
             headlight, drl, taillight, extras, spare, minX, L, H + if (d.has("rr")) 0.06f else 0.015f,
             signature = sig, creases = creases, haunches = haunches, handles = handles, mirror = mirror, sill = sill,
-            pillarFill = pillarFill, drlLeg = drlLeg, windowCorner = if (lang.roundWindows) 1.2f else 0.4f)
+            pillarFill = pillarFill, drlLeg = drlLeg, windowCorner = if (lang.roundWindows) 1.2f else 0.4f,
+            floorY = gc, beltY = yb, cowlX = cowlX, roofFrontX = roofFrontX, roofRearX = roofRearX)
     }
 
     private fun circle(cx: Float, cy: Float, rad: Float): List<Offset> =

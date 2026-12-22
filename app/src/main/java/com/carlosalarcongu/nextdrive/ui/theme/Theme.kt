@@ -56,6 +56,7 @@ private data class Seeds(
 )
 
 private fun seedsFor(palette: String): Seeds = when (palette) {
+    "RACING" -> Seeds(Racing.Red, Racing.Red, Racing.Yellow, Color(0xFFE8E8EC), Racing.Carbon, Racing.Carbon, Racing.Panel, Racing.Panel, Color(0xFFFF5A66), Color(0xFFFF7A84))
     "FRUTAL" -> Seeds(LightGrape, Color(0xFFCE93D8), LimeGreen, Color(0xFF7CB342), Color(0xFFF8F1FA), FruitBgDark, Color(0xFFEBDDF0), FruitCardDark)
     "MONOCROMÁTICO" -> Seeds(MonoDarkest, MonoLight, Color(0xFF424242), Color(0xFF616161), MonoWhite, MonoDarkest, Color(0xFFEEEEEE), MonoMedium, Color(0xFF424242), Color(0xFFBDBDBD))
     "OCEANO" -> Seeds(OceanBlue, OceanSky, OceanTeal, Color(0xFF26A69A), Color(0xFFF3F7FB), Color(0xFF0D1520), Color(0xFFDDE8F3), Color(0xFF16212E))
@@ -164,23 +165,26 @@ fun NextDriveTheme(
     boldText: Boolean = false,
     reduceMotion: Boolean = false,
     liquidGlass: Boolean = false,
+    /** El tema Racing es siempre oscuro y trae su propia letra, formas y fondo. */
+    racing: Boolean = palette == "RACING",
     content: @Composable () -> Unit
 ) {
-    val darkTheme = when (themeMode) {
-        "DARK" -> true
-        "LIGHT" -> false
+    val darkTheme = when {
+        racing || themeMode == "DARK" -> true
+        themeMode == "LIGHT" -> false
         else -> isSystemInDarkTheme()
     }
 
     val context = LocalContext.current
-    val solidScheme = if (palette == "DINAMICO" && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !highContrast) {
+    val solidScheme = if (racing) buildScheme(true, seedsFor("RACING"), highContrast)
+    else if (palette == "DINAMICO" && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !highContrast) {
         if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
     } else {
         buildScheme(darkTheme, seedsFor(if (palette == "DINAMICO") "OCEANO" else palette), highContrast)
     }
     // El alto contraste necesita fondos opacos: el cristal se desactiva con él
-    val glass = liquidGlass && !highContrast
-    val colorScheme = if (glass) glassify(solidScheme, darkTheme) else solidScheme
+    val glass = liquidGlass && !highContrast && !racing
+    val colorScheme = if (racing && !highContrast) racingScheme(solidScheme) else if (glass) glassify(solidScheme, darkTheme) else solidScheme
 
     val view = LocalView.current
     if (!view.isInEditMode) {
@@ -202,12 +206,13 @@ fun NextDriveTheme(
         LocalCategoryColors provides categoryColorsFor(darkTheme),
         LocalReduceMotion provides reduceMotion,
         LocalIsDarkTheme provides darkTheme,
-        LocalLiquidGlass provides glass
+        LocalLiquidGlass provides glass,
+        LocalRacing provides racing
     ) {
         MaterialTheme(
             colorScheme = colorScheme,
-            typography = scaledTypography(fontScaleFor(fontSizeStr), boldText),
-            shapes = shapesFor(cardStyle),
+            typography = scaledTypography(fontScaleFor(fontSizeStr), boldText).let { if (racing) racing(it) else it },
+            shapes = if (racing) racingShapes else shapesFor(cardStyle),
             content = content
         )
     }

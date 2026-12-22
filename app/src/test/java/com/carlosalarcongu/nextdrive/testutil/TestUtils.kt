@@ -1,6 +1,7 @@
 package com.carlosalarcongu.nextdrive.testutil
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.os.Looper
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
@@ -8,12 +9,25 @@ import com.carlosalarcongu.nextdrive.data.AppDatabase
 import com.carlosalarcongu.nextdrive.data.Expense
 import com.carlosalarcongu.nextdrive.data.Vehicle
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.GraphicsMode
+import org.robolectric.config.ConfigurationRegistry
 
 val appContext: Context get() = ApplicationProvider.getApplicationContext()
 
+/**
+ * Robolectric busca las clases de java.nio desde el primer hilo que mueve píxeles: si es uno de
+ * corrutinas (los hologramas se preparan en segundo plano), no las encuentra y cae la JVM entera.
+ * Solo pasa con gráficos nativos; los simulados no copian píxeles y no necesitan nada.
+ */
+fun warmUpBitmaps() {
+    if (ConfigurationRegistry.get(GraphicsMode.Mode::class.java) != GraphicsMode.Mode.NATIVE) return
+    Bitmap.createBitmap(2, 2, Bitmap.Config.ALPHA_8).let { it.copyPixelsFromBuffer(java.nio.ByteBuffer.allocate(it.byteCount)) }
+}
+
 /** Base de datos en memoria: cada test empieza vacío y no toca la real. */
-fun inMemoryDb(): AppDatabase =
+fun inMemoryDb(): AppDatabase = warmUpBitmaps().let {
     Room.inMemoryDatabaseBuilder(appContext, AppDatabase::class.java).allowMainThreadQueries().build()
+}
 
 /**
  * Espera a que se cumpla [condition] procesando el hilo principal (Robolectric lo tiene

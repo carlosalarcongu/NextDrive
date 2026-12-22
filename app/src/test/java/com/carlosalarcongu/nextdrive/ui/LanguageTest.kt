@@ -117,5 +117,19 @@ class LanguageTest {
     }
 
     // Nombres propios o siglas que son iguales en inglés
-    private val untranslatable = setOf("SUV", "AdBlue", "ITV", "Logo", "Total", "Normal", "Parking", "Mono", "NextDrive", "Pick-up", "Coupé", "Holograma", "Total: ")
+    /** Las vistas Inteligente y Racing redactan sus frases en los motores y en enums, donde no mira el test anterior. */
+    @Test fun `las frases de los modos de vista tienen traduccion en todos los idiomas`() {
+        val src = File("src/main/java").takeIf { it.exists() } ?: File("app/src/main/java")
+        val phrase = Regex(""""((?:[^"\\$]|\$\{(?:[^{}"]|\{[^{}]*\})*\}|\$\w+)*)"""")
+        val same = untranslatable + setOf("Racing", "LLLL yyyy", "yyyy:MM:dd HH:mm:ss")
+        val missing = src.walkTopDown().filter { it.name in listOf("SmartEngine.kt", "RacingEngine.kt", "RacingPieces.kt", "SmartScreen.kt", "HomePanels.kt", "PhotosScreen.kt") }.flatMap { f ->
+            f.readLines().filterNot { it.startsWith("import") || it.trim().startsWith("*") || it.trim().startsWith("//") }.flatMap { l -> phrase.findAll(l).map { it.groupValues[1] }.toList() }
+                .map { it.replace(Regex("""\$\{(?:[^{}]|\{[^{}]*\})*\}|\$\w+"""), "77") }
+                .filter { Regex("[A-Za-zÁÉÍÓÚÑáéíóúñ]{3}").containsMatchIn(it) && it.any { c -> c.isUpperCase() || c == ' ' } && !it.startsWith("#") && it !in same }
+                .filter { t -> listOf("en", "ar").any { I18n.tr(t, it) == t } }.map { "${f.name}: $it" }
+        }.toList()
+        assertTrue("Sin traducir:\n" + missing.joinToString("\n"), missing.isEmpty())
+    }
+
+    private val untranslatable = setOf("SUV", "AdBlue", "ITV", "Logo", "Total", "Normal", "Parking", "Mono", "NextDrive", "Pick-up", "Coupé", "Holograma", "Total: ", "Racing", "Fotos", "Foto")
 }

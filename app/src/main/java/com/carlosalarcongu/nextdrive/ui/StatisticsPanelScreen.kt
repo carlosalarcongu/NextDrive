@@ -14,6 +14,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Calculate
 import androidx.compose.material.icons.filled.Insights
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.TableRows
@@ -47,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.carlosalarcongu.nextdrive.ui.theme.CategoryColors
 import com.carlosalarcongu.nextdrive.ui.theme.LocalCategoryColors
+import com.carlosalarcongu.nextdrive.ui.theme.LocalRacing
 import com.carlosalarcongu.nextdrive.ui.theme.LocalReduceMotion
 import java.util.Calendar
 import kotlin.math.ceil
@@ -61,11 +63,13 @@ fun StatisticsPanelScreen(
     viewModel: NextDriveViewModel,
     onNavigateBack: () -> Unit,
     onNavigateToForecast: () -> Unit,
-    onNavigateToSettings: () -> Unit
+    onNavigateToSettings: () -> Unit,
+    onNavigateToCalculator: () -> Unit = {}
 ) {
     val prefs = LocalUserPrefs.current
-    val allExpenses by viewModel.allExpenses.collectAsState()
-    val allVehicles by viewModel.allVehicles.collectAsState()
+    val storedExpenses by viewModel.expensesState.collectAsState()
+    val storedVehicles by viewModel.vehiclesState.collectAsState()
+    val allExpenses = storedExpenses.orEmpty(); val allVehicles = storedVehicles.orEmpty()
     val activeVehicles = remember(allVehicles) { allVehicles.filter { !it.isDeleted } }
 
     var period by rememberSaveable { mutableStateOf(StatsPeriod.Y1) }
@@ -79,6 +83,11 @@ fun StatisticsPanelScreen(
     val shares = remember(inPeriod) { StatsEngine.categoryShares(inPeriod) }
     val prices = remember(inPeriod) { StatsEngine.fuelPriceSeries(inPeriod) }
     val consumption = remember(inPeriod) { StatsEngine.consumptionSeries(inPeriod) }
+    val chargePrices = remember(inPeriod) { StatsEngine.chargePriceSeries(inPeriod) }
+    val chargeConsumption = remember(inPeriod) { StatsEngine.chargeConsumptionSeries(inPeriod) }
+    val places = remember(inPeriod) { StatsEngine.chargePlaces(inPeriod) }
+    val hasCharges = remember(inPeriod) { inPeriod.any(Charging::isCharge) }
+    val hasFuel = remember(inPeriod) { inPeriod.any { it.category == "Repostaje" && !Charging.isCharge(it) } }
     val years = remember(relevant) { StatsEngine.yearComparison(relevant, now) }
     val perVehicle = remember(inPeriod, allVehicles) { StatsEngine.vehicleTotals(inPeriod, allVehicles) }
 
@@ -99,10 +108,18 @@ fun StatisticsPanelScreen(
                 if (vehicleId == null) { Spacer(Modifier.width(10.dp)); SettingsAction(onNavigateToSettings) }
             }
 
-            if (inPeriod.isEmpty()) {
+            if (storedExpenses == null || storedVehicles == null) Box(Modifier.fillMaxWidth().height(320.dp), contentAlignment = Alignment.Center) { SpeedometerLoader() }
+            else if (inPeriod.isEmpty()) {
                 EmptyStats(if (relevant.isEmpty()) "Aún no hay gastos registrados. Añade un repostaje o un mantenimiento para ver tus gráficas." else "No hay gastos en este periodo. Prueba con un periodo más largo.")
             } else {
-                KpiGrid(kpis, prefs)
+                KpiGrid(kpis, hasFuel || !hasCharges, hasCharges, prefs)
+
+                if (LocalRacing.current) {
+                    // Las vueltas son de un coche; con varios a la vez se comparan en la clasificación
+                    val racer = activeVehicles.firstOrNull { it.id == selectedVehicle } ?: activeVehicles.singleOrNull()
+                    if (racer == null) RaceStandings(remember(allExpenses, activeVehicles) { RacingEngine.standings(activeVehicles, allExpenses, now) }, null) { selectedVehicle = it }
+                    else Charging.isElectric(racer).let { ev -> RaceLaps(remember(inPeriod, racer.id) { RacingEngine.laps(inPeriod.filter { it.vehicleId == racer.id }, ev) }) { if (ev) formatChargeConsumption(it, prefs) else formatConsumption(it, prefs) } }
+                }
 
                 ChartCard(
                     title = "Gasto por ${if (buckets.firstOrNull()?.label?.length == 4) "año" else "mes"}",
@@ -123,13 +140,32 @@ fun StatisticsPanelScreen(
                     ) { LineChart(prices, LocalCategoryColors.current.fuel, prefs, valueFormat = { formatUnitPrice(it, prefs) }, decimals = 3) }
                 }
 
-                ChartCard(
+                // Con solo recargas, la tarjeta de litros no pinta nada
+                if (hasFuel || !hasCharges) ChartCard(
                     title = "Consumo real",
                     subtitle = kpis.averageConsumption?.let { "Media ${formatConsumption(it, prefs)} entre repostajes" } ?: "${if (prefs.isGallons) "Galones" else "Litros"} cada 100 ${prefs.distUnit}",
                     table = if (consumption.isNotEmpty()) ({ PointTable(consumption, "Consumo", prefs) { "${formatNumber(consumptionToUnit(it, prefs), 1)} ${prefs.volUnit}/100" } }) else null
                 ) {
                     if (consumption.size >= 2) LineChart(consumption, LocalCategoryColors.current.paperwork, prefs, valueFormat = { "${formatNumber(consumptionToUnit(it, prefs), 1)} ${prefs.volUnit}/100" }, decimals = 1, average = kpis.averageConsumption)
                     else HintBox("Anota los kilómetros del odómetro al repostar (o escanea el ticket y añádelos) y aquí verás cuánto consume de verdad tu coche.")
+                }
+
+                if (hasCharges) {
+                    ChartCard(
+                        title = "Consumo eléctrico",
+                        subtitle = kpis.chargeConsumption?.let { "Media ${formatChargeConsumption(it, prefs)}, con lo que se pierde al cargar" } ?: "kWh cada 100 ${prefs.distUnit}",
+                        table = if (chargeConsumption.isNotEmpty()) ({ PointTable(chargeConsumption, "Consumo", prefs) { formatChargeConsumption(it, prefs) } }) else null
+                    ) {
+                        if (chargeConsumption.size >= 2) LineChart(chargeConsumption, LocalCategoryColors.current.paperwork, prefs, valueFormat = { formatChargeConsumption(it, prefs) }, decimals = 1, average = kpis.chargeConsumption)
+                        else HintBox("Anota los kilómetros del odómetro al recargar y aquí verás cuántos kWh gasta de verdad tu coche.")
+                    }
+                    if (chargePrices.size >= 2) ChartCard(
+                        title = "Precio del kWh", subtitle = kpis.chargePrice?.let { "Media ${formatUnitPrice(it, prefs, "kWh")}, contando las recargas gratis" },
+                        table = { PointTable(chargePrices, "Precio", prefs) { formatUnitPrice(it, prefs, "kWh") } }
+                    ) { LineChart(chargePrices, LocalCategoryColors.current.fuel, prefs, valueFormat = { formatUnitPrice(it, prefs, "kWh") }, decimals = 3) }
+                    if (places.isNotEmpty()) ChartCard(title = "Dónde recargas", subtitle = "Lo que te cuesta el kWh en cada sitio", table = { PlaceTable(places, kpis.chargeConsumption, prefs) }) {
+                        PlaceBars(places, kpis.chargeConsumption, prefs)
+                    }
                 }
 
                 if (years.current.any { it > 0 } || years.previous.any { it > 0 }) {
@@ -149,6 +185,9 @@ fun StatisticsPanelScreen(
                 }
             }
 
+            OutlinedButton(onClick = onNavigateToCalculator, modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(12.dp)) {
+                Icon(Icons.Default.Calculate, contentDescription = null); Spacer(Modifier.width(8.dp)); Text("Calculadora de viaje y consumo", fontWeight = FontWeight.Bold)
+            }
             Button(onClick = onNavigateToForecast, modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(12.dp)) {
                 Icon(Icons.Default.Insights, contentDescription = null); Spacer(Modifier.width(8.dp)); Text("Ver estimación de gasto anual", fontWeight = FontWeight.Bold)
             }
@@ -196,15 +235,17 @@ private fun HintBox(text: String) {
 }
 
 @Composable
-private fun KpiGrid(k: Kpis, prefs: UserPrefs) {
+private fun KpiGrid(k: Kpis, fuel: Boolean, charges: Boolean, prefs: UserPrefs) {
     val tiles = listOf(
         "Gasto total" to formatMoney(k.total, prefs),
         "Media mensual" to formatMoney(k.monthlyAverage, prefs),
         "Coste por ${prefs.distUnit}" to (k.costPerKm?.let { formatUnitPrice(it, prefs, prefs.distUnit) } ?: "—"),
-        "Consumo medio" to (k.averageConsumption?.let { "${formatNumber(consumptionToUnit(it, prefs), 1)} ${prefs.volUnit}/100" } ?: "—"),
-        "Precio medio" to (k.averageFuelPrice?.let { formatUnitPrice(it, prefs) } ?: "—"),
+        "Consumo medio" to (k.averageConsumption?.let { "${formatNumber(consumptionToUnit(it, prefs), 1)} ${prefs.volUnit}/100" } ?: "—").takeIf { fuel },
+        "Precio medio" to (k.averageFuelPrice?.let { formatUnitPrice(it, prefs) } ?: "—").takeIf { fuel },
+        "Consumo eléctrico" to (k.chargeConsumption?.let { "${formatNumber(chargeConsumptionToUnit(it, prefs), 1)} kWh/100" } ?: "—").takeIf { charges },
+        "Precio del kWh" to (k.chargePrice?.let { formatUnitPrice(it, prefs, "kWh") } ?: "—").takeIf { charges },
         "Registros" to formatNumber(k.records)
-    )
+    ).mapNotNull { (label, value) -> value?.let { label to it } }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         tiles.chunked(2).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -411,6 +452,39 @@ private fun BucketTable(buckets: List<PeriodBucket>, prefs: UserPrefs) {
         rows = buckets.map { b -> listOf("${b.label}${yearSuffix(b)}") + groups.map { g -> b.byGroup[g]?.let { formatMoney(it, prefs) } ?: "—" } + formatMoney(b.total, prefs) }
     )
 }
+
+// ============================================================================ recarga por sitio
+
+/** Coste del kWh en cada sitio y, si se sabe el consumo, lo que cuestan 100 km cargando ahí. */
+@Composable
+private fun PlaceBars(places: List<ChargePlaceTotal>, kwh100: Double?, prefs: UserPrefs) {
+    val color = LocalCategoryColors.current.fuel; val growth = rememberGrowth(places); val ink = chartInk()
+    val max = places.maxOf { it.price }.coerceAtLeast(0.01)
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        places.forEach { p ->
+            Column(Modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(p.place.icon, null, Modifier.size(18.dp), tint = ink.axisText); Spacer(Modifier.width(6.dp))
+                    Text(p.place.label, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                    Text(if (p.cost <= 0) "Gratis" else formatUnitPrice(p.price, prefs, "kWh"), fontWeight = FontWeight.Bold)
+                }
+                Box(Modifier.fillMaxWidth().height(12.dp).background(ink.grid.copy(alpha = 0.35f), RoundedCornerShape(4.dp))) {
+                    Box(Modifier.fillMaxWidth((p.price / max).toFloat().coerceIn(0f, 1f) * growth).fillMaxHeight().background(color, RoundedCornerShape(topEnd = 4.dp, bottomEnd = 4.dp)))
+                }
+                Text(
+                    listOfNotNull("${formatNumber(p.kWh, 0)} kWh", formatMoney(p.cost, prefs), kwh100?.let { "${formatMoney(chargeConsumptionToUnit(it, prefs) * p.price, prefs)} cada 100 ${prefs.distUnit}" }).joinToString(" · "),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun PlaceTable(places: List<ChargePlaceTotal>, kwh100: Double?, prefs: UserPrefs) = DataTable(
+    header = listOf("Lugar", "Recargas", "kWh", "Precio", "Cada 100 ${prefs.distUnit}"),
+    rows = places.map { p -> listOf(p.place.label, formatNumber(p.sessions), formatNumber(p.kWh, 1), formatUnitPrice(p.price, prefs, "kWh"), kwh100?.let { formatMoney(chargeConsumptionToUnit(it, prefs) * p.price, prefs) } ?: "—") }
+)
 
 // ============================================================================ reparto (barras horizontales)
 

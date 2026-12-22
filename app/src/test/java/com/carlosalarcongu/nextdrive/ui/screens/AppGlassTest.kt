@@ -41,6 +41,7 @@ class AppGlassTest {
     }
 
     @Test fun `el garaje llega hasta el borde inferior por debajo del menu`() {
+        com.carlosalarcongu.nextdrive.testutil.warmUpBitmaps()
         val context = ApplicationProvider.getApplicationContext<Context>()
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit().putBoolean(PrefKeys.REDUCE_MOTION, true).putString(PrefKeys.THEME, "LIGHT").commit()
         val dao = AppDatabase.getDatabase(context).nextDriveDao()

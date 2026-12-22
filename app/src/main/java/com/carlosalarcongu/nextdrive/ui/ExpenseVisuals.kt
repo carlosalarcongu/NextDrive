@@ -53,21 +53,22 @@ internal fun categoryBrush(color: Color): Brush =
 
 /** Mosaico de un tipo de gasto: color de su categoría, icono y una marca de agua gigante. */
 @Composable
-internal fun KindTile(kind: InterventionKind, color: Color, modifier: Modifier = Modifier, wide: Boolean = false, onClick: () -> Unit) {
+internal fun KindTile(kind: InterventionKind, color: Color, modifier: Modifier = Modifier, wide: Boolean = false, electric: Boolean = false, onClick: () -> Unit) {
     val shape = RoundedCornerShape(24.dp)
+    val icon = if (electric) Icons.Default.EvStation else kind.icon()
     Box(
         modifier.fillMaxWidth().height(if (wide) 116.dp else 142.dp).clip(shape).background(categoryBrush(color))
             .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.45f), Color.White.copy(alpha = 0.05f))), shape)
             .clickable(role = Role.Button, onClick = onClick)
     ) {
-        Icon(kind.icon(), null, tint = Color.White.copy(alpha = 0.13f), modifier = Modifier.align(Alignment.BottomEnd).offset(x = 18.dp, y = 18.dp).size(if (wide) 130.dp else 112.dp).rotate(-14f))
+        Icon(icon, null, tint = Color.White.copy(alpha = 0.13f), modifier = Modifier.align(Alignment.BottomEnd).offset(x = 18.dp, y = 18.dp).size(if (wide) 130.dp else 112.dp).rotate(-14f))
         Column(Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.SpaceBetween) {
             Box(Modifier.size(40.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.2f)), contentAlignment = Alignment.Center) {
-                Icon(kind.icon(), null, tint = Color.White, modifier = Modifier.size(22.dp))
+                Icon(icon, null, tint = Color.White, modifier = Modifier.size(22.dp))
             }
             Column {
-                Text(kind.label, color = Color.White, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 2, lineHeight = 19.sp)
-                Text(kind.hint, color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 14.sp)
+                Text(if (electric) "Recarga" else kind.label, color = Color.White, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 2, lineHeight = 19.sp)
+                Text(if (electric) "En casa, en la calle o en el trabajo" else kind.hint, color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 14.sp)
             }
         }
     }
@@ -221,10 +222,10 @@ internal fun SaveBar(amount: String?, color: Color, onSave: () -> Unit) {
     }
 }
 
-/** Depósito que se llena con los litros repostados. [capacity] null = se desconoce y se dibuja sin porcentaje. */
+/** Depósito (o batería, con [battery]) que se llena con lo repostado. [capacity] null = se desconoce y se dibuja sin porcentaje. */
 @Composable
-internal fun TankGauge(liters: Double, capacity: Int?, color: Color, modifier: Modifier = Modifier) {
-    val target = (liters / (capacity ?: 50)).toFloat().coerceIn(0f, 1f)
+internal fun TankGauge(liters: Double, capacity: Int?, color: Color, modifier: Modifier = Modifier, battery: Boolean = false, label: String? = null) {
+    val target = (liters / (capacity ?: if (battery) 60 else 50)).toFloat().coerceIn(0f, 1f)
     val level by animateFloatAsState(target, if (LocalReduceMotion.current) tween(0) else tween(700))
     val line = MaterialTheme.colorScheme.onSurface
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
@@ -247,7 +248,7 @@ internal fun TankGauge(liters: Double, capacity: Int?, color: Color, modifier: M
             drawPath(tank, line.copy(alpha = 0.55f), style = Stroke(2.5.dp.toPx()))
         }
         Text(
-            if (capacity != null) "${(target * 100).toInt()} % del depósito" else "Depósito",
+            label ?: if (capacity != null && battery) "${(target * 100).toInt()} % de la batería" else if (capacity != null) "${(target * 100).toInt()} % del depósito" else if (battery) "Batería" else "Depósito",
             style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center
         )
     }
