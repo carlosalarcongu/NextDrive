@@ -87,6 +87,7 @@ class Navigator(entries: List<NavEntry> = listOf(HOME)) {
             is AppScreen.Legal -> "legal|${s.terms}"
             is AppScreen.Recent -> "recent|${s.vehicleId ?: ""}"
             is AppScreen.Calculator -> "calc|${s.vehicleId ?: ""}"
+            is AppScreen.Cases -> "cases|${s.vehicleId ?: ""}"
             is AppScreen.AddEditVehicle -> "vehicle|${s.vehicleId ?: ""}"
             is AppScreen.Dashboard -> "dashboard|${s.vehicleId}"
             is AppScreen.AddRepostaje -> "refuel|${s.vehicleId}|${s.expenseId ?: ""}"
@@ -106,7 +107,7 @@ class Navigator(entries: List<NavEntry> = listOf(HOME)) {
                 "garage" -> AppScreen.Garage; "prices" -> AppScreen.FuelPrices; "stats" -> AppScreen.StatisticsGlobal; "upcoming" -> AppScreen.Upcoming
                 "settings" -> AppScreen.Settings; "guide" -> AppScreen.UserGuide; "forecast" -> AppScreen.Forecast
                 "legal" -> AppScreen.Legal(p.getOrNull(1) == "true")
-                "recent" -> AppScreen.Recent(id(1)); "calc" -> AppScreen.Calculator(id(1)); "vehicle" -> AppScreen.AddEditVehicle(id(1))
+                "recent" -> AppScreen.Recent(id(1)); "calc" -> AppScreen.Calculator(id(1)); "cases" -> AppScreen.Cases(id(1)); "vehicle" -> AppScreen.AddEditVehicle(id(1))
                 "dashboard" -> id(1)?.let { AppScreen.Dashboard(it) }
                 "refuel" -> id(1)?.let { AppScreen.AddRepostaje(it, id(2)) }
                 "job" -> id(1)?.let { AppScreen.AddIntervention(it, str(2), id(3), str(4)) }

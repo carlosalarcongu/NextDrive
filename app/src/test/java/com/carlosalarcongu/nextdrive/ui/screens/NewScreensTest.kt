@@ -2,8 +2,11 @@ package com.carlosalarcongu.nextdrive.ui.screens
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.*
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -29,6 +32,7 @@ import java.util.Locale
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = "w400dp-h860dp")
 class NewScreensTest {
+    private companion object { val CASES = listOf("VIAJE", "PRECIO", "AVERIA", "KM", "CONSUMO", "FIJOS", "ELECTRICO") }
     @get:Rule val compose = createComposeRule()
     private lateinit var dao: NextDriveDao
     private lateinit var vm: NextDriveViewModel
@@ -133,32 +137,140 @@ class NewScreensTest {
 
     // ------------------------------------------------------------------ Garaje
 
-    @Test fun `el garaje enseña lo ultimo y se personaliza con la paleta`() {
-        var opened: Expense? = null; var all = false; var calc = false
-        val sp = PrefsStore.prefs(appContext)
-        var prefs by mutableStateOf(UserPrefs(useVibration = false, reduceMotion = true))
-        val l = android.content.SharedPreferences.OnSharedPreferenceChangeListener { p, _ -> prefs = PrefsStore.load(p).copy(useVibration = false, reduceMotion = true) }
-        sp.registerOnSharedPreferenceChangeListener(l)
-        compose.setContent { NextDriveTheme(reduceMotion = true, liquidGlass = false) { CompositionLocalProvider(LocalUserPrefs provides prefs) {
-            GarageScreen(vm, {}, {}, {}, {}, {}, { all = true }, { calc = true }) { opened = it }
-        } } }
-        waitText("Aceite y filtros")
+    private fun garage(prefs: UserPrefs, onAll: () -> Unit = {}, onSmart: () -> Unit = {}, onExpense: (Expense) -> Unit = {}) = show(prefs) {
+        GarageScreen(vm, {}, {}, {}, {}, {}, onAll, onSmart, onExpense)
+    }
+
+    @Test fun `el garaje solo lleva ajustes y vista inteligente, y los registros son opcionales`() {
+        var smart = false
+        assertFalse(UserPrefs().garageRecents); assertFalse(PrefsStore.load(PrefsStore.prefs(appContext)).garageRecents)
+        garage(UserPrefs(useVibration = false, reduceMotion = true), onSmart = { smart = true })
+        compose.waitUntil(8000) { compose.onAllNodesWithTag("plaza-2").fetchSemanticsNodes().isNotEmpty() }
         repeat(6) { Thread.sleep(120); compose.waitForIdle() }
+        listOf("Calculadora", "Últimos registros", "Personalizar garaje", "Ampliar", "Reducir", "Ver todo el garaje").forEach { compose.onNodeWithContentDescription(it).assertDoesNotExist() }
+        compose.onNodeWithText("Aceite y filtros").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Ajustes").assertExists()
         screenshot("garaje_nuevo")
+        compose.onNodeWithContentDescription("Vista inteligente").performClick(); assertTrue(smart)
+    }
+
+    @Test fun `los ultimos registros del garaje se pueden activar`() {
+        var opened: Expense? = null; var all = false
+        garage(UserPrefs(useVibration = false, reduceMotion = true, garageRecents = true), { all = true }) { opened = it }
+        waitText("Aceite y filtros")
         compose.onNodeWithText("Aceite y filtros").performClick(); assertEquals(4L, opened?.id)
         compose.onNodeWithText("Ver todos").performClick(); assertTrue(all)
-        compose.onNodeWithContentDescription("Calculadora").performClick(); assertTrue(calc)
+    }
 
-        compose.onNodeWithContentDescription("Personalizar garaje").performClick()
+    @Test fun `el garaje se personaliza y vuelve al original`() {
+        val sp = PrefsStore.prefs(appContext)
+        show { androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.verticalScroll(rememberScrollState())) { GarageStyleForm({ k, v -> PrefsStore.put(appContext, k, v) }) { PrefsStore.resetGarage(appContext) } } }
         compose.onNodeWithContentDescription("Neón").performSemanticsAction(SemanticsActions.OnClick)
         compose.onNodeWithText("Pulido").performSemanticsAction(SemanticsActions.OnClick)
         compose.onNodeWithText("Contornos").performSemanticsAction(SemanticsActions.OnClick)
         compose.waitForIdle()
         assertEquals("NEON", PrefsStore.load(sp).garageTheme); assertEquals("PULIDO", PrefsStore.load(sp).garageFloor); assertEquals("CONTORNOS", PrefsStore.load(sp).holoStyle)
-        screenshot("garaje_personalizar")
         compose.onNodeWithText("Volver al garaje original").performSemanticsAction(SemanticsActions.OnClick)
         assertEquals("INDUSTRIAL", PrefsStore.load(sp).garageTheme)
-        sp.unregisterOnSharedPreferenceChangeListener(l)
+    }
+
+    // ------------------------------------------------------------------ Tarjeta del coche, sin recortes
+
+    /** Ningún texto de la tarjeta acaba en puntos suspensivos ni se sale de su sitio. */
+    private fun assertWholeTexts() {
+        val nodes = compose.onAllNodes(hasAnyAncestor(hasTestTag("tarjeta-garaje")) and SemanticsMatcher.keyIsDefined(SemanticsProperties.Text), useUnmergedTree = true).fetchSemanticsNodes()
+        assertTrue("textos: ${nodes.size}", nodes.size >= 5)
+        nodes.forEach { n ->
+            val out = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+            n.config[SemanticsActions.GetTextLayoutResult].action!!(out)
+            val l = out.single(); val text = l.layoutInput.text.text
+            // Un píxel de margen por los redondeos
+            assertTrue("«$text» se sale por abajo", l.multiParagraph.height <= l.size.height + 1)
+            assertEquals("«$text» no se pinta entero", text.length, l.getLineEnd(l.lineCount - 1))
+            (0 until l.lineCount).forEach {
+                assertFalse("«$text» acaba en puntos suspensivos", l.isLineEllipsized(it))
+                assertTrue("«$text» se sale por un lado", l.getLineRight(it) <= l.size.width + 1)
+            }
+        }
+    }
+
+    private fun longCar() = dao.insertVehicle(vehicle(3, model = "Grand Cherokee Trailhawk", brand = "Jeep", colorHex = "#FFD740").copy(
+        year = 2021, nickname = "El todoterreno grande de toda la familia Fernández", licensePlate = "1234 BCD", currentKm = 1_234_567, fuelType = Charging.PLUG_IN_HYBRID, isFavorite = true
+    ))
+
+    private fun showCard(name: String, scale: Float = 1f) {
+        longCar()
+        compose.setContent { NextDriveTheme(reduceMotion = true, liquidGlass = false) {
+            val d = androidx.compose.ui.platform.LocalDensity.current
+            CompositionLocalProvider(LocalUserPrefs provides UserPrefs(useVibration = false, reduceMotion = true), androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(d.density, scale)) { GarageScreen(vm, {}, {}, {}, {}, {}) }
+        } }
+        compose.waitUntil(8000) { compose.onAllNodesWithTag("tarjeta-garaje").fetchSemanticsNodes().isNotEmpty() }
+        repeat(6) { Thread.sleep(120); compose.waitForIdle() }
+        screenshot(name); assertWholeTexts()
+    }
+
+    @Test fun `la tarjeta enseña los textos enteros`() = showCard("tarjeta_normal")
+    @Test fun `un nombre de varias lineas se puede tocar en cualquiera de ellas`() {
+        showCard("tarjeta_nombre")
+        val name = compose.onNodeWithText("EL TODOTERRENO GRANDE DE TODA LA FAMILIA FERNÁNDEZ")
+        name.performTouchInput { longClick(topCenter + androidx.compose.ui.geometry.Offset(0f, 2f)) }
+        compose.onNodeWithText("1 seleccionado").assertExists()
+        compose.onNodeWithTag("plaza-1").assertIsSelected()
+    }
+    @Test @Config(qualifiers = "w320dp-h640dp") fun `la tarjeta enseña los textos enteros en una pantalla pequeña con letra grande`() = showCard("tarjeta_pequena", 1.5f)
+    @Test @Config(qualifiers = "w860dp-h400dp") fun `la tarjeta enseña los textos enteros con el movil tumbado`() = showCard("tarjeta_tumbado")
+
+    // ------------------------------------------------------------------ ¿Y si…?
+
+    private fun row(tag: String, text: String) = compose.onNodeWithTag(tag).assert(hasAnyDescendant(hasText(text, substring = true)) or hasText(text, substring = true))
+
+    @Test fun `la calculadora de casos suma el viaje, el precio y la averia`() {
+        // Coche sin registros de gastos: 12.000 km orientativos
+        show { CasesScreen(1, vm) {} }
+        compose.waitUntil(8000) { compose.onAllNodesWithTag("resumen-casos").fetchSemanticsNodes().isNotEmpty() }
+        screenshot("casos_viaje")
+        val b = CaseCalculator.base(dao.getAllVehiclesSync().first { it.id == 1L }, dao.getAllExpensesSync(), System.currentTimeMillis())
+        val prefs = UserPrefs()
+        fun money(i: CaseInput) = formatMoney(CaseCalculator.impact(b, i), prefs)
+        row("caso-VIAJE", money(CaseInput(tripKm = 600.0)))
+
+        compose.onNodeWithText("Tengo averías").performScrollTo().performClick()
+        row("caso-AVERIA", "500,00")
+        compose.onNodeWithText("Grave").performScrollTo().performClick()
+        compose.onNodeWithText("Cada ciertos meses").performScrollTo().performClick()
+        row("caso-AVERIA", "750,00")
+        screenshot("casos_averia")
+
+        compose.onAllNodesWithText("Hago un viaje")[0].performScrollTo().performClick() // se quita el viaje
+        compose.onNodeWithTag("caso-VIAJE").assertDoesNotExist()
+        compose.onNodeWithText("Cambia el precio").performScrollTo().performClick()
+        compose.onNodeWithText("Precio del combustible (nuevo)").performScrollTo().performTextReplacement("2")
+        row("caso-PRECIO", money(CaseInput(fuelPrice = 2.0)))
+        row("resumen-casos", money(CaseInput(fuelPrice = 2.0, breakdownCost = 1500.0, breakdowns = BreakdownRate.Months(24.0))))
+        screenshot("casos_precio")
+        compose.onNodeWithText("Tu punto de partida").performScrollTo(); screenshot("casos_final")
+    }
+
+    @Test fun `todos los casos a la vez y campos vacios no rompen nada`() {
+        show { CasesScreen(2, vm) {} }
+        compose.waitUntil(8000) { compose.onAllNodesWithTag("resumen-casos").fetchSemanticsNodes().isNotEmpty() }
+        listOf("Cambia el precio", "Tengo averías", "Conduzco más o menos", "Consumo más o menos", "Suben los demás gastos", "Fuera eléctrico").forEach { compose.onAllNodesWithText(it)[0].performScrollTo().performClick() }
+        CASES.forEach { compose.onNodeWithTag("caso-$it").assertExists() }
+        val fields = compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().size
+        repeat(fields) { i -> compose.onAllNodes(hasSetTextAction())[i].performScrollTo().performTextReplacement("") }
+        compose.waitForIdle()
+        listOf("NaN", "∞", "Infinity").forEach { compose.onAllNodesWithText(it, substring = true).assertCountEquals(0) }
+        // Sin datos con los que comparar, el eléctrico y los demás campos vacíos dejan el año como está
+        listOf("VIAJE", "PRECIO", "AVERIA", "KM", "ELECTRICO").forEach { row("caso-$it", "0,00") }
+        compose.onNodeWithText("Desglose del año").performScrollTo(); screenshot("casos_todos")
+    }
+
+    @Test fun `las graficas llevan a la calculadora de casos`() {
+        var opened = false
+        show { StatisticsPanelScreen(null, vm, {}, {}, {}, {}) { opened = true } }
+        waitText("¿Y si…?")
+        screenshot("graficas_casos")
+        compose.onNodeWithText("¿Y si…?").performScrollTo().performClick(); assertTrue(opened)
     }
 
     @Test fun `la estrella pone un coche como principal y solo hay uno`() {

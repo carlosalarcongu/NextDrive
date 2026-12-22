@@ -43,13 +43,15 @@ class MainActivitySmokeTest {
         compose.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
         compose.onNodeWithText("GARAJE").assertIsDisplayed()
 
-        compose.onNodeWithContentDescription("Últimos registros").performClick()
-        compose.onNodeWithText("Aún no hay registros").assertIsDisplayed()
-        compose.onNodeWithContentDescription("Volver").performClick()
-        compose.onNodeWithContentDescription("Calculadora").performClick()
+        // La calculadora se abre desde las gráficas; en el garaje ya no hay botones para ella ni para el historial
+        compose.onNodeWithContentDescription("Calculadora").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Últimos registros").assertDoesNotExist()
+        compose.onNodeWithText("Gráficas").performClick()
+        compose.onNodeWithText("Calculadora de viaje y consumo").performScrollTo().performClick()
         compose.onNodeWithText("CALCULADORA").assertIsDisplayed()
         compose.onNodeWithTag("resultado").assertExists()
         compose.onNodeWithContentDescription("Volver").performClick()
+        compose.onNodeWithText("Garaje").performClick()
         compose.onNodeWithText("Añadir vehículo").performClick()
         compose.onNodeWithText("AÑADIR VEHÍCULO").assertIsDisplayed()
     }

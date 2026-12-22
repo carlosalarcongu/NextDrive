@@ -15,7 +15,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Calculate
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Insights
+import androidx.compose.material.icons.filled.QuestionMark
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.TableRows
 import androidx.compose.material.icons.outlined.BarChart
@@ -64,7 +66,8 @@ fun StatisticsPanelScreen(
     onNavigateBack: () -> Unit,
     onNavigateToForecast: () -> Unit,
     onNavigateToSettings: () -> Unit,
-    onNavigateToCalculator: () -> Unit = {}
+    onNavigateToCalculator: () -> Unit = {},
+    onNavigateToCases: (Long?) -> Unit = {}
 ) {
     val prefs = LocalUserPrefs.current
     val storedExpenses by viewModel.expensesState.collectAsState()
@@ -111,8 +114,10 @@ fun StatisticsPanelScreen(
             if (storedExpenses == null || storedVehicles == null) Box(Modifier.fillMaxWidth().height(320.dp), contentAlignment = Alignment.Center) { SpeedometerLoader() }
             else if (inPeriod.isEmpty()) {
                 EmptyStats(if (relevant.isEmpty()) "Aún no hay gastos registrados. Añade un repostaje o un mantenimiento para ver tus gráficas." else "No hay gastos en este periodo. Prueba con un periodo más largo.")
+                if (activeVehicles.isNotEmpty()) CasesCard { onNavigateToCases(selectedVehicle) }
             } else {
                 KpiGrid(kpis, hasFuel || !hasCharges, hasCharges, prefs)
+                CasesCard { onNavigateToCases(selectedVehicle) }
 
                 if (LocalRacing.current) {
                     // Las vueltas son de un coche; con varios a la vez se comparan en la clasificación
@@ -199,6 +204,19 @@ fun StatisticsPanelScreen(
 private fun pct(cur: Double, prev: Double): String {
     val p = (cur - prev) / prev * 100
     return if (kotlin.math.abs(p) < 1) "igual" else "${formatNumber(kotlin.math.abs(p), 0)} % ${if (p > 0) "más" else "menos"}"
+}
+
+/** Entrada a la calculadora de casos. */
+@Composable
+private fun CasesCard(onClick: () -> Unit) = Card(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
+    Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(Icons.Default.QuestionMark, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(28.dp)); Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text("¿Y si…?", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text("Un viaje, otro precio del litro, una avería… Mira cuánto cambiaría tu año.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
 }
 
 // ============================================================================ piezas comunes
@@ -436,7 +454,7 @@ private fun StackedSpendChart(buckets: List<PeriodBucket>, prefs: UserPrefs) {
 private fun yearSuffix(b: PeriodBucket): String =
     if (b.label.length == 4) "" else " ${Calendar.getInstance().apply { timeInMillis = b.startMillis }.get(Calendar.YEAR)}"
 
-private fun groupColor(c: CategoryColors, g: CategoryGroup): Color = when (g) {
+internal fun groupColor(c: CategoryColors, g: CategoryGroup): Color = when (g) {
     CategoryGroup.AVERIA -> c.breakdown
     CategoryGroup.REPOSTAJE -> c.fuel
     CategoryGroup.MANTENIMIENTO -> c.maintenance

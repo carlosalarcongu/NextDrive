@@ -361,12 +361,14 @@ class RadarGarageHoloTest {
         compose.onRoot().performTouchInput { swipe(Offset(centerX, height * .7f), Offset(centerX - 150f, height * .7f), 200) }
         assertTrue("deslizar a la izquierda mueve la escena", x() < x0 - 40)
         screenshot("garaje_desliza")
-        compose.onNodeWithContentDescription("Ver todo el garaje").performClick()
+        // Tocar el rótulo vuelve a la vista inicial
+        compose.onNodeWithText("GARAJE").performClick()
         assertEquals(x0, x(), 2f)
         compose.onRoot().performTouchInput { pinch(Offset(centerX - 40f, height * .38f), Offset(centerX - 160f, height * .38f), Offset(centerX + 40f, height * .38f), Offset(centerX + 160f, height * .38f), 300) }
         assertTrue("pellizcar amplía: ${width()} > $w0", width() > w0 * 1.8f)
         screenshot("garaje_zoom")
-        repeat(6) { compose.onNodeWithContentDescription("Reducir").performClick() }
+        listOf("Ampliar", "Reducir", "Ver todo el garaje").forEach { compose.onNodeWithContentDescription(it).assertDoesNotExist() }
+        repeat(3) { compose.onRoot().performTouchInput { pinch(Offset(centerX - 160f, height * .38f), Offset(centerX - 40f, height * .38f), Offset(centerX + 160f, height * .38f), Offset(centerX + 40f, height * .38f), 300) } }
         assertTrue(width() < w0)
         screenshot("garaje_lejos")
     }

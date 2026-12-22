@@ -36,20 +36,17 @@ import com.carlosalarcongu.nextdrive.ui.theme.liquidRim
 
 private val PanelShape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp)
 
-/**
- * Panel que sube desde abajo sobre el contenido oscurecido. Se cierra tocando fuera o con «atrás».
- * [peek] = ocupa solo la mitad y no oscurece, para ver detrás el efecto de lo que se cambia.
- */
+/** Panel que sube desde abajo sobre el contenido oscurecido. Se cierra tocando fuera o con «atrás». */
 @Composable
-internal fun BoxScope.QuickPanel(visible: Boolean, title: String, onDismiss: () -> Unit, peek: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
+internal fun BoxScope.QuickPanel(visible: Boolean, title: String, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     val still = LocalReduceMotion.current
     BackHandler(enabled = visible, onBack = onDismiss)
     AnimatedVisibility(visible, enter = if (still) EnterTransition.None else fadeIn(), exit = if (still) ExitTransition.None else fadeOut(), modifier = Modifier.matchParentSize()) {
-        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = if (peek) 0f else 0.6f)).clickable(remember { MutableInteractionSource() }, null, onClickLabel = tr("Cerrar"), onClick = onDismiss))
+        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.6f)).clickable(remember { MutableInteractionSource() }, null, onClickLabel = tr("Cerrar"), onClick = onDismiss))
     }
     AnimatedVisibility(
         visible, enter = if (still) EnterTransition.None else slideInVertically { it }, exit = if (still) ExitTransition.None else slideOutVertically { it },
-        modifier = Modifier.align(Alignment.BottomCenter).padding(top = 48.dp).then(if (peek) Modifier.fillMaxHeight(0.55f) else Modifier)
+        modifier = Modifier.align(Alignment.BottomCenter).padding(top = 48.dp)
     ) {
         Column(
             Modifier.widthIn(max = 640.dp).fillMaxWidth().liquidRim(PanelShape).clip(PanelShape)

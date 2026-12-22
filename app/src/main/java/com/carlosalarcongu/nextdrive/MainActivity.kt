@@ -92,6 +92,8 @@ sealed class AppScreen {
     data class Recent(val vehicleId: Long? = null) : AppScreen()
     /** Calculadora de combustible y recarga. */
     data class Calculator(val vehicleId: Long? = null) : AppScreen()
+    /** «¿Y si…?»: cómo cambiaría el gasto del año. */
+    data class Cases(val vehicleId: Long? = null) : AppScreen()
 
     data class AddEditVehicle(val vehicleId: Long? = null) : AppScreen()
     data class Dashboard(val vehicleId: Long) : AppScreen()
@@ -253,7 +255,6 @@ class MainActivity : ComponentActivity() {
                                     onVehicleClick = { navigateTo(AppScreen.Dashboard(it)) },
                                     onNavigateToSettings = { navigateTo(AppScreen.Settings) },
                                     onNavigateToRecent = { navigateTo(AppScreen.Recent()) },
-                                    onNavigateToCalculator = { navigateTo(AppScreen.Calculator()) },
                                     onOpenExpense = editExpense,
                                     onSmartView = if (userPrefs.smartView) ({ smartNow = true }) else null
                                 ) }
@@ -262,9 +263,10 @@ class MainActivity : ComponentActivity() {
                                 is AppScreen.StatisticsGlobal -> StatisticsPanelScreen(
                                     vehicleId = null, viewModel = viewModel, onNavigateBack = navigateBack,
                                     onNavigateToForecast = { navigateTo(AppScreen.Forecast) }, onNavigateToSettings = { navigateTo(AppScreen.Settings) },
-                                    onNavigateToCalculator = { navigateTo(AppScreen.Calculator()) }
+                                    onNavigateToCalculator = { navigateTo(AppScreen.Calculator()) }, onNavigateToCases = { navigateTo(AppScreen.Cases(it)) }
                                 )
                                 is AppScreen.Recent -> RecentScreen(screen.vehicleId, viewModel, navigateBack, editExpense)
+                                is AppScreen.Cases -> CasesScreen(screen.vehicleId, viewModel, navigateBack)
                                 is AppScreen.Calculator -> CalculatorScreen(screen.vehicleId, viewModel, navigateBack)
                                 is AppScreen.Forecast -> ForecastScreen(viewModel = viewModel, onNavigateBack = navigateBack)
 

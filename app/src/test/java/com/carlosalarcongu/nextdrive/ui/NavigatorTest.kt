@@ -30,7 +30,7 @@ class NavigatorTest {
 
     @Test fun `todas las pantallas se guardan y se recuperan`() {
         val all = Navigator.TABS + listOf(
-            AppScreen.Settings, AppScreen.UserGuide, AppScreen.Forecast, AppScreen.Photos(7), AppScreen.Legal(true), AppScreen.Legal(false), AppScreen.Recent(), AppScreen.Recent(4), AppScreen.Calculator(), AppScreen.Calculator(5),
+            AppScreen.Settings, AppScreen.UserGuide, AppScreen.Forecast, AppScreen.Photos(7), AppScreen.Legal(true), AppScreen.Legal(false), AppScreen.Recent(), AppScreen.Recent(4), AppScreen.Calculator(), AppScreen.Calculator(5), AppScreen.Cases(), AppScreen.Cases(6),
             AppScreen.AddEditVehicle(), AppScreen.AddEditVehicle(2), AppScreen.Dashboard(3), AppScreen.AddRepostaje(1), AppScreen.AddRepostaje(1, 9), AppScreen.AddIntervention(1), AppScreen.AddIntervention(1, "ITV", 8, "Aceite | filtros"),
             AppScreen.DocumentPanel(1), AppScreen.ServiceIntervals(1), AppScreen.Hologram(1)
         )

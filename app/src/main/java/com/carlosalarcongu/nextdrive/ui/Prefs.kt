@@ -54,7 +54,7 @@ data class UserPrefs(
     val garageNames: Boolean = true,
     val garageNumbers: Boolean = true,
     /** Tarjeta de últimos registros sobre el suelo del garaje. */
-    val garageRecents: Boolean = true,
+    val garageRecents: Boolean = false,
     /** Acabado del holograma: CLASICO, CONTORNOS o SOLIDO. */
     val holoStyle: String = "CLASICO",
     // Panel del vehículo

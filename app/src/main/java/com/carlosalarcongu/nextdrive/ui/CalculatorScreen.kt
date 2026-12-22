@@ -43,7 +43,7 @@ private fun TripBy.icon(electric: Boolean): ImageVector = when (this) {
 }
 
 /** Número para un campo editable: sin ceros de más y con punto decimal. */
-private fun fieldText(v: Double, decimals: Int): String = String.format(Locale.US, "%.${decimals}f", v).let { if ('.' in it) it.trimEnd('0').trimEnd('.') else it }
+internal fun fieldText(v: Double, decimals: Int): String = String.format(Locale.US, "%.${decimals}f", v).let { if ('.' in it) it.trimEnd('0').trimEnd('.') else it }
 
 /**
  * Calculadora de combustible y recarga: se parte de una distancia, un importe, un volumen o un
@@ -182,8 +182,8 @@ fun CalculatorScreen(vehicleId: Long?, viewModel: NextDriveViewModel, onNavigate
 }
 
 @Composable
-private fun NumberField(value: String, onValue: (String) -> Unit, label: String, unit: String, note: String) = OutlinedTextField(
-    value, { onValue(it.decimalInput().take(8)) }, label = { Text(label) }, suffix = { Text(unit) }, supportingText = { Text(note) }, singleLine = true,
+internal fun NumberField(value: String, onValue: (String) -> Unit, label: String, unit: String, note: String? = null) = OutlinedTextField(
+    value, { onValue(it.decimalInput().take(8)) }, label = { Text(label) }, suffix = { Text(unit) }, supportingText = note?.let { { Text(it) } }, singleLine = true,
     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth()
 )
 
