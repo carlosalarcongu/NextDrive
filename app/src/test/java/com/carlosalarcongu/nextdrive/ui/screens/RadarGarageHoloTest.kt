@@ -201,7 +201,7 @@ class RadarGarageHoloTest {
     }
 
     @Test fun `sin foto la vista holografica avisa de que la silueta es orientativa`() {
-        dao.insertVehicle(vehicle(1, model = "Dokker", brand = "Dacia").copy(year = 2015))
+        dao.insertVehicle(vehicle(1, model = "Niva", brand = "Lada").copy(year = 1985))
         show { HologramScreen(1L, vm) {} }
         compose.waitUntil(5000) { compose.onAllNodesWithText("SILUETA ORIENTATIVA").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("Haz una foto lateral de tu coche", substring = true).assertExists()

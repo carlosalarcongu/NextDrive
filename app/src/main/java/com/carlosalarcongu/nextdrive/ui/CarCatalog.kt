@@ -208,7 +208,7 @@ object CarCatalog {
             m("4", HB), m("R4", HB), m("4L", HB), m("Mégane E-Tech", HB), m("Modus", MPV)
         ),
         "Mercedes-Benz" to listOf(
-            m("190", SD), m("190 SL", CV), m("560 SEC", CP), m("Clase CLS", SD), m("Clase CLK", CP), m("Clase GLB", SUV), m("Clase GLK", SUV),
+            m("190", SD), m("190 SL", CV), m("560 SEC", CP), m("Clase CLS", SD), m("Clase CLK", CP), m("Clase CL", CP), m("Clase GLB", SUV), m("Clase GLK", SUV),
             m("Clase GL", SUV), m("Clase GLS", SUV), m("Clase M", SUV), m("Clase R", MPV), m("Clase SL", CV), m("Clase SLK", CV),
             m("Clase V", VAN), m("Clase X", PU), m("Vito", VAN), m("Viano", VAN), m("300 SL", CP), m("SLS AMG", CP), m("AMG GT", CP),
             m("EQA", SUV), m("EQB", SUV), m("EQC", SUV), m("EQE", SD), m("EQS", SD), m("Citan", VAN), m("Sprinter", VAN), m("Clase G 4x4", OFF),

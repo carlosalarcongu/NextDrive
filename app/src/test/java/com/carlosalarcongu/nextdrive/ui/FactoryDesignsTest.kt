@@ -67,4 +67,20 @@ class FactoryDesignsTest {
             }
         }
     }
+
+    @Test fun `todas las marcas de coches traen disenos de sobra`() {
+        val count = bundled.groupingBy { it.brand }.eachCount()
+        // Polestar solo ha hecho seis coches (y un lavado de cara)
+        CarCatalog.modelNames.keys.filter { it != "KTM" }.forEach { brand ->
+            assertTrue("$brand tiene ${count[brand] ?: 0}", (count[brand] ?: 0) >= if (brand == "Polestar") 7 else 10)
+        }
+        assertEquals("marcas mal escritas", emptySet<String>(), count.keys - CarCatalog.modelNames.keys)
+    }
+
+    @Test fun `todo modelo con foto se encuentra y tiene carroceria en el catalogo`() {
+        bundled.forEach { d ->
+            assertTrue("${d.id}: ${d.models} no está en el catálogo", d.models.any { m -> CarCatalog.modelNames.getValue(d.brand).any { CarDesigns.norm(it) == CarDesigns.norm(m) } })
+            d.models.forEach { m -> assertEquals("${d.brand} $m ${d.fromYear}", d.id, FactoryDesigns.find(bundled, d.brand, m, d.fromYear)?.id) }
+        }
+    }
 }

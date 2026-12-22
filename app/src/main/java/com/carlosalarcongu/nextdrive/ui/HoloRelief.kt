@@ -49,7 +49,7 @@ internal object HoloReliefs {
     const val DEFAULT_YAW = -32f; const val DEFAULT_PITCH = 9f
 
     /** Fotos de fábrica cuyo contorno engaña al cálculo (encuadre torcido, coche tuneado…): su giro, visto a ojo. */
-    internal val known = mapOf("mb_190" to 0f, "mb_c126" to 0f, "mb_s_w140" to 30f, "mb_cla_c118" to 0f, "mb_gle_v167" to 0f, "amarok" to 0f, "scirocco3" to -12f)
+    internal val known = mapOf("mb_190" to 0f, "mb_c126" to 0f, "mb_s_w140" to 30f, "mb_cla_c118" to 0f, "mb_gle_v167" to 0f, "amarok" to 0f, "scirocco3" to -12f, "masera_mc12_04" to -54f, "smart_forfour_14" to -45f)
 
     /** [factory] = es una foto incluida en la app; [near] = giro aproximado, si ya se conoce. */
     fun of(bitmap: Bitmap, mesh: HoloMesh, factory: Boolean, near: Float? = null): HoloRelief {
