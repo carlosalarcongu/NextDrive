@@ -96,7 +96,7 @@ class VisualFlowsTest {
     @Test fun `los botones de importe rapido calculan los litros con el precio`() {
         dao.insertVehicle(vehicle(1))
         show { AddRepostajeScreen(1, null, vm, onNavigateBack = {}) }
-        compose.onNodeWithText("Precio por litro (€/L)").performScrollTo().performTextInput("1.6")
+        compose.onNodeWithText("Precio por litro").performScrollTo().performTextInput("1.6")
         compose.onNodeWithText("50 €").performScrollTo().performClick()
         compose.onNodeWithText("Cantidad (litros)").assertTextContains("31.25")
         compose.onNodeWithText("% del depósito", substring = true).assertExists()
@@ -112,11 +112,11 @@ class VisualFlowsTest {
     @Test fun `un boton de importe no se acumula al pulsar otro`() {
         dao.insertVehicle(vehicle(1))
         show { AddRepostajeScreen(1, null, vm, onNavigateBack = {}) }
-        compose.onNodeWithText("Precio por litro (€/L)").performScrollTo().performTextInput("2")
+        compose.onNodeWithText("Precio por litro").performScrollTo().performTextInput("2")
         compose.onNodeWithText("50 €").performScrollTo().performClick()
         compose.onNodeWithText("20 €").performClick()
         compose.onNodeWithText("Cantidad (litros)").assertTextContains("10.00")
-        compose.onNodeWithText("Precio por litro (€/L)").assertTextContains("2")
+        compose.onNodeWithText("Precio por litro").assertTextContains("2")
     }
 
     @Test fun `mosaico de tipos de gasto`() {

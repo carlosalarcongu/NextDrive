@@ -142,7 +142,7 @@ class StatsAndRefuelScreensTest {
         show { AddRepostajeScreen(1, null, vm, onNavigateBack = { back = true }) }
         compose.onNodeWithText("Escanear ticket").assertExists()
         saveScreenshot("repostaje")
-        compose.onNodeWithText("Precio por litro (€/L)").performTextInput("1,5")
+        compose.onNodeWithText("Precio por litro").performTextInput("1,5")
         compose.onNodeWithText("Cantidad (litros)").performTextInput("40")
         compose.onNodeWithText("Coste total (€)").assertTextContains("60.00")
         compose.onNodeWithText("Odómetro (km)").performTextInput("1650")

@@ -83,8 +83,10 @@ fun InterventionScreen(
     prefillTitle: String? = null,
     viewModel: NextDriveViewModel,
     onNavigateBack: () -> Unit,
-    onPickRefuel: () -> Unit = {}
+    onPickRefuel: () -> Unit = {},
+    scanner: suspend (android.content.Context, android.net.Uri) -> ScanResult = ReceiptScanner::scan
 ) {
+    var viewing by remember { mutableStateOf<Attachment?>(null) }
     val context = LocalContext.current
     val prefs = LocalUserPrefs.current
     val expenseToEdit by if (expenseId != null) viewModel.getExpenseById(expenseId).collectAsState(null) else remember { mutableStateOf(null) }
@@ -128,7 +130,7 @@ fun InterventionScreen(
             items = d.items; itvResult = d.itvResult; towTruck = d.towTruck; resolved = d.resolved; warranty = d.underWarranty
             reference = d.reference ?: ""
             place = e.workshop ?: ""
-            km = e.registeredKm?.toString() ?: ""
+            km = kmInput(e.registeredKm, prefs)
             dateMillis = e.dateMillis
             cost = if (e.totalCost != 0.0 || kind?.costRequired == true) "%.2f".format(Locale.US, e.totalCost) else ""
             itemized = e.isItemized
@@ -137,10 +139,10 @@ fun InterventionScreen(
             notes = e.comment ?: ""
             uris = e.attachedDocumentsUris?.split(",")?.filter { it.isNotBlank() } ?: emptyList()
             remind = e.hasReminder; reminderTouched = true
-            remindKm = e.reminderKm?.let { (it - (e.registeredKm ?: 0)).coerceAtLeast(0).toString() } ?: ""
+            remindKm = e.reminderKm?.let { kmInput((it - (e.registeredKm ?: 0)).coerceAtLeast(0), prefs) } ?: ""
             remindMonths = e.reminderTimePeriod?.toString() ?: ""
         } else {
-            km = vehicle?.currentKm?.toString() ?: ""
+            km = kmInput(vehicle?.currentKm, prefs)
         }
         initDone = true
     }
@@ -160,7 +162,7 @@ fun InterventionScreen(
                 } ?: ""
             } else {
                 val (rk, rm) = Interventions.defaultReminder(k, items, custom)
-                remindKm = if (rk > 0) rk.toString() else ""
+                remindKm = if (rk > 0) kmInput(rk, prefs) else ""
                 remindMonths = if (rm > 0) rm.toString() else ""
                 remind = k in setOf(InterventionKind.SEGURO, InterventionKind.IMPUESTO) || (k == InterventionKind.REVISION && items.isNotEmpty())
             }
@@ -181,13 +183,13 @@ fun InterventionScreen(
     fun save() {
         if (k == null) return
         // Los km solo se guardan si el tipo los muestra (un seguro o una multa no los llevan)
-        val kmVal = km.toIntOrNull()?.takeIf { k.kmRequired || k == InterventionKind.CONTROL }
+        val kmVal = parseKm(km, prefs, expenseToEdit?.registeredKm ?: vehicle?.currentKm)?.takeIf { k.kmRequired || k == InterventionKind.CONTROL }
         val typed = parseUserDecimal(cost)
         val total = if (itemized) Interventions.totalCost(null, parseUserDecimal(labor), parseUserDecimal(parts))
             else typed ?: if (!k.costRequired || (k == InterventionKind.REPARACION && warranty)) 0.0 else null
         val error = Interventions.validate(k, title, total, kmVal, itvResult)
         if (error != null) { Toast.makeText(context, I18n.tr(error), Toast.LENGTH_SHORT).show(); return }
-        val rKm = remindKm.toIntOrNull()?.takeIf { remind && it > 0 && kmVal != null && k.kmRequired }
+        val rKm = parseKm(remindKm, prefs, expenseToEdit?.let { e -> e.reminderKm?.minus(e.registeredKm ?: 0) })?.takeIf { remind && it > 0 && kmVal != null && k.kmRequired }
         val rMonths = remindMonths.toIntOrNull()?.takeIf { remind && it > 0 }
         // La fecha fijada desde Próximos se conserva si aquí no se toca el aviso
         val kept = expenseToEdit?.takeIf { remind && it.hasReminder && it.dateMillis == dateMillis && remindMonths == (it.reminderTimePeriod?.toString() ?: "") }?.reminderDateMillis
@@ -238,20 +240,18 @@ fun InterventionScreen(
             ExpenseHero(
                 color = accent, icon = k.icon(), title = k.label, vehicleName = vehicle?.let { holoDisplayName(it) } ?: "",
                 amount = if (itemized) formatMoney(shownTotal ?: 0.0, prefs) else cost,
-                amountLabel = "Importe (€)" + if (k.costRequired && !(k == InterventionKind.REPARACION && warranty)) "*" else "",
+                amountLabel = "Importe (${prefs.currencySymbol})" + if (k.costRequired && !(k == InterventionKind.REPARACION && warranty)) "*" else "",
                 onAmount = if (itemized) null else { v -> cost = v },
                 supporting = if (itemized) "Mano de obra y piezas" else if (!k.costRequired) "Opcional" else null,
                 onChangeKind = if (expenseId == null && initialKind == null) { { kind = null } } else null
             )
 
-            if (k.costRequired || k == InterventionKind.CONTROL) {
-                ReceiptScanCard(fuelMode = false, onResult = { r ->
-                    r.data.total?.let { cost = "%.2f".format(Locale.US, it); itemized = false }
-                    r.data.dateMillis?.let { dateMillis = it }
-                    r.data.station?.let { if (place.isBlank()) place = it }
-                    r.savedImageUri?.let { uris = uris + it }
-                })
-            }
+            ReceiptScanCard(fuelMode = false, scanner = scanner, onResult = { r ->
+                r.data.total?.let { cost = "%.2f".format(Locale.US, it); itemized = false }
+                r.data.dateMillis?.let { dateMillis = it }
+                r.data.station?.let { if (place.isBlank()) place = it }
+                r.savedImageUri?.let { uris = uris + it }
+            })
 
             if (k == InterventionKind.ITV) FormSection("Resultado", Icons.Default.FactCheck, accent) {
                 ItvResultPicker(itvResult) { itvResult = it.name }
@@ -286,7 +286,7 @@ fun InterventionScreen(
                 DateStrip(dateMillis, prefs, allowFuture = true) { dateMillis = it }
                 if (k.kmRequired || k == InterventionKind.CONTROL) OutlinedTextField(
                     value = km, onValueChange = { km = it.filter(Char::isDigit).take(7) },
-                    label = { Text("Kilómetros" + if (k.kmRequired) "*" else "") }, leadingIcon = { Icon(Icons.Default.Speed, null) },
+                    label = { Text((if (prefs.isMiles) "Millas" else "Kilómetros") + if (k.kmRequired) "*" else "") }, leadingIcon = { Icon(Icons.Default.Speed, null) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword), singleLine = true, modifier = Modifier.fillMaxWidth()
                 )
                 if (k.placeLabel != null) OutlinedTextField(
@@ -299,8 +299,8 @@ fun InterventionScreen(
             if (k == InterventionKind.REVISION || k == InterventionKind.REPARACION || k == InterventionKind.AVERIA) FormSection("Desglose", Icons.Default.Calculate, accent) {
                 SwitchRow("Desglosar mano de obra y piezas", checked = itemized, icon = Icons.Default.Build) { itemized = it }
                 if (itemized) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(labor, { labor = it }, label = { Text("Mano de obra (€)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, modifier = Modifier.weight(1f))
-                    OutlinedTextField(parts, { parts = it }, label = { Text("Piezas (€)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, modifier = Modifier.weight(1f))
+                    OutlinedTextField(labor, { labor = it }, label = { Text("Mano de obra (${prefs.currencySymbol})") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, modifier = Modifier.weight(1f))
+                    OutlinedTextField(parts, { parts = it }, label = { Text("Piezas (${prefs.currencySymbol})") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, modifier = Modifier.weight(1f))
                 }
             }
 
@@ -314,17 +314,9 @@ fun InterventionScreen(
                     label = { Text(if (k == InterventionKind.SEGURO) "Nº de póliza" else "Nº de expediente") }, singleLine = true, modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(notes, { notes = it }, label = { Text(if (k == InterventionKind.AVERIA) "Qué pasó (síntomas, diagnóstico)" else "Observaciones") }, minLines = 2, maxLines = 4, modifier = Modifier.fillMaxWidth())
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    OutlinedButton(onClick = { docLauncher.launch(arrayOf("application/pdf", "image/*")) }) {
-                        Icon(Icons.Default.AttachFile, null); Spacer(Modifier.width(6.dp)); Text("Adjuntar")
-                    }
-                    Spacer(Modifier.width(10.dp))
-                    if (uris.isNotEmpty()) {
-                        Text(if (uris.size == 1) "1 adjunto" else "${uris.size} adjuntos", color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f))
-                        TextButton(onClick = { uris = emptyList() }) { Text("Quitar") }
-                    }
-                }
             }
+
+            AttachmentsSection(uris, accent, onAdd = { docLauncher.launch(arrayOf("application/pdf", "image/*")) }, onOpen = { viewing = it }) { uris = uris - it }
 
             FormSection("Recordatorio", Icons.Default.NotificationsActive, accent) {
                 SwitchRow(
@@ -334,7 +326,7 @@ fun InterventionScreen(
                 if (remind) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (k.kmRequired) OutlinedTextField(
                         remindKm, { remindKm = it.filter(Char::isDigit); reminderTouched = true },
-                        label = { Text("Dentro de (km)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword), singleLine = true, modifier = Modifier.weight(1f)
+                        label = { Text("Dentro de (${prefs.distUnit})") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword), singleLine = true, modifier = Modifier.weight(1f)
                     )
                     OutlinedTextField(
                         remindMonths, { remindMonths = it.filter(Char::isDigit); reminderTouched = true },
@@ -344,6 +336,7 @@ fun InterventionScreen(
             }
         }
     }
+    viewing?.let { AttachmentViewer(it) { viewing = null } }
 }
 
 private fun monthsBetween(from: Long, to: Long): Int {

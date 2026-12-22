@@ -46,7 +46,7 @@ class AppGlassTest {
         val dao = AppDatabase.getDatabase(context).nextDriveDao()
         Thread { dao.insertVehicle(vehicle(1, model = "Prius+", brand = "Toyota").copy(year = 2010)); dao.insertVehicle(vehicle(2, model = "Golf", brand = "Volkswagen").copy(year = 2016)) }.apply { start(); join() }
         ActivityScenario.launch(MainActivity::class.java).use { s ->
-            compose.waitUntil(8000) { compose.onAllNodesWithText("P-02").fetchSemanticsNodes().isNotEmpty() }
+            compose.waitUntil(8000) { compose.onAllNodesWithTag("plaza-2").fetchSemanticsNodes().isNotEmpty() }
             repeat(10) { Thread.sleep(150); compose.waitForIdle() } // las fotos de fábrica se cargan en segundo plano
             val b = capture(s, "app_garaje")
             // Junto al menú y bajo él se ve el suelo oscuro del garaje, no el fondo claro del tema

@@ -59,13 +59,13 @@ fun SettingsScreen(
     onUpdatePref: (String, Any) -> Unit,
     onResetAppearance: () -> Unit,
     onNavigateToUserGuide: () -> Unit,
-    onNavigateBack: () -> Unit
+    onNavigateBack: () -> Unit,
+    onNavigateToLegal: (terms: Boolean) -> Unit = {}
 ) {
     val context = LocalContext.current
     val prefs = LocalUserPrefs.current
     val feedback = rememberFeedback()
     var showDeleteDialog by remember { mutableStateOf(false) }
-    var showPrivacyDialog by remember { mutableStateOf(false) }
     var showTrashDialog by remember { mutableStateOf(false) }
     var showResetDialog by remember { mutableStateOf(false) }
     var showCreditsDialog by remember { mutableStateOf(false) }
@@ -132,6 +132,19 @@ fun SettingsScreen(
             Spacer(Modifier.height(4.dp))
 
             // ------------------------------------------------------------ Apariencia
+            SectionHeader("Tu garaje", Icons.Default.Garage, Modifier.padding(horizontal = 16.dp))
+            SettingsCard {
+                var name by remember(prefs.ownerName.isEmpty()) { mutableStateOf(prefs.ownerName) }
+                OutlinedTextField(
+                    value = name, onValueChange = { name = it.take(24); onUpdatePref(PrefKeys.OWNER_NAME, name.trim()) },
+                    label = { Text("Tu nombre (opcional)") }, leadingIcon = { Icon(Icons.Default.Person, null) }, singleLine = true,
+                    supportingText = { Text(if (name.isBlank()) "Si lo pones, tu garaje llevará tu nombre" else "Garaje de ${name.trim()}") },
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(capitalization = androidx.compose.ui.text.input.KeyboardCapitalization.Words),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
+                )
+                ChoiceRow("Historial de gastos", HistoryView.entries.map { it.name to it.label }, prefs.historyView, Icons.Default.StackedBarChart) { onUpdatePref(PrefKeys.HISTORY_VIEW, it) }
+            }
+
             SectionHeader("Apariencia", Icons.Default.ColorLens, Modifier.padding(horizontal = 16.dp))
             SettingsCard {
                 ChoiceRow(
@@ -290,7 +303,7 @@ fun SettingsScreen(
                         Icon(Icons.Default.Radar, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                         Spacer(Modifier.width(16.dp))
                         Text("Radio de búsqueda inicial", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                        Text("${radius.roundToInt()} km", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                        Text(formatDistance(radius.roundToInt(), prefs), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
                     }
                     Slider(
                         value = radius, onValueChange = { radius = it }, valueRange = 5f..60f, steps = 10,
@@ -337,7 +350,8 @@ fun SettingsScreen(
                 ActionRow("Importar copia de seguridad", "Restaura un archivo JSON exportado", Icons.Default.Download) { importLauncher.launch(arrayOf("application/json")) }
                 val trashCount = deletedVehicles.size + deletedExpenses.size
                 ActionRow("Papelera de reciclaje", if (trashCount == 0) "Vacía" else "$trashCount elemento(s) para restaurar", Icons.Default.Restore) { showTrashDialog = true }
-                ActionRow("Política de privacidad", "Consulta cómo tratamos (o no) tus datos", Icons.Default.PrivacyTip) { showPrivacyDialog = true }
+                ActionRow("Política de privacidad", "Consulta cómo tratamos (o no) tus datos", Icons.Default.PrivacyTip) { onNavigateToLegal(false) }
+                ActionRow("Términos de uso", "Condiciones y avisos importantes", Icons.Default.Gavel) { onNavigateToLegal(true) }
                 ActionRow("Borrar todos los datos", "Acción destructiva e irreversible", Icons.Default.DeleteForever, tint = MaterialTheme.colorScheme.error) { showDeleteDialog = true }
             }
 
@@ -389,11 +403,17 @@ fun SettingsScreen(
             )
         }
         if (showTrashDialog) {
-            AlertDialog(onDismissRequest = { showTrashDialog = false }, properties = DialogProperties(usePlatformDefaultWidth = false), modifier = Modifier.fillMaxWidth(0.9f).fillMaxHeight(0.8f), title = { Text("Papelera de Reciclaje") }, text = { if (deletedVehicles.isEmpty() && deletedExpenses.isEmpty()) { Text("La papelera está vacía.") } else { LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) { items(deletedVehicles) { v -> Card { Row(modifier = Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) { Text("🚗 ${v.model}", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f)); IconButton(onClick = { viewModel.restoreVehicle(v); feedback(FeedbackType.SUCCESS) }) { Icon(Icons.Default.Restore, "Restaurar", tint = MaterialTheme.colorScheme.primary) }; IconButton(onClick = { viewModel.hardDeleteVehicle(v); feedback(FeedbackType.WARNING) }) { Icon(Icons.Default.DeleteForever, "Destruir", tint = MaterialTheme.colorScheme.error) } } } }; items(deletedExpenses) { e -> Card { Row(modifier = Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) { Text("🔧 ${e.title} (${e.totalCost}€)", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f)); IconButton(onClick = { viewModel.restoreExpense(e); feedback(FeedbackType.SUCCESS) }) { Icon(Icons.Default.Restore, "Restaurar", tint = MaterialTheme.colorScheme.primary) }; IconButton(onClick = { viewModel.hardDeleteExpense(e); feedback(FeedbackType.WARNING) }) { Icon(Icons.Default.DeleteForever, "Destruir", tint = MaterialTheme.colorScheme.error) } } } } } } }, confirmButton = { TextButton(onClick = { showTrashDialog = false }) { Text("Cerrar") } }, dismissButton = { if (deletedVehicles.isNotEmpty() || deletedExpenses.isNotEmpty()) { TextButton(onClick = { viewModel.emptyTrash(); feedback(FeedbackType.WARNING) }) { Text("Vaciar Todo", color = MaterialTheme.colorScheme.error) } } })
+            AlertDialog(onDismissRequest = { showTrashDialog = false }, properties = DialogProperties(usePlatformDefaultWidth = false), modifier = Modifier.fillMaxWidth(0.9f).fillMaxHeight(0.8f), title = { Text("Papelera de Reciclaje") }, text = { if (deletedVehicles.isEmpty() && deletedExpenses.isEmpty()) { Text("La papelera está vacía.") } else { LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) { items(deletedVehicles) { v -> Card { Row(modifier = Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) { Text("🚗 ${v.model}", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f)); IconButton(onClick = { viewModel.restoreVehicle(v); feedback(FeedbackType.SUCCESS) }) { Icon(Icons.Default.Restore, "Restaurar", tint = MaterialTheme.colorScheme.primary) }; IconButton(onClick = { viewModel.hardDeleteVehicle(v); feedback(FeedbackType.WARNING) }) { Icon(Icons.Default.DeleteForever, "Destruir", tint = MaterialTheme.colorScheme.error) } } } }; items(deletedExpenses) { e -> Card { Row(modifier = Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) { Text("🔧 ${e.title} (${formatMoney(e.totalCost, prefs)})", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f)); IconButton(onClick = { viewModel.restoreExpense(e); feedback(FeedbackType.SUCCESS) }) { Icon(Icons.Default.Restore, "Restaurar", tint = MaterialTheme.colorScheme.primary) }; IconButton(onClick = { viewModel.hardDeleteExpense(e); feedback(FeedbackType.WARNING) }) { Icon(Icons.Default.DeleteForever, "Destruir", tint = MaterialTheme.colorScheme.error) } } } } } } }, confirmButton = { TextButton(onClick = { showTrashDialog = false }) { Text("Cerrar") } }, dismissButton = { if (deletedVehicles.isNotEmpty() || deletedExpenses.isNotEmpty()) { TextButton(onClick = { viewModel.emptyTrash(); feedback(FeedbackType.WARNING) }) { Text("Vaciar Todo", color = MaterialTheme.colorScheme.error) } } })
         }
-        if (showPrivacyDialog) { AlertDialog(onDismissRequest = { showPrivacyDialog = false }, title = { Text("Política de Privacidad") }, text = { Text("NextDrive es una aplicación de gestión local...") }, confirmButton = { TextButton(onClick = { showPrivacyDialog = false }) { Text("Entendido") } }) }
-        if (showDeleteDialog) { AlertDialog(onDismissRequest = { showDeleteDialog = false }, title = { Text("¿BORRAR TODO?") }, text = { Text("Se eliminará todo tu garaje y gastos de forma irreversible.") }, confirmButton = { Button(onClick = { viewModel.deleteAllData(); showDeleteDialog = false; feedback(FeedbackType.WARNING) }, colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)) { Text("BORRAR") } }, dismissButton = { TextButton(onClick = { showDeleteDialog = false }) { Text("Cancelar") } }) }
+        if (showDeleteDialog) { AlertDialog(onDismissRequest = { showDeleteDialog = false }, title = { Text("¿BORRAR TODO?") }, text = { Text("Se eliminará todo tu garaje y gastos de forma irreversible.") }, confirmButton = { Button(onClick = { viewModel.deleteAllData(); wipePrivateFiles(context); onUpdatePref(PrefKeys.OWNER_NAME, ""); showDeleteDialog = false; feedback(FeedbackType.WARNING) }, colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)) { Text("BORRAR") } }, dismissButton = { TextButton(onClick = { showDeleteDialog = false }) { Text("Cancelar") } }) }
     }
+}
+
+/** Borra las copias que la app guarda de fotos, tickets y recortes (los archivos originales del usuario no se tocan). */
+internal fun wipePrivateFiles(context: Context) {
+    listOf(context.filesDir, context.cacheDir).forEach { java.io.File(it, "tickets").deleteRecursively() }
+    listOf("vehicles", "holo_cutouts").forEach { java.io.File(context.filesDir, it).deleteRecursively() }
+    context.filesDir.listFiles { f -> f.name.startsWith("vehicle_image_") }?.forEach { it.delete() }
 }
 
 private fun canScheduleExact(context: Context): Boolean =

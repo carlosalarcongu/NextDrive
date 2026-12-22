@@ -39,6 +39,12 @@ class ScannerFlowTest {
     private lateinit var dao: NextDriveDao
     private lateinit var vm: NextDriveViewModel
 
+    /** FileProvider recuerda en estático la carpeta privada, y Robolectric estrena carpeta en cada test. */
+    @Before fun forgetFolders() {
+        val cache = androidx.core.content.FileProvider::class.java.getDeclaredField("sCache").apply { isAccessible = true }.get(null) as MutableMap<*, *>
+        cache.clear()
+    }
+
     @Before fun setUp() { dao = inMemoryDb().nextDriveDao(); vm = NextDriveViewModel(dao); dao.insertVehicle(vehicle(1)) }
 
     private val ticketDate = Calendar.getInstance().apply { add(Calendar.DAY_OF_MONTH, -2); set(Calendar.HOUR_OF_DAY, 9); set(Calendar.MINUTE, 30) }.timeInMillis
@@ -76,7 +82,7 @@ class ScannerFlowTest {
         compose.onNodeWithText("56.28").assertExists()
         compose.onNodeWithText("35.42").assertExists()
         compose.onNodeWithText("1.589").assertExists()
-        compose.onNodeWithText("Ticket adjunto").assertExists()
+        compose.onNodeWithContentDescription("Quitar adjunto").assertExists()
 
         compose.onNodeWithText("GUARDAR").performClick()
         awaitUntil { dao.getAllExpensesSync().isNotEmpty() }
@@ -101,7 +107,7 @@ class ScannerFlowTest {
         pickPhoto()
         compose.waitUntil(3000) { compose.onAllNodesWithText("No parece un ticket de combustible", substring = true).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("119.90").assertExists()
-        compose.onNodeWithText("Ticket adjunto").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Quitar adjunto").assertDoesNotExist()
     }
 
     @Test fun `una foto sin importes explica como repetirla y no toca el formulario`() {
@@ -109,6 +115,17 @@ class ScannerFlowTest {
         pickPhoto()
         compose.waitUntil(3000) { compose.onAllNodesWithText("No se ha encontrado ningún importe", substring = true).fetchSemanticsNodes().isNotEmpty() }
         compose.onNode(hasText("Nombre (Ej: Repostaje Repsol)") and hasText("Repostaje")).assertExists()
+    }
+
+    @Test fun `un ticket ilegible queda adjunto y se guarda con el registro`() {
+        val uri = "content://com.carlosalarcongu.nextdrive.fileprovider/ticket_images/ticket_9.jpg"
+        show { ScanResult(ReceiptData(), uri) }
+        pickPhoto()
+        compose.waitUntil(3000) { compose.onAllNodesWithText("el ticket queda adjunto", substring = true).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithContentDescription("Quitar adjunto").assertExists()
+        compose.onNodeWithText("20 €").performClick()
+        compose.onNodeWithText("GUARDAR").performClick()
+        awaitUntil { dao.getAllExpensesSync().singleOrNull()?.attachedDocumentsUris == uri }
     }
 
     @Test fun `un error al leer la imagen se muestra sin cerrar la app`() {

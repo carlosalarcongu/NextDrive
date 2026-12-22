@@ -127,7 +127,7 @@ fun ForecastCard(forecast: YearForecast) {
                     modifier = Modifier.weight(1f)
                 )
                 Text(
-                    "${"%.2f".format(Locale.US, forecast.totalEstimated)} €",
+                    "${formatMoney(forecast.totalEstimated, LocalUserPrefs.current)}",
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.ExtraBold,
                     color = MaterialTheme.colorScheme.primary
@@ -161,13 +161,13 @@ fun ForecastCard(forecast: YearForecast) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Column {
                     Text("Gasto Realizado", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text("${"%.2f".format(Locale.US, forecast.actualSpent)} €", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
+                    Text("${formatMoney(forecast.actualSpent, LocalUserPrefs.current)}", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
                 }
 
                 if (isCurrentYear) {
                     Column(horizontalAlignment = Alignment.End) {
                         Text("Proyección Esperada", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text("+ ${"%.2f".format(Locale.US, forecast.projectedExtra)} €", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold, color = Color(0xFFFF9800))
+                        Text("+ ${formatMoney(forecast.projectedExtra, LocalUserPrefs.current)}", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold, color = Color(0xFFFF9800))
                     }
                 } else {
                     Column(horizontalAlignment = Alignment.End) {

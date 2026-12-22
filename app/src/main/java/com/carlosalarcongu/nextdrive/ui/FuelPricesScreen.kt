@@ -74,6 +74,8 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import androidx.compose.ui.text.style.TextAlign
+import kotlinx.coroutines.launch
 import org.json.JSONObject
 import org.osmdroid.config.Configuration
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory
@@ -161,8 +163,39 @@ data class GasStationData(
     val price95: Double, val price98: Double, val priceDiesel: Double, val priceElectric: Double,
     val distanceMeters: Float,
     val address: String = "",
-    val schedule: String = ""
+    val schedule: String = "",
+    /** Datos de recarga si es una estación eléctrica. */
+    val charge: ChargeStation? = null
 )
+
+internal fun ChargeStation.asStation() = GasStationData(
+    name = name, brand = operator, lat = lat, lon = lon, price95 = 0.0, price98 = 0.0, priceDiesel = 0.0, priceElectric = pricePerKwh ?: 0.0,
+    distanceMeters = distanceMeters, address = address, schedule = if (open24h) "24 h" else "", charge = this
+)
+
+/** "3 de 8 libres · hasta 50 kW · CCS2, Tipo 2" */
+internal fun chargeSummary(c: ChargeStation): String = listOfNotNull(
+    "${c.available} de ${c.total} libres", c.maxKw?.let { "hasta ${formatNumber(it, if (it % 1.0 == 0.0) 0 else 1)} kW" }, c.connectors.takeIf { it.isNotEmpty() }?.joinToString(", ")
+).joinToString(" · ")
+
+/** Marcador de recarga: rayo verde (libre), naranja (ocupado) o gris (sin servicio o sin dato); los grupos llevan su número. */
+private fun createChargeDrawable(context: Context, m: ChargeMarker): Drawable {
+    val d = context.resources.displayMetrics.density
+    val size = ((if (m.isCluster) 44 else 34) * d).toInt()
+    val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888); val canvas = Canvas(bmp); val c = size / 2f
+    val p = Paint(Paint.ANTI_ALIAS_FLAG)
+    p.color = when { m.isCluster -> 0xFF00838F.toInt(); m.status == "AVAILABLE" -> 0xFF2E7D32.toInt(); m.status == "CHARGING" || m.status == "RESERVED" -> 0xFFEF6C00.toInt(); else -> 0xFF607D8B.toInt() }
+    canvas.drawCircle(c, c, c - d, p)
+    p.style = Paint.Style.STROKE; p.strokeWidth = 2 * d; p.color = android.graphics.Color.WHITE; canvas.drawCircle(c, c, c - 2 * d, p); p.style = Paint.Style.FILL
+    if (m.isCluster) {
+        p.textAlign = Paint.Align.CENTER; p.typeface = Typeface.DEFAULT_BOLD; p.textSize = (if (m.chargers > 999) 11 else 14) * d
+        canvas.drawText(m.chargers.toString(), c, c + p.textSize * 0.36f, p)
+    } else {
+        val u = size / 34f
+        canvas.drawPath(Path().apply { moveTo(19 * u, 7 * u); lineTo(10 * u, 19 * u); lineTo(16 * u, 19 * u); lineTo(14 * u, 27 * u); lineTo(24 * u, 14.5f * u); lineTo(17.5f * u, 14.5f * u); close() }, p)
+    }
+    return BitmapDrawable(context.resources, bmp)
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -250,20 +283,56 @@ fun FuelPricesScreen(onNavigateToSettings: () -> Unit) {
         }
     }
 
+    // RECARGA ELÉCTRICA (REVE): el listado pide lo más cercano; el mapa, solo la zona visible
+    val electric = sortBy == "Eléctrico"
+    var chargeList by remember { mutableStateOf<List<ChargeStation>?>(null) }
+    var chargeError by remember { mutableStateOf(false) }
+    var chargeMarkers by remember { mutableStateOf<List<ChargeMarker>>(emptyList()) }
+    var mapView by remember { mutableStateOf<Pair<GeoBox, Double>?>(null) }
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(electric, viewMode, userLocation, searchRadiusKm, refreshTrigger) {
+        val loc = userLocation
+        if (!electric || loc == null || viewMode != "LISTA") return@LaunchedEffect
+        kotlinx.coroutines.delay(350) // mientras se arrastra el radio no se consulta
+        chargeList = null; chargeError = false
+        withContext(Dispatchers.IO) { runCatching { ChargingRadar.nearest(loc.latitude, loc.longitude, searchRadiusKm.toDouble(), ::radarHttpPost) } }
+            .onSuccess { chargeList = it }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it; chargeError = true }
+    }
+    LaunchedEffect(electric, mapView, refreshTrigger) {
+        val (box, zoom) = mapView ?: return@LaunchedEffect
+        if (!electric) return@LaunchedEffect
+        withContext(Dispatchers.IO) { runCatching { ChargingRadar.markers(box, zoom, ::radarHttpPost, RadarCache(File(context.cacheDir, "radar"), maxAgeMs = 24 * 60 * 60 * 1000L)) } }
+            .onSuccess { chargeMarkers = it; chargeError = false }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it; chargeError = true }
+    }
+
     // FILTRADO INSTANTÁNEO POR RADIO Y TIPO
     val visibleStations = remember(sortBy, searchRadiusKm, stations) { FuelRadar.visible(stations, sortBy, searchRadiusKm) }
     // Estación tocada: saca el GPS con "Poner rumbo"; una segunda pulsación abre la navegación
     var routeTo by remember { mutableStateOf<GasStationData?>(null) }
-    LaunchedEffect(visibleStations) { if (routeTo !in visibleStations) routeTo = null }
+    LaunchedEffect(visibleStations, electric) { if (routeTo?.charge != null != electric || (!electric && routeTo !in visibleStations)) routeTo = null }
     val onStationTap: (GasStationData) -> Unit = { st ->
         if (routeTo == st) navigateToStation(context, st)
         else { routeTo = st; FeedbackEngine.perform(context, currentPrefs, FeedbackType.SELECT) }
+    }
+    val onChargeTap: (ChargeMarker) -> Unit = { m ->
+        val loc = userLocation
+        val near = GasStationData(m.name, "", m.lat, m.lon, 0.0, 0.0, 0.0, 0.0, loc?.let { FuelRadar.distanceMeters(it.latitude, it.longitude, m.lat, m.lon) } ?: 0f,
+            charge = ChargeStation(m.id!!, m.name, "", "", m.lat, m.lon, m.chargers, if (m.status == "AVAILABLE") 1 else 0, emptyList(), null, null, false, 0f))
+        if (routeTo?.charge?.id == m.id) navigateToStation(context, near)
+        else {
+            routeTo = near; FeedbackEngine.perform(context, currentPrefs, FeedbackType.SELECT)
+            // El precio, la potencia y los conectores llegan al pedir su ficha
+            if (!m.id.startsWith("geo_")) scope.launch {
+                val full = withContext(Dispatchers.IO) { runCatching { ChargingRadar.station(m.id, loc?.latitude ?: m.lat, loc?.longitude ?: m.lon, ::radarHttpGet) }.getOrNull() }
+                if (full != null && routeTo?.charge?.id == m.id) routeTo = full.asStation()
+            }
+        }
     }
     val summary = remember(visibleStations, sortBy) { FuelRadar.summary(visibleStations, sortBy) }
 
     val prefs = LocalUserPrefs.current // Pillamos preferencias para saber si ocultar controles
     val bottomSpace = LocalBottomSpace.current
-    val showMap = viewMode == "MAPA" && hasLocationPermission && loadError == null && !isLoading
+    val showMap = viewMode == "MAPA" && hasLocationPermission && if (electric) userLocation != null else (loadError == null && !isLoading)
     // El mapa ocupa toda la pantalla, también bajo el menú; los controles flotan encima
     Box(Modifier.fillMaxSize().clipToBounds()) {
         if (showMap) {
@@ -279,6 +348,13 @@ fun FuelPricesScreen(onNavigateToSettings: () -> Unit) {
                         maxZoomLevel = 19.0
                         controller.setZoom(14.0)
                         zoomController.setVisibility(CustomZoomButtonsController.Visibility.NEVER)
+                        // La zona visible, medio segundo después de dejar de moverse
+                        fun report() { val b = boundingBox; if (b.latNorth > b.latSouth) mapView = GeoBox(b.latNorth, b.lonEast, b.latSouth, b.lonWest) to zoomLevelDouble }
+                        addMapListener(org.osmdroid.events.DelayedMapListener(object : org.osmdroid.events.MapListener {
+                            override fun onScroll(e: org.osmdroid.events.ScrollEvent?): Boolean { report(); return false }
+                            override fun onZoom(e: org.osmdroid.events.ZoomEvent?): Boolean { report(); return false }
+                        }, 500))
+                        addOnFirstLayoutListener { _, _, _, _, _ -> report() }
                         onResume()
                     }
                 },
@@ -301,6 +377,17 @@ fun FuelPricesScreen(onNavigateToSettings: () -> Unit) {
                     if (map.tag != centerKey) { map.controller.setCenter(centerPoint); map.tag = centerKey }
                     if (userLocation != null) map.overlays.add(Marker(map).apply { position = centerPoint; icon = ContextCompat.getDrawable(context, android.R.drawable.ic_menu_mylocation); setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER) })
 
+                    if (electric) chargeMarkers.forEach { m ->
+                        map.overlays.add(Marker(map).apply {
+                            position = GeoPoint(m.lat, m.lon); title = m.name
+                            icon = createChargeDrawable(context, m)
+                            setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
+                            setOnMarkerClickListener { _, _ ->
+                                if (m.isCluster) map.controller.animateTo(GeoPoint(m.lat, m.lon), (map.zoomLevelDouble + 2).coerceAtMost(18.5), 450L) else onChargeTap(m)
+                                true
+                            }
+                        })
+                    }
                     visibleStations.forEach { station ->
                         val currentPrice = when(mapFuelType) { "Diésel" -> station.priceDiesel; "Eléctrico" -> station.priceElectric; else -> station.price95 }
                         if (currentPrice > 0.0) {
@@ -345,7 +432,7 @@ fun FuelPricesScreen(onNavigateToSettings: () -> Unit) {
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp).fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("Radio: ${searchRadiusKm.toInt()} km", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelSmall)
+                        Text("Radio: ${formatDistance(searchRadiusKm.toInt(), prefs)}", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelSmall)
                         Spacer(modifier = Modifier.width(12.dp))
                         Slider(
                             value = searchRadiusKm,
@@ -366,14 +453,18 @@ fun FuelPricesScreen(onNavigateToSettings: () -> Unit) {
                         FilterChip(selected = mapFuelType == "Eléctrico", onClick = { mapFuelType = "Eléctrico"; sortBy = "Eléctrico" }, label = { Text("Eléctrico", color = if (mapFuelType == "Eléctrico") Color(0xFF00BCD4) else Color.Unspecified) })
                     }
                 }
+                if (electric) Text(
+                    if (chargeError) "No se han podido cargar los puntos de recarga" else "Puntos de recarga reales · REVE (Ministerio y Red Eléctrica)", style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center,
+                    modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 6.dp).background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.88f), RoundedCornerShape(12.dp)).padding(horizontal = 10.dp, vertical = 4.dp)
+                )
             } else Box(Modifier.weight(1f).fillMaxWidth()) {
                 if (!hasLocationPermission) {
                     RadarMessage("Activa la ubicación", "El radar necesita saber dónde estás para buscar las gasolineras más baratas cerca de ti.", "Permitir ubicación") {
                         permisoGPSLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
                     }
-                } else if (loadError != null) {
+                } else if (loadError != null && !electric) {
                     RadarMessage("Sin precios", loadError!!, "Reintentar") { loadError = null; refreshTrigger++ }
-                } else if (isLoading) {
+                } else if (isLoading && !electric) {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { SpeedometerLoader() }
                 } else {
                     Column(modifier = Modifier.fillMaxSize()) {
@@ -386,6 +477,11 @@ fun FuelPricesScreen(onNavigateToSettings: () -> Unit) {
                             }
                         }
                         LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = (if (routeTo != null) 150.dp else 16.dp) + bottomSpace), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            if (electric) {
+                                item { ChargeHeader(chargeList, chargeError, searchRadiusKm.toInt()) { refreshTrigger++ } }
+                                items(chargeList.orEmpty(), key = { it.id }) { c -> c.asStation().let { st -> GasStationCard(st, sortBy, selected = routeTo?.charge?.id == c.id) { if (routeTo?.charge?.id == c.id) navigateToStation(context, st) else { routeTo = st; FeedbackEngine.perform(context, currentPrefs, FeedbackType.SELECT) } } } }
+                                return@LazyColumn
+                            }
                             item { RadarSummaryCard(summary, sortBy, pricesDay, searchRadiusKm.toInt()) }
                             items(visibleStations) { station -> GasStationCard(station, sortBy, selected = routeTo == station) { onStationTap(station) } }
                         }
@@ -394,7 +490,7 @@ fun FuelPricesScreen(onNavigateToSettings: () -> Unit) {
             }
         }
         RoutePopup(
-            station = routeTo.takeIf { !isLoading && loadError == null }, fuel = sortBy,
+            station = routeTo.takeIf { electric || (!isLoading && loadError == null) }, fuel = sortBy,
             onGo = { navigateToStation(context, it) }, onClose = { routeTo = null },
             modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = bottomSpace)
         )
@@ -481,9 +577,13 @@ internal fun RoutePopup(station: GasStationData?, fuel: String, onGo: (GasStatio
                     Text(st.name, color = Color.White, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     val price = FuelRadar.priceFor(st, fuel)
                     Text(
-                        listOfNotNull(if (price > 0) formatUnitPrice(price, prefs) else null, "A ${stationDistance(st)} de ti").joinToString(" · "),
+                        listOfNotNull(if (price > 0) formatUnitPrice(price, prefs, if (st.charge != null) "kWh" else prefs.volUnit, "€") else null, "A ${stationDistance(st)} de ti").joinToString(" · "),
                         color = Color.White.copy(alpha = 0.8f), style = MaterialTheme.typography.bodyMedium, maxLines = 1
                     )
+                    st.charge?.let { c ->
+                        Text(chargeSummary(c), color = Color.White.copy(alpha = 0.8f), style = MaterialTheme.typography.bodySmall, maxLines = 2)
+                        if (c.operator.isNotBlank()) Text(c.operator, color = Color.White.copy(alpha = 0.6f), style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
                 }
                 IconButton(onClick = onClose) { Icon(Icons.Default.Close, I18n.tr("Cerrar"), tint = Color.White.copy(alpha = 0.7f)) }
             }
@@ -501,8 +601,8 @@ internal fun RoutePopup(station: GasStationData?, fuel: String, onGo: (GasStatio
     }
 }
 
-private fun stationDistance(st: GasStationData) =
-    if (st.distanceMeters > 1000) "%.1f km".format(st.distanceMeters / 1000) else "${st.distanceMeters.toInt()} m"
+@Composable
+private fun stationDistance(st: GasStationData) = formatMeters(st.distanceMeters, LocalUserPrefs.current)
 
 @Composable
 private fun RadarMessage(title: String, text: String, action: String, onAction: () -> Unit) {
@@ -515,6 +615,29 @@ private fun RadarMessage(title: String, text: String, action: String, onAction: 
     }
 }
 
+/** Cabecera del listado de recarga: cuántos hay, el más barato con precio público y de dónde salen. */
+@Composable
+internal fun ChargeHeader(list: List<ChargeStation>?, error: Boolean, radiusKm: Int, onRetry: () -> Unit) {
+    val prefs = LocalUserPrefs.current
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(14.dp)) {
+            when {
+                error -> { Text("No se han podido cargar los puntos de recarga"); TextButton(onClick = onRetry) { Text("Reintentar") } }
+                list == null -> Row(verticalAlignment = Alignment.CenterVertically) { CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp); Spacer(Modifier.width(10.dp)); Text("Buscando puntos de recarga…") }
+                list.isEmpty() -> Text("No hay puntos de recarga en ${formatDistance(radiusKm, prefs)}. Amplía el radio.")
+                else -> {
+                    Text("Los ${list.size} puntos de recarga más cercanos", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                    list.filter { it.pricePerKwh != null }.minByOrNull { it.pricePerKwh!! }?.let {
+                        Text("Más barato: ${it.name} · ${formatUnitPrice(it.pricePerKwh!!, prefs, "kWh", "€")}", style = MaterialTheme.typography.bodySmall)
+                    }
+                    Text("Precio publicado por cada operador; puede variar según la tarifa o la app de pago. Hay más puntos en el mapa.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            Text("Fuente: REVE · Ministerio para la Transición Ecológica y Red Eléctrica", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
+        }
+    }
+}
+
 /** Resumen sobre la lista: la más barata, la media de la zona y el ahorro de llenar el depósito. */
 @Composable
 internal fun RadarSummaryCard(summary: RadarSummary, fuel: String, pricesDay: String?, radiusKm: Int) {
@@ -523,19 +646,18 @@ internal fun RadarSummaryCard(summary: RadarSummary, fuel: String, pricesDay: St
         Column(Modifier.padding(14.dp)) {
             if (summary.cheapest == null) {
                 Text(
-                    if (fuel == "Eléctrico") "El Ministerio no publica precios de recarga eléctrica: no hay datos oficiales que mostrar."
-                    else "Ninguna estación vende $fuel en $radiusKm km. Amplía el radio.",
+                    "Ninguna estación vende $fuel en ${formatDistance(radiusKm, prefs)}. Amplía el radio.",
                     style = MaterialTheme.typography.bodyMedium
                 )
             } else {
-                Text("${summary.count} estaciones en $radiusKm km", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("${summary.count} estaciones en ${formatDistance(radiusKm, prefs)}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(
-                    "Más barata: ${summary.cheapest.name} · ${formatUnitPrice(FuelRadar.priceFor(summary.cheapest, fuel), prefs)}",
+                    "Más barata: ${summary.cheapest.name} · ${formatUnitPrice(FuelRadar.priceFor(summary.cheapest, fuel), prefs, symbol = "€")}",
                     style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold
                 )
-                summary.average?.let { Text("Media de la zona: ${formatUnitPrice(it, prefs)}", style = MaterialTheme.typography.bodySmall) }
+                summary.average?.let { Text("Media de la zona: ${formatUnitPrice(it, prefs, symbol = "€")}", style = MaterialTheme.typography.bodySmall) }
                 summary.savingPerTank?.takeIf { it >= 0.5 }?.let {
-                    Text("Ahorras ${formatMoney(it, prefs)} por depósito de 50 L frente a la media", style = MaterialTheme.typography.bodySmall, color = LocalStatusColors.current.ok)
+                    Text("Ahorras ${formatNumber(it, 2)} € por depósito de ${formatVolume(50.0, prefs)} frente a la media", style = MaterialTheme.typography.bodySmall, color = LocalStatusColors.current.ok)
                 }
             }
             pricesDay?.let { Text("Fuente: $it", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp)) }
@@ -546,7 +668,7 @@ internal fun RadarSummaryCard(summary: RadarSummary, fuel: String, pricesDay: St
 @Composable
 fun GasStationCard(station: GasStationData, highlightedSort: String, selected: Boolean = false, onClick: () -> Unit = {}) {
     val brandColor = getBrandColor(station.brand)
-    val isElectricOnly = station.priceElectric > 0 && station.price95 == 0.0
+    val isElectricOnly = station.charge != null
 
     Card(
         onClick = onClick, modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
@@ -575,7 +697,14 @@ fun GasStationCard(station: GasStationData, highlightedSort: String, selected: B
                 if (station.price95 > 0.0) PriceTag("Gasolina 95", "${station.price95}€", highlightedSort == "Gasolina 95", false, station.price95)
                 if (station.price98 > 0.0) PriceTag("Gasolina 98", "${station.price98}€", highlightedSort == "Gasolina 98", false, station.price98)
                 if (station.priceDiesel > 0.0) PriceTag("Diésel", "${station.priceDiesel}€", highlightedSort == "Diésel", false, station.priceDiesel)
-                if (station.priceElectric > 0.0) PriceTag("Recarga", "${station.priceElectric}€/kWh", highlightedSort == "Eléctrico", true, station.priceElectric)
+                station.charge?.let { c ->
+                    if (station.priceElectric > 0.0) PriceTag("Recarga", formatUnitPrice(station.priceElectric, LocalUserPrefs.current, "kWh", "€"), true, true, station.priceElectric)
+                    Column(Modifier.weight(1f).padding(8.dp)) {
+                        Text(chargeSummary(c), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = if (c.available > 0) LocalStatusColors.current.ok else LocalStatusColors.current.warn)
+                        if (station.priceElectric <= 0.0) Text("El operador no publica el precio", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        if (c.operator.isNotBlank()) Text(c.operator, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
             }
         }
     }

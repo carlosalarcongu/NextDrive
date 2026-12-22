@@ -7,6 +7,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -108,7 +109,7 @@ fun AddVehicleScreen(vehicleId: Long? = null, viewModel: NextDriveViewModel, onN
             licensePlate = vehicleToEdit!!.licensePlate ?: ""
             vin = vehicleToEdit!!.vin ?: ""
             year = vehicleToEdit!!.year?.toString() ?: ""
-            currentKm = vehicleToEdit!!.currentKm?.toString() ?: ""
+            currentKm = kmInput(vehicleToEdit!!.currentKm, prefs)
             fuelType = vehicleToEdit!!.fuelType ?: "Gasolina"
             acquisitionCost = vehicleToEdit!!.acquisitionCost?.toString() ?: ""
             isDailyUse = vehicleToEdit!!.isDailyUse
@@ -138,40 +139,46 @@ fun AddVehicleScreen(vehicleId: Long? = null, viewModel: NextDriveViewModel, onN
             // HOLOGRAMA EN VIVO: se actualiza con cada cambio de foto, marca, modelo, año o color
             val pickPhoto = { imageLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
             val hasDesign = photoUri != null || model.isNotBlank()
-            Box(
-                Modifier.fillMaxWidth().height(200.dp).clip(RoundedCornerShape(16.dp))
-                    .background(if (hasDesign) HoloBackground else MaterialTheme.colorScheme.surfaceVariant).clickable(onClick = pickPhoto),
-                contentAlignment = Alignment.Center
-            ) {
-                if (hasDesign) {
-                    VehicleHologram(
+            // Foto y color en un solo recuadro: cómo se verá el coche, su foto y su pintura
+            Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp)) {
+                Box(
+                    Modifier.fillMaxWidth().height(210.dp).background(HoloBackground).clickable(onClickLabel = tr("Añadir foto"), onClick = pickPhoto),
+                    contentAlignment = Alignment.Center
+                ) {
+                    val tint = parseHoloColor(selectedColorHex) ?: HoloCyan
+                    if (hasDesign) VehicleHologram(
                         vehicle = Vehicle(brand = brand, model = model, year = year.toIntOrNull(), imageUri = photoUri),
-                        tint = parseHoloColor(selectedColorHex) ?: HoloCyan, interactive = false, modifier = Modifier.fillMaxSize()
-                    )
-                } else Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(Icons.Default.AddAPhoto, contentDescription = null, modifier = Modifier.size(40.dp), tint = MaterialTheme.colorScheme.primary)
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text("Añadir Foto desde Galería", style = MaterialTheme.typography.labelMedium)
+                        tint = tint, interactive = false, modifier = Modifier.fillMaxSize()
+                    ) else Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(16.dp)) {
+                        Icon(Icons.Default.AddAPhoto, contentDescription = null, modifier = Modifier.size(44.dp), tint = tint)
+                        Spacer(Modifier.height(8.dp))
+                        Text("Toca para añadir una foto, o elige marca y modelo", style = MaterialTheme.typography.bodyMedium, color = Color.White, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    }
                 }
-            }
-            if (photoOutdated) {
-                Text("Has cambiado de modelo: el holograma pasa a ser el del nuevo y se quita la foto anterior.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                TextButton(onClick = { keepPhoto = true }) { Text("Conservar mi foto") }
-            }
-            if (hasDesign) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = pickPhoto, modifier = Modifier.weight(1f)) {
-                    Icon(Icons.Default.AddAPhoto, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(if (photoUri != null) "Cambiar foto" else "Añadir foto")
-                }
-                if (photoUri != null) OutlinedButton(onClick = { customImageUri = null }, modifier = Modifier.weight(1f)) {
-                    Icon(Icons.Default.Delete, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.error); Spacer(Modifier.width(6.dp)); Text("Quitar foto", color = MaterialTheme.colorScheme.error)
-                }
-            }
-
-            Text("O selecciona un color (si no hay foto):", style = MaterialTheme.typography.labelLarge, modifier = Modifier.align(Alignment.Start))
-            Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                vehicleColors.forEach { hex ->
-                    Box(modifier = Modifier.size(40.dp).clip(CircleShape).background(Color(android.graphics.Color.parseColor(hex))).clickable { selectedColorHex = hex }, contentAlignment = Alignment.Center) {
-                        if (selectedColorHex == hex) Icon(Icons.Default.Check, contentDescription = "Elegido", tint = if (hex == "#F5F5F5") Color.Black else Color.White)
+                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    if (photoOutdated) {
+                        Text("Has cambiado de modelo: el holograma pasa a ser el del nuevo y se quita la foto anterior.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        TextButton(onClick = { keepPhoto = true }) { Text("Conservar mi foto") }
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilledTonalButton(onClick = pickPhoto, modifier = Modifier.weight(1f)) {
+                            Icon(Icons.Default.AddAPhoto, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(if (photoUri != null) "Cambiar foto" else "Añadir foto")
+                        }
+                        if (photoUri != null) OutlinedButton(onClick = { customImageUri = null }, modifier = Modifier.weight(1f)) {
+                            Icon(Icons.Default.Delete, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.error); Spacer(Modifier.width(6.dp)); Text("Quitar foto", color = MaterialTheme.colorScheme.error)
+                        }
+                    }
+                    Text("Color del vehículo", style = MaterialTheme.typography.labelLarge)
+                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        vehicleColors.forEach { hex ->
+                            val on = selectedColorHex == hex
+                            Box(
+                                Modifier.size(44.dp).clip(CircleShape).background(Color(android.graphics.Color.parseColor(hex)))
+                                    .border(if (on) 3.dp else 1.dp, if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.5f), CircleShape)
+                                    .clickable { selectedColorHex = if (on) null else hex },
+                                contentAlignment = Alignment.Center
+                            ) { if (on) Icon(Icons.Default.Check, contentDescription = tr("Elegido"), tint = if (hex == "#F5F5F5") Color.Black else Color.White) }
+                        }
                     }
                 }
             }
@@ -229,7 +236,7 @@ fun AddVehicleScreen(vehicleId: Long? = null, viewModel: NextDriveViewModel, onN
                 OutlinedTextField(
                     value = currentKm,
                     onValueChange = { currentKm = it.filter { char -> char.isDigit() } },
-                    label = { Text("Odómetro (${prefs.unitDist.take(2).uppercase()})") },
+                    label = { Text("Odómetro (${prefs.distUnit})") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.weight(1f)
                 )
@@ -246,7 +253,7 @@ fun AddVehicleScreen(vehicleId: Long? = null, viewModel: NextDriveViewModel, onN
             OutlinedTextField(
                 value = acquisitionCost,
                 onValueChange = { acquisitionCost = it.filter { char -> char.isDigit() || char == '.' } },
-                label = { Text("Coste de Adquisición (${prefs.unitCurr.take(1)})") },
+                label = { Text("Coste de Adquisición (${prefs.currencySymbol})") },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 modifier = Modifier.fillMaxWidth()
             )
@@ -304,7 +311,7 @@ fun AddVehicleScreen(vehicleId: Long? = null, viewModel: NextDriveViewModel, onN
                         licensePlate = licensePlate.ifBlank { null },
                         vin = vin.ifBlank { null },
                         year = year.toIntOrNull(),
-                        currentKm = currentKm.toIntOrNull(),
+                        currentKm = parseKm(currentKm, prefs, vehicleToEdit?.currentKm),
                         acquisitionCost = acquisitionCost.toDoubleOrNull(),
                         fuelType = fuelType,
                         isDailyUse = isDailyUse,

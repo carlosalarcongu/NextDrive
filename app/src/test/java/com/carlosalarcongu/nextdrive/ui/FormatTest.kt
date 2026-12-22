@@ -37,13 +37,13 @@ class FormatTest {
     @Test fun `precio unitario con tres decimales y unidad`() {
         assertEquals("1,659 €/L", formatUnitPrice(1.659, euros))
         Locale.setDefault(Locale.US)
-        assertEquals("3.100 $/gal", formatUnitPrice(3.1, usa))
+        assertEquals("11.735 $/gal", formatUnitPrice(3.1, usa))
     }
 
     @Test fun `distancia con la unidad elegida y nulos como cero`() {
         assertEquals("12.500 km", formatDistance(12500, euros))
         assertEquals("0 km", formatDistance(null, euros))
-        assertEquals("80 mi", formatDistance(80, usa))
+        assertEquals("50 mi", formatDistance(80, usa))
     }
 
     @Test fun `metros cortos y largos en sistema metrico e imperial`() {
@@ -84,5 +84,22 @@ class FormatTest {
         assertEquals("€", euros.currencySymbol); assertEquals("km", euros.distUnit); assertEquals("L", euros.volUnit)
         assertEquals("$", usa.currencySymbol); assertEquals("mi", usa.distUnit); assertEquals("gal", usa.volUnit)
         assertTrue(usa.isMiles && usa.isGallons)
+    }
+
+    @Test fun `las millas y los galones son una conversion y no solo un rotulo`() {
+        java.util.Locale.setDefault(java.util.Locale.US)
+        assertEquals("0.193 $/mi", formatUnitPrice(0.12, usa, usa.distUnit))
+        assertEquals(161, unitToKm(100, usa)); assertEquals(100, kmToUnit(161, usa))
+        assertEquals(37.854, unitToLiters(10.0, usa), 0.001); assertEquals(10.0, litersToUnit(37.85411784, usa), 1e-6)
+        assertEquals(1.5, unitPriceToLiter(literPriceToUnit(1.5, usa), usa), 1e-9)
+        assertEquals("2.6 gal/100 mi", formatConsumption(6.0, usa))
+        assertEquals(100, unitToKm(100, euros)); assertEquals(40.0, unitToLiters(40.0, euros), 0.0)
+    }
+
+    @Test fun `ir y volver de millas no pierde el dato`() {
+        for (mi in 0..300_000 step 37) assertEquals(mi, kmToUnit(unitToKm(mi, usa), usa))
+        // Abrir y guardar sin tocar el campo devuelve los kilómetros exactos
+        for (km in 0..5000) assertEquals(km, parseKm(kmInput(km, usa), usa, km))
+        assertEquals(null, parseKm("", usa, 12)); assertEquals("", kmInput(null, usa))
     }
 }

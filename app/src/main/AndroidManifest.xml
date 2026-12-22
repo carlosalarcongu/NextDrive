@@ -55,6 +55,61 @@
         <receiver android:name=".ui.ReminderReceiver" android:exported="false" />
         <receiver android:name=".ui.ParkingReceiver" android:exported="false" />
 
+        <!-- Ventana pequeña que abren los widgets de aparcar y de kilómetros -->
+        <activity
+            android:name=".widget.QuickActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:taskAffinity=""
+            android:theme="@style/Theme.NextDrive.Quick"
+            android:windowSoftInputMode="adjustResize" />
+        <receiver android:name=".widget.WidgetActionReceiver" android:exported="false" />
+        <receiver
+            android:name=".widget.RefuelWidget"
+            android:exported="false"
+            android:label="@string/widget_refuel">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_refuel" />
+        </receiver>
+        <receiver
+            android:name=".widget.ParkWidget"
+            android:exported="false"
+            android:label="@string/widget_park">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_park" />
+        </receiver>
+        <receiver
+            android:name=".widget.KmWidget"
+            android:exported="false"
+            android:label="@string/widget_km">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_km" />
+        </receiver>
+        <receiver
+            android:name=".widget.GarageWidget"
+            android:exported="false"
+            android:label="@string/widget_garage">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_garage" />
+        </receiver>
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

@@ -42,8 +42,9 @@ object ReceiptScanner {
 
     /** Reconoce el texto de la imagen (en el propio móvil, sin conexión) y lo interpreta. */
     suspend fun scan(context: Context, imageUri: Uri): ScanResult {
-        val rows = recognizeRows(context, imageUri)
+        // Primero se guarda: aunque no se lea nada, la foto del ticket queda adjunta
         val saved = withContext(Dispatchers.IO) { runCatching { keepCopy(context, imageUri) }.getOrNull() }
+        val rows = runCatching { recognizeRows(context, imageUri) }.getOrElse { if (saved == null) throw it else emptyList() }
         return ScanResult(ReceiptParser.parse(rows), saved)
     }
 
@@ -137,8 +138,12 @@ fun ReceiptScanCard(
             val result = runCatching { scanner(context, uri) }
             state = result.fold(
                 onSuccess = { r ->
-                    if (r.data.isEmpty) ScanState.Failed("No se ha encontrado ningún importe. Prueba con más luz y el ticket estirado.")
-                    else { onResult(r); feedback(FeedbackType.SUCCESS); ScanState.Done(r.data) }
+                    if (!r.data.isEmpty || r.savedImageUri != null) onResult(r)
+                    when {
+                        !r.data.isEmpty -> { feedback(FeedbackType.SUCCESS); ScanState.Done(r.data) }
+                        r.savedImageUri != null -> ScanState.Failed("No se ha leído ningún importe, pero el ticket queda adjunto. Escribe los datos a mano o prueba con más luz.")
+                        else -> ScanState.Failed("No se ha encontrado ningún importe. Prueba con más luz y el ticket estirado.")
+                    }
                 },
                 onFailure = { ScanState.Failed("No se ha podido leer la imagen.") }
             )

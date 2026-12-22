@@ -7,6 +7,7 @@ import android.net.Uri
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -77,9 +78,13 @@ class RadarGarageHoloTest {
         compose.onNodeWithText("Fuente: 2025-03-20").assertExists()
     }
 
-    @Test fun `el radar explica que no hay precios oficiales de recarga electrica`() {
-        show { RadarSummaryCard(FuelRadar.summary(emptyList(), "Eléctrico"), "Eléctrico", null, 20) }
-        compose.onNodeWithText("no publica precios de recarga eléctrica", substring = true).assertExists()
+    @Test fun `la recarga electrica muestra puntos reales con precio y disponibilidad`() {
+        val list = ChargingRadar.parseStations(javaClass.classLoader!!.getResource("reve/locations.json")!!.readText(), 40.4168, -3.7038)
+        show { androidx.compose.foundation.layout.Column { ChargeHeader(list, false, 15) {}; GasStationCard(list[2].asStation(), "Eléctrico"); GasStationCard(list[0].asStation(), "Eléctrico") } }
+        compose.onNodeWithText("Los 3 puntos de recarga más cercanos").assertExists()
+        compose.onNodeWithText("1 de 2 libres", substring = true).assertExists()
+        compose.onNodeWithText("El operador no publica el precio").assertExists()
+        screenshot("recarga")
     }
 
     @Test fun `sin estaciones en el radio sugiere ampliarlo`() {
@@ -108,9 +113,9 @@ class RadarGarageHoloTest {
         compose.waitUntil(5000) { compose.onAllNodesWithText("VOLKSWAGEN GOLF").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("GARAJE").assertExists()
         compose.onNodeWithText("2 VEHÍCULOS · 2 PLAZAS OCUPADAS").assertExists()
-        compose.onNodeWithText("P-01").assertExists()
-        compose.onNodeWithText("P-02").assertExists()
-        compose.onNodeWithText("P-03").assertExists()
+        compose.onNodeWithTag("plaza-1").assertExists()
+        compose.onNodeWithTag("plaza-2").assertExists()
+        compose.onNodeWithText("P-01").assertDoesNotExist() // el número está pintado en el suelo
         compose.onNodeWithText("PLAZA LIBRE").assertExists()
         screenshot("garaje")
         // El más reciente queda delante; avanzar por el pasillo pasa el panel al siguiente
@@ -128,7 +133,7 @@ class RadarGarageHoloTest {
         cars.forEachIndexed { i, (b, m) -> dao.insertVehicle(vehicle(i + 1L, model = m, brand = b, colorHex = listOf("#00E5FF", "#FF5252", "#69F0AE", "#FFD740", "#E040FB")[i]).copy(year = 2020)) }
         show { GarageScreen(vm, onNavigateToAddVehicle = {}, onNavigateToEditVehicle = {}, onNavigateToAddRepostaje = {}, onVehicleClick = {}, onNavigateToSettings = {}) }
         compose.waitUntil(5000) { compose.onAllNodesWithText("5 VEHÍCULOS · 5 PLAZAS OCUPADAS").fetchSemanticsNodes().isNotEmpty() }
-        listOf("P-01", "P-02", "P-03", "P-04", "P-05", "P-06").forEach { compose.onNodeWithText(it).assertExists() }
+        listOf("plaza-1", "plaza-2", "plaza-3", "plaza-4", "plaza-5").forEach { compose.onNodeWithTag(it).assertExists() }
         screenshot("garaje5")
         repeat(4) { compose.onNodeWithContentDescription("Plaza siguiente").performClick() }
         compose.mainClock.advanceTimeBy(1000)
@@ -262,25 +267,85 @@ class RadarGarageHoloTest {
     @Test @Config(qualifiers = "w400dp-h820dp")
     fun `al abrir la app los coches entran a aparcar`() {
         introGarage(UserPrefs(useVibration = false))
-        compose.onNodeWithText("P-03").assertDoesNotExist()
+        compose.onNodeWithTag("plaza-3").assertDoesNotExist()
         for (k in 1..5) { screenshot("intro$k"); compose.mainClock.advanceTimeBy(420) }
         assertFalse("no se repite al volver al garaje", GarageIntro.pending)
         compose.mainClock.advanceTimeBy(4000)
-        listOf("P-01", "P-02", "P-03").forEach { compose.onNodeWithText(it).assertExists() }
+        listOf("plaza-1", "plaza-2", "plaza-3").forEach { compose.onNodeWithTag(it).assertExists() }
     }
 
     @Test @Config(qualifiers = "w400dp-h820dp")
     fun `un toque en el garaje salta la entrada`() {
         introGarage(UserPrefs(useVibration = false, parkingAnim = "LENTA"))
-        compose.onNodeWithText("P-03").assertDoesNotExist()
+        compose.onNodeWithTag("plaza-3").assertDoesNotExist()
         compose.onRoot().performTouchInput { click(androidx.compose.ui.geometry.Offset(centerX, height * 0.7f)) }
         compose.mainClock.advanceTimeBy(100)
-        listOf("P-01", "P-02", "P-03").forEach { compose.onNodeWithText(it).assertExists() }
+        listOf("plaza-1", "plaza-2", "plaza-3").forEach { compose.onNodeWithTag(it).assertExists() }
     }
 
     @Test @Config(qualifiers = "w400dp-h820dp")
     fun `la animacion de aparcar se puede quitar en ajustes`() {
         introGarage(UserPrefs(useVibration = false, parkingAnim = "NO"))
-        listOf("P-01", "P-02", "P-03").forEach { compose.onNodeWithText(it).assertExists() }
+        listOf("plaza-1", "plaza-2", "plaza-3").forEach { compose.onNodeWithTag(it).assertExists() }
+    }
+
+    // ------------------------------------------------------------------ Selección y recorrido del garaje
+
+    private fun fiveCars(onOpen: (Long) -> Unit = {}, prefs: UserPrefs = UserPrefs(useVibration = false)) {
+        listOf("SEAT" to "León", "BMW" to "Serie 3", "Toyota" to "RAV4", "Peugeot" to "208", "Tesla" to "Model 3")
+            .forEachIndexed { i, (b, m) -> dao.insertVehicle(vehicle(i + 1L, model = m, brand = b, colorHex = listOf("#00E5FF", "#FF5252", "#69F0AE", "#FFD740", "#E040FB")[i]).copy(year = 2020)) }
+        compose.setContent { NextDriveTheme(reduceMotion = true) { CompositionLocalProvider(LocalUserPrefs provides prefs) {
+            GarageScreen(vm, onNavigateToAddVehicle = {}, onNavigateToEditVehicle = {}, onNavigateToAddRepostaje = {}, onVehicleClick = onOpen, onNavigateToSettings = {})
+        } } }
+        compose.waitUntil(5000) { compose.onAllNodesWithTag("plaza-5").fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    @Test @Config(qualifiers = "w400dp-h820dp")
+    fun `tocar un coche abre ese coche y no el de al lado`() {
+        val opened = mutableListOf<Long>()
+        fiveCars({ opened += it })
+        // El orden del garaje es del más nuevo (id 5, al fondo) al más antiguo
+        for (bay in 1..5) compose.onNodeWithTag("plaza-$bay").performTouchInput { click(center) }
+        assertEquals(listOf(5L, 4L, 3L, 2L, 1L), opened)
+    }
+
+    @Test @Config(qualifiers = "w400dp-h820dp")
+    fun `seleccionar el coche del medio lo marca a el solo`() {
+        fiveCars()
+        compose.onNodeWithTag("plaza-1").performTouchInput { longClick(center) }
+        compose.onNodeWithTag("plaza-1").assertIsSelected()
+        (2..5).forEach { compose.onNodeWithTag("plaza-$it").assertIsNotSelected() }
+        screenshot("garaje_sel")
+    }
+
+    @Test @Config(qualifiers = "w400dp-h820dp")
+    fun `el garaje se desliza, se amplia con dos dedos y se reduce`() {
+        fiveCars()
+        fun width() = compose.onNodeWithTag("plaza-1").fetchSemanticsNode().size.width
+        fun x() = compose.onNodeWithTag("plaza-1").fetchSemanticsNode().positionInRoot.x
+        val w0 = width(); val x0 = x()
+        compose.onRoot().performTouchInput { swipe(Offset(centerX, height * .7f), Offset(centerX - 150f, height * .7f), 200) }
+        assertTrue("deslizar a la izquierda mueve la escena", x() < x0 - 40)
+        screenshot("garaje_desliza")
+        compose.onNodeWithContentDescription("Ver todo el garaje").performClick()
+        assertEquals(x0, x(), 2f)
+        compose.onRoot().performTouchInput { pinch(Offset(centerX - 40f, height * .38f), Offset(centerX - 160f, height * .38f), Offset(centerX + 40f, height * .38f), Offset(centerX + 160f, height * .38f), 300) }
+        assertTrue("pellizcar amplía: ${width()} > $w0", width() > w0 * 1.8f)
+        screenshot("garaje_zoom")
+        repeat(6) { compose.onNodeWithContentDescription("Reducir").performClick() }
+        assertTrue(width() < w0)
+        screenshot("garaje_lejos")
+    }
+
+    @Test @Config(qualifiers = "w400dp-h820dp")
+    fun `el garaje lleva el nombre de su dueño`() {
+        fiveCars(prefs = UserPrefs(useVibration = false, ownerName = "Alfonso"))
+        compose.onNodeWithText("GARAJE DE ALFONSO").assertExists()
+    }
+
+    @Test fun `entre coches solapados gana el centro mas cercano`() {
+        val back = GarageHit.Target(0, 200f, 340f, 25f, 2.4f); val left = GarageHit.Target(1, 120f, 360f, 40f, 1.65f)
+        assertEquals(0, GarageHit.pick(listOf(back, left), 190f, 325f)); assertEquals(1, GarageHit.pick(listOf(back, left), 125f, 335f))
+        assertNull(GarageHit.pick(listOf(back, left), 390f, 700f))
     }
 }

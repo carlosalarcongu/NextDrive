@@ -183,13 +183,13 @@ private fun EventCard(e: UpcomingEvent, vehicle: Vehicle?, now: Long, onOpen: ()
                 }
                 e.km?.let { km ->
                     val left = km - (vehicle?.currentKm ?: 0)
-                    StatusChip(if (left < 0) "TE HAS PASADO POR ${-left} KM" else "FALTAN $left KM", if (left < 0) status.bad else if (left <= 1000) status.warn else status.ok)
+                    StatusChip(if (left < 0) "TE HAS PASADO POR ${formatDistance(-left, prefs).uppercase()}" else "FALTAN ${formatDistance(left, prefs).uppercase()}", if (left < 0) status.bad else if (left <= 1000) status.warn else status.ok)
                 }
             }
             val whenText = listOfNotNull(e.dateMillis?.let { formatDate(it, prefs) }, e.km?.let { formatDistance(it, prefs) }).joinToString(" · ")
             Text(whenText, style = MaterialTheme.typography.bodyMedium)
             if (e.estimated) {
-                e.basis?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+                e.basis?.let { Text(basisText(it, prefs), style = MaterialTheme.typography.bodySmall) }
                 Text("Toca para fijarlo como recordatorio", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
             } else {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
@@ -289,6 +289,10 @@ private fun ReminderDialog(e: UpcomingEvent, vehicle: Vehicle?, now: Long, onDis
     }
 }
 
+/** El motor razona en kilómetros; el ritmo diario se enseña en la unidad elegida. */
+private fun basisText(basis: String, prefs: UserPrefs): String =
+    if (!prefs.isMiles) basis else Regex("(\\d+) km al día").replace(basis) { "${kmToUnit(it.groupValues[1].toInt(), prefs).coerceAtLeast(1)} mi al día" }
+
 /** Ajusta fecha y kilómetros de un evento y lo fija como recordatorio. */
 @Composable
 internal fun ReminderForm(e: UpcomingEvent, vehicle: Vehicle?, now: Long, onDismiss: () -> Unit, onRemove: (() -> Unit)?, onSave: (Long, Int?) -> Unit) {
@@ -296,12 +300,12 @@ internal fun ReminderForm(e: UpcomingEvent, vehicle: Vehicle?, now: Long, onDism
     val prefs = LocalUserPrefs.current
     val tomorrow = remember { Calendar.getInstance().apply { timeInMillis = now; add(Calendar.DAY_OF_YEAR, 1) }.timeInMillis }
     var date by remember { mutableLongStateOf(maxOf(e.dateMillis ?: tomorrow, tomorrow)) }
-    var km by remember { mutableStateOf(e.km?.toString() ?: "") }
+    var km by remember { mutableStateOf(kmInput(e.km, prefs)) }
     fun shift(field: Int, n: Int) { date = maxOf(Calendar.getInstance().apply { timeInMillis = date; add(field, n) }.timeInMillis, tomorrow) }
     Column(Modifier.verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Icon(Icons.Default.NotificationAdd, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.align(Alignment.CenterHorizontally))
         Text(e.title, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-        Text(listOfNotNull(vehicle?.let { holoDisplayName(it) }, e.basis).joinToString(" · "), style = MaterialTheme.typography.bodyMedium)
+        Text(listOfNotNull(vehicle?.let { holoDisplayName(it) }, e.basis?.let { basisText(it, prefs) }).joinToString(" · "), style = MaterialTheme.typography.bodyMedium)
         OutlinedButton(
             onClick = {
                 val c = Calendar.getInstance().apply { timeInMillis = date }
@@ -316,14 +320,14 @@ internal fun ReminderForm(e: UpcomingEvent, vehicle: Vehicle?, now: Long, onDism
             AssistChip(onClick = { shift(Calendar.MONTH, 1) }, label = { Text("+1 mes") })
         }
         OutlinedTextField(
-            km, { km = it.filter(Char::isDigit).take(7) }, label = { Text("Avisar a los km (opcional)") }, singleLine = true,
+            km, { km = it.filter(Char::isDigit).take(7) }, label = { Text(if (prefs.isMiles) "Avisar a las millas (opcional)" else "Avisar a los km (opcional)") }, singleLine = true,
             suffix = { Text(prefs.distUnit) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth()
         )
         if (onRemove != null) TextButton(onClick = onRemove) { Text("Quitar recordatorio", color = MaterialTheme.colorScheme.error) }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
             TextButton(onClick = onDismiss) { Text("CANCELAR") }
             Spacer(Modifier.width(8.dp))
-            Button(onClick = { onSave(date, km.toIntOrNull()?.takeIf { it > 0 }) }) { Text(if (e.estimated) "FIJAR" else "GUARDAR") }
+            Button(onClick = { onSave(date, parseKm(km, prefs, e.km)?.takeIf { it > 0 }) }) { Text(if (e.estimated) "FIJAR" else "GUARDAR") }
         }
     }
 }

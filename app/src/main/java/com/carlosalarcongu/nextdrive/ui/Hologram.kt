@@ -4,10 +4,6 @@ import androidx.compose.foundation.clickable
 import android.content.Intent
 import android.content.Context
 import android.graphics.BitmapFactory
-import android.hardware.Sensor
-import android.hardware.SensorEvent
-import android.hardware.SensorEventListener
-import android.hardware.SensorManager
 import android.net.Uri
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.Canvas
@@ -69,9 +65,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileInputStream
-import kotlin.math.PI
-import kotlin.math.abs
 import kotlin.math.sin
+import kotlin.random.Random
+import androidx.compose.ui.graphics.drawscope.translate
 
 internal val HoloCyan = Color(0xFF35E6FF)
 internal val HoloBackground = Color(0xFF02060C)
@@ -81,9 +77,8 @@ private enum class HoloTint(val label: String) { CIAN("Cian"), COCHE("Color del 
 
 /**
  * Proyección holográfica del vehículo: el coche (su foto o, si no tiene, una silueta
- * vectorial) flota sobre un proyector con barrido de líneas, parpadeo y datos en un HUD.
- * Se gira arrastrando el dedo, se inclina al mover el móvil y doble toque lo recentra.
- * Con "Reducir animaciones" se muestra estático.
+ * vectorial) fijo sobre un proyector, con líneas de barrido y datos en un HUD. De vez en cuando
+ * sufre una interferencia (no con "Reducir animaciones"). Se gira arrastrando el dedo y doble toque lo recentra.
  */
 @Composable
 fun HologramScreen(vehicleId: Long, viewModel: NextDriveViewModel, onNavigateBack: () -> Unit) {
@@ -143,7 +138,7 @@ fun HologramScreen(vehicleId: Long, viewModel: NextDriveViewModel, onNavigateBac
                 VehicleHologram(vehicle = v, tint = tint, modifier = Modifier.fillMaxWidth().height(380.dp))
 
                 Text(
-                    if (reduceMotion) "Doble toque para recentrar" else "Arrastra para girar · Inclina el móvil · Doble toque para recentrar",
+                    if (reduceMotion) "Doble toque para recentrar" else "Arrastra para girar · Doble toque para recentrar",
                     color = tint.copy(alpha = 0.55f), fontFamily = FontFamily.Monospace, fontSize = 11.sp,
                     textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)
                 )
@@ -255,8 +250,8 @@ private fun RealDesignPanel(v: Vehicle, tint: Color, onPhoto: (String?) -> Unit)
 
 /**
  * Escena holográfica de un vehículo (proyector + coche). Se usa a pantalla completa
- * ([interactive] = giro con el dedo, inclinación con el sensor y mira HUD) y en miniatura
- * en el garaje ([interactive] = false: solo flota y emite, sin sensores ni gestos).
+ * ([interactive] = giro con el dedo y mira HUD) y en miniatura
+ * en el garaje ([interactive] = false: sin gestos).
  */
 @Composable
 fun VehicleHologram(vehicle: Vehicle, tint: Color, modifier: Modifier = Modifier, interactive: Boolean = true, showStage: Boolean = true, scanIn: Boolean = true) {
@@ -272,40 +267,28 @@ fun VehicleHologram(vehicle: Vehicle, tint: Color, modifier: Modifier = Modifier
     }
     val factoryImage = rememberFactoryImage(factory)
 
-    // Giro manual (arrastre) y auto-balanceo suave cuando no se toca
+    // Giro manual (arrastre)
     var dragAngle by remember { mutableFloatStateOf(0f) }
-    var isDragging by remember { mutableStateOf(false) }
-
-    val infinite = rememberInfiniteTransition(label = "holo")
-    val time by infinite.animateFloat(0f, 1f, infiniteRepeatable(tween(6000, easing = LinearEasing)), label = "time")
-    val scan by infinite.animateFloat(0f, 1f, infiniteRepeatable(tween(2600, easing = LinearEasing)), label = "scan")
 
     // Barrido de aparición al abrir
     val reveal = remember { Animatable(if (reduceMotion || !scanIn) 1f else 0f) }
     LaunchedEffect(Unit) { if (!reduceMotion && scanIn) reveal.animateTo(1f, tween(1400, easing = FastOutSlowInEasing)) }
 
-    // Parpadeo ocasional de "interferencia"
-    var glitch by remember { mutableFloatStateOf(0f) }
+    // El holograma está quieto. De vez en cuando sufre una interferencia: unas franjas se desplazan un
+    // instante DENTRO de su propio recuadro, así que nunca cambia de tamaño, posición ni proporciones
+    var glitch by remember { mutableStateOf<HoloGlitch?>(null) }
     LaunchedEffect(reduceMotion) {
-        if (reduceMotion) { glitch = 0f; return@LaunchedEffect }
+        glitch = null
+        if (reduceMotion) return@LaunchedEffect
         while (true) {
-            delay((2500L..6000L).random())
-            repeat(3) { glitch = (4..14).random().toFloat(); delay(55); glitch = 0f; delay(45) }
+            delay((3500L..11000L).random())
+            repeat((2..4).random()) { glitch = HoloGlitch.random(); delay((40L..90L).random()); glitch = null; delay((30L..70L).random()) }
         }
     }
-
-    val tilt = rememberDeviceTilt(enabled = interactive && !reduceMotion)
-
-    val sway = if (reduceMotion || isDragging) 0f else sin(time * 2f * PI.toFloat()) * 18f
-    val bob = if (reduceMotion) 0f else sin(time * 4f * PI.toFloat()) * 6f
-    val flicker = if (reduceMotion) 0.92f else 0.86f + 0.08f * abs(sin(time * 38f * PI.toFloat()))
 
     val gestures = if (!interactive) Modifier else Modifier
         .pointerInput(Unit) {
             detectHorizontalDragGestures(
-                onDragStart = { isDragging = true },
-                onDragEnd = { isDragging = false },
-                onDragCancel = { isDragging = false },
                 onHorizontalDrag = { change, amount -> change.consume(); dragAngle = (dragAngle + amount * 0.45f) % 360f }
             )
         }
@@ -323,7 +306,7 @@ fun VehicleHologram(vehicle: Vehicle, tint: Color, modifier: Modifier = Modifier
     ) {
         val stageHeight = maxHeight
         // Suelo con rejilla en perspectiva, proyector y cono de luz
-        if (showStage) Canvas(Modifier.fillMaxSize()) { drawProjector(tint, time, reduceMotion) }
+        if (showStage) Canvas(Modifier.fillMaxSize()) { drawProjector(tint) }
 
         // Objeto holográfico (proporcional al escenario para servir a pantalla completa y en miniatura)
         Box(
@@ -332,18 +315,16 @@ fun VehicleHologram(vehicle: Vehicle, tint: Color, modifier: Modifier = Modifier
                 .height(stageHeight * 0.53f)
                 .offset(y = -stageHeight * 0.105f)
                 .graphicsLayer {
-                    rotationY = dragAngle + sway + tilt.x * 16f
-                    rotationX = 8f + tilt.y * 10f
-                    translationY = bob * density
-                    translationX = glitch * density
+                    rotationY = dragAngle
+                    rotationX = 8f
                     cameraDistance = 14f * density
-                    alpha = flicker
+                    alpha = 0.92f
                     // Capa propia: las líneas de barrido recortan/iluminan solo el holograma, no el fondo
                     compositingStrategy = CompositingStrategy.Offscreen
                 }
                 .drawWithContent {
                     // Revela el holograma de arriba abajo al abrir
-                    clipRect(bottom = size.height * reveal.value) { this@drawWithContent.drawContent() }
+                    clipRect(bottom = size.height * reveal.value) { drawGlitched(glitch, tint) { this@drawWithContent.drawContent() } }
                     if (reveal.value < 1f) {
                         val y = size.height * reveal.value
                         drawLine(Color.White, Offset(0f, y), Offset(size.width, y), strokeWidth = 3f)
@@ -370,41 +351,16 @@ fun VehicleHologram(vehicle: Vehicle, tint: Color, modifier: Modifier = Modifier
             } else {
                 // Sin foto: silueta orientativa de su generación (no es el diseño exacto)
                 Canvas(Modifier.fillMaxWidth().aspectRatio(2.3f)) {
-                    if (bodyStyle == BodyStyle.MOTO) drawHoloMoto(tint) else drawHoloCar(design, tint, time, reduceMotion, HoloBackground)
+                    if (bodyStyle == BodyStyle.MOTO) drawHoloMoto(tint) else drawHoloCar(design, tint, 0f, true, HoloBackground)
                 }
             }
             // Líneas de barrido sobre el objeto
-            Canvas(Modifier.fillMaxSize()) { drawScanlines(tint, if (reduceMotion) -1f else scan) }
+            Canvas(Modifier.fillMaxSize()) { drawScanlines() }
         }
 
         // Esquinas de mira tipo HUD
         if (interactive) Canvas(Modifier.fillMaxSize().padding(20.dp)) { drawHudCorners(tint) }
     }
-}
-
-/** Inclinación del móvil (-1..1 en cada eje) suavizada, a partir del sensor de gravedad o acelerómetro. */
-@Composable
-private fun rememberDeviceTilt(enabled: Boolean): Offset {
-    val context = LocalContext.current
-    var tilt by remember { mutableStateOf(Offset.Zero) }
-    DisposableEffect(enabled) {
-        if (!enabled) { tilt = Offset.Zero; return@DisposableEffect onDispose { } }
-        val sm = context.getSystemService(Context.SENSOR_SERVICE) as? SensorManager
-        val sensor = sm?.getDefaultSensor(Sensor.TYPE_GRAVITY) ?: sm?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
-        if (sm == null || sensor == null) return@DisposableEffect onDispose { }
-        val listener = object : SensorEventListener {
-            override fun onSensorChanged(event: SensorEvent) {
-                val tx = (-event.values[0] / SensorManager.GRAVITY_EARTH).coerceIn(-1f, 1f)
-                // En vertical el eje Y ronda la gravedad completa: se mide la desviación respecto a ~60º
-                val ty = ((event.values[1] / SensorManager.GRAVITY_EARTH) - 0.85f).coerceIn(-1f, 1f)
-                tilt = Offset(tilt.x + (tx - tilt.x) * 0.12f, tilt.y + (ty - tilt.y) * 0.12f)
-            }
-            override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
-        }
-        sm.registerListener(listener, sensor, SensorManager.SENSOR_DELAY_GAME)
-        onDispose { sm.unregisterListener(listener) }
-    }
-    return tilt
 }
 
 /** Imagen que se proyecta: el coche recortado de su foto o, mientras tanto / si no se puede, la foto entera. */
@@ -441,7 +397,7 @@ private fun hologramMatrix(tint: Color): ColorMatrix {
 }
 
 /** Para el coche recortado: conserva su silueta exacta (canal alfa) y lo tiñe por luminancia. */
-private fun cutoutMatrix(tint: Color): ColorMatrix {
+internal fun cutoutMatrix(tint: Color): ColorMatrix {
     val lr = 0.299f; val lg = 0.587f; val lb = 0.114f
     val boost = 1.15f
     return ColorMatrix(
@@ -454,7 +410,37 @@ private fun cutoutMatrix(tint: Color): ColorMatrix {
     )
 }
 
-private fun DrawScope.drawProjector(tint: Color, time: Float, reduceMotion: Boolean) {
+/** Una interferencia: franjas (posición y alto en fracción de la altura) y cuánto se desplaza cada una. */
+internal class HoloGlitch(val bands: List<Band>) {
+    class Band(val top: Float, val height: Float, val shift: Float)
+    companion object {
+        fun random(): HoloGlitch = HoloGlitch(List((2..5).random()) {
+            Band(Random.nextFloat() * 0.92f, 0.02f + Random.nextFloat() * 0.07f, (Random.nextFloat() - 0.5f) * 0.09f)
+        })
+    }
+}
+
+/** Pinta [content] y, si hay interferencia, repinta sus franjas desplazadas y recortadas al propio recuadro. */
+private fun DrawScope.drawGlitched(glitch: HoloGlitch?, tint: Color, content: DrawScope.() -> Unit) {
+    if (glitch == null) { content(); return }
+    clipRect {
+        val bands = glitch.bands.sortedBy { it.top }
+        var y = 0f
+        for (b in bands) {
+            val top = (b.top * size.height).coerceAtLeast(y); val bottom = ((b.top + b.height) * size.height).coerceAtMost(size.height)
+            if (bottom <= top) continue
+            if (top > y) clipRect(top = y, bottom = top) { content() }
+            clipRect(top = top, bottom = bottom) {
+                translate(left = b.shift * size.width) { content() }
+                drawRect(tint.copy(alpha = 0.25f), topLeft = Offset(0f, top), size = Size(size.width, bottom - top), blendMode = BlendMode.SrcAtop)
+            }
+            y = bottom
+        }
+        if (y < size.height) clipRect(top = y) { content() }
+    }
+}
+
+private fun DrawScope.drawProjector(tint: Color) {
     val w = size.width
     val h = size.height
     val baseY = h * 0.86f
@@ -467,9 +453,8 @@ private fun DrawScope.drawProjector(tint: Color, time: Float, reduceMotion: Bool
         val xBottom = cx + i * w * 0.14f
         drawLine(gridColor, Offset(cx + i * w * 0.02f, horizon), Offset(xBottom, h), strokeWidth = 1.2f)
     }
-    val offset = if (reduceMotion) 0f else time * 4f % 1f
     for (j in 0..8) {
-        val t = ((j + offset) / 8f)
+        val t = (j / 8f)
         val y = horizon + (h - horizon) * t * t
         drawLine(gridColor.copy(alpha = 0.16f * t + 0.03f), Offset(0f, y), Offset(w, y), strokeWidth = 1.2f)
     }
@@ -485,37 +470,18 @@ private fun DrawScope.drawProjector(tint: Color, time: Float, reduceMotion: Bool
     drawPath(cone, Brush.verticalGradient(listOf(Color.Transparent, tint.copy(alpha = 0.05f), tint.copy(alpha = 0.22f)), startY = h * 0.10f, endY = baseY))
 
     // Base del proyector con anillos
-    val pulse = if (reduceMotion) 0.5f else (sin(time * 8f * PI.toFloat()) + 1f) / 2f
     drawOval(Brush.radialGradient(listOf(tint.copy(alpha = 0.55f), Color.Transparent), center = Offset(cx, baseY), radius = w * 0.3f), topLeft = Offset(cx - w * 0.3f, baseY - w * 0.06f), size = Size(w * 0.6f, w * 0.12f))
     drawOval(tint.copy(alpha = 0.9f), topLeft = Offset(cx - w * 0.14f, baseY - w * 0.025f), size = Size(w * 0.28f, w * 0.05f), style = Stroke(width = 3f))
-    drawOval(tint.copy(alpha = 0.35f + 0.3f * pulse), topLeft = Offset(cx - w * 0.2f, baseY - w * 0.036f), size = Size(w * 0.4f, w * 0.072f), style = Stroke(width = 1.5f))
+    drawOval(tint.copy(alpha = 0.5f), topLeft = Offset(cx - w * 0.2f, baseY - w * 0.036f), size = Size(w * 0.4f, w * 0.072f), style = Stroke(width = 1.5f))
     drawOval(Color(0xFF0B1A24), topLeft = Offset(cx - w * 0.11f, baseY - w * 0.018f), size = Size(w * 0.22f, w * 0.036f))
-
-    // Partículas ascendentes
-    if (!reduceMotion) {
-        for (k in 0 until 18) {
-            val seed = k * 0.618f
-            val p = (time * (0.6f + (k % 5) * 0.12f) + seed) % 1f
-            val x = cx + (((seed * 7.3f) % 1f) - 0.5f) * w * 0.5f * (0.4f + p)
-            val y = baseY - p * (baseY - h * 0.12f)
-            drawCircle(tint.copy(alpha = (1f - p) * 0.7f), radius = 2.2f, center = Offset(x, y))
-        }
-    }
 }
 
-private fun DrawScope.drawScanlines(tint: Color, scan: Float) {
+private fun DrawScope.drawScanlines() {
     val step = 3.dp.toPx()
     var y = 0f
     while (y < size.height) {
         drawLine(Color.Black.copy(alpha = 0.35f), Offset(0f, y), Offset(size.width, y), strokeWidth = 1f, blendMode = BlendMode.DstOut)
         y += step
-    }
-    if (scan >= 0f) {
-        val bandY = size.height * scan
-        drawRect(
-            Brush.verticalGradient(listOf(Color.Transparent, tint.copy(alpha = 0.35f), Color.Transparent), startY = bandY - 30f, endY = bandY + 30f),
-            topLeft = Offset(0f, bandY - 30f), size = Size(size.width, 60f), blendMode = BlendMode.SrcAtop
-        )
     }
 }
 

@@ -14,6 +14,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -43,14 +45,17 @@ fun AddRepostajeScreen(vehicleId: Long, expenseId: Long? = null, viewModel: Next
     var dateMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var attachments by remember { mutableStateOf(listOf<String>()) }
 
+    fun volumeText(l: Double?): String = l?.let { if (prefs.isGallons) "%.2f".format(Locale.US, litersToUnit(it, prefs)) else it.toString() } ?: ""
+    fun priceText(p: Double?): String = p?.let { if (prefs.isGallons) "%.3f".format(Locale.US, literPriceToUnit(it, prefs)) else it.toString() } ?: ""
+
     LaunchedEffect(expenseToEdit) {
         val e = expenseToEdit
         if (e != null && !isInitialized) {
             title = e.title
-            pricePerLiter = e.pricePerLiter?.toString() ?: ""
-            liters = e.liters?.toString() ?: ""
+            pricePerLiter = priceText(e.pricePerLiter)
+            liters = volumeText(e.liters)
             totalCost = e.totalCost.toString()
-            odometer = e.registeredKm?.toString() ?: ""
+            odometer = kmInput(e.registeredKm, prefs)
             dateMillis = e.dateMillis
             attachments = e.attachedDocumentsUris?.split(",")?.filter { it.isNotBlank() } ?: emptyList()
             isInitialized = true
@@ -59,12 +64,12 @@ fun AddRepostajeScreen(vehicleId: Long, expenseId: Long? = null, viewModel: Next
 
     fun applyScan(r: ScanResult) {
         val d = r.data
-        d.liters?.let { liters = "%.2f".format(Locale.US, it) }
-        d.pricePerLiter?.let { pricePerLiter = "%.3f".format(Locale.US, it) }
+        d.liters?.let { liters = "%.2f".format(Locale.US, litersToUnit(it, prefs)) }
+        d.pricePerLiter?.let { pricePerLiter = "%.3f".format(Locale.US, literPriceToUnit(it, prefs)) }
         d.total?.let { totalCost = "%.2f".format(Locale.US, it) }
         d.dateMillis?.let { dateMillis = it }
         val name = listOfNotNull("Repostaje", d.station).joinToString(" ")
-        title = if (d.fuelProduct != null) "$name · ${d.fuelProduct}" else name
+        if (!d.isEmpty) title = if (d.fuelProduct != null) "$name · ${d.fuelProduct}" else name
         r.savedImageUri?.let { attachments = attachments + it }
     }
 
@@ -97,7 +102,7 @@ fun AddRepostajeScreen(vehicleId: Long, expenseId: Long? = null, viewModel: Next
 
     fun save() {
         val t = parseUserDecimal(totalCost)
-        val km = odometer.toIntOrNull()
+        val km = parseKm(odometer, prefs, expenseToEdit?.registeredKm)
         when {
             title.isBlank() || t == null || t <= 0 -> Toast.makeText(context, I18n.tr("Indica al menos el coste total"), Toast.LENGTH_SHORT).show()
             else -> {
@@ -105,7 +110,10 @@ fun AddRepostajeScreen(vehicleId: Long, expenseId: Long? = null, viewModel: Next
                 val base = expenseToEdit ?: Expense(vehicleId = vehicleId, title = "", dateMillis = dateMillis, totalCost = t, category = "Repostaje", iconName = "Gasolinera")
                 val exp = base.copy(
                     id = expenseId ?: 0, title = title.trim(), dateMillis = dateMillis, totalCost = t,
-                    pricePerLiter = parseUserDecimal(pricePerLiter), liters = parseUserDecimal(liters), registeredKm = km,
+                    // Un valor sin tocar se guarda tal cual estaba, sin error de redondeo
+                    pricePerLiter = if (expenseToEdit != null && pricePerLiter == priceText(expenseToEdit?.pricePerLiter)) expenseToEdit?.pricePerLiter else parseUserDecimal(pricePerLiter)?.let { unitPriceToLiter(it, prefs) },
+                    liters = if (expenseToEdit != null && liters == volumeText(expenseToEdit?.liters)) expenseToEdit?.liters else parseUserDecimal(liters)?.let { unitToLiters(it, prefs) },
+                    registeredKm = km,
                     attachedDocumentsUris = attachments.joinToString(",").ifBlank { null }
                 )
                 if (expenseId == null) viewModel.addExpense(exp) else viewModel.updateExpense(exp)
@@ -118,6 +126,10 @@ fun AddRepostajeScreen(vehicleId: Long, expenseId: Long? = null, viewModel: Next
     }
 
     val accent = LocalCategoryColors.current.fuel
+    var viewing by remember { mutableStateOf<Attachment?>(null) }
+    val docLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        uri?.let { runCatching { context.contentResolver.takePersistableUriPermission(it, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) }; attachments = attachments + it.toString() }
+    }
     // Capacidad aproximada del depósito según el modelo ("45 L"); desconocida en motos y eléctricos
     val tank = remember(vehicle) {
         vehicle?.let { v -> VehicleSpecsEngine.fuelTank(CarDesigns.designFor(v.brand, v.model, v.year), v.fuelType)?.filter(Char::isDigit)?.toIntOrNull() }
@@ -133,14 +145,14 @@ fun AddRepostajeScreen(vehicleId: Long, expenseId: Long? = null, viewModel: Next
         ) {
             ExpenseHero(
                 color = accent, icon = Icons.Default.LocalGasStation, title = "Repostaje", vehicleName = vehicle?.let { holoDisplayName(it) } ?: "",
-                amount = totalCost, amountLabel = "Coste total (€)", onAmount = ::onTotal
+                amount = totalCost, amountLabel = "Coste total (${prefs.currencySymbol})", onAmount = ::onTotal
             ) {
                 Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf(20, 30, 50, 70).forEach { euros ->
                         Surface(
                             onClick = { quickAmount(euros) }, shape = RoundedCornerShape(50), color = Color.White.copy(alpha = 0.2f), contentColor = Color.White,
                             modifier = Modifier.weight(1f)
-                        ) { Text("$euros €", fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 1, modifier = Modifier.padding(vertical = 10.dp)) }
+                        ) { Text(if (prefs.currencySymbol == "$") "$$euros" else "$euros €", fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 1, modifier = Modifier.padding(vertical = 10.dp)) }
                     }
                 }
             }
@@ -149,14 +161,14 @@ fun AddRepostajeScreen(vehicleId: Long, expenseId: Long? = null, viewModel: Next
 
             FormSection("Combustible", Icons.Default.LocalGasStation, accent) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                    TankGauge(parseUserDecimal(liters) ?: 0.0, tank, accent)
+                    TankGauge(unitToLiters(parseUserDecimal(liters) ?: 0.0, prefs), tank, accent)
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         OutlinedTextField(
-                            value = liters, onValueChange = ::onLiters, label = { Text("Cantidad (litros)") }, leadingIcon = { Icon(Icons.Default.WaterDrop, null) },
+                            value = liters, onValueChange = ::onLiters, label = { Text(if (prefs.isGallons) "Cantidad (galones)" else "Cantidad (litros)") }, leadingIcon = { Icon(Icons.Default.WaterDrop, null) },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, modifier = Modifier.fillMaxWidth()
                         )
                         OutlinedTextField(
-                            value = pricePerLiter, onValueChange = ::onPrice, label = { Text("Precio por litro (€/L)") }, leadingIcon = { Icon(Icons.Default.Euro, null) },
+                            value = pricePerLiter, onValueChange = ::onPrice, label = { Text(if (prefs.isGallons) "Precio por galón" else "Precio por litro") }, suffix = { Text("${prefs.currencySymbol}/${prefs.volUnit}") }, leadingIcon = { Icon(Icons.Default.Euro, null) },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, modifier = Modifier.fillMaxWidth()
                         )
                     }
@@ -169,22 +181,15 @@ fun AddRepostajeScreen(vehicleId: Long, expenseId: Long? = null, viewModel: Next
                 OutlinedTextField(
                     value = odometer, onValueChange = { odometer = it.filter { c -> c.isDigit() }.take(7) },
                     label = { Text("Odómetro (${prefs.distUnit})") }, leadingIcon = { Icon(Icons.Default.Speed, null) },
-                    placeholder = { vehicle?.currentKm?.let { Text("$it") } },
+                    placeholder = { vehicle?.currentKm?.let { Text(kmInput(it, prefs)) } },
                     supportingText = { Text("Para calcular el consumo") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword), singleLine = true, modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(value = title, onValueChange = { title = it }, label = { Text("Nombre (Ej: Repostaje Repsol)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
             }
 
-            if (attachments.isNotEmpty()) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Default.AttachFile, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
-                    Spacer(Modifier.width(6.dp))
-                    Text(if (attachments.size == 1) "Ticket adjunto" else "${attachments.size} adjuntos", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
-                    Spacer(Modifier.weight(1f))
-                    TextButton(onClick = { attachments = emptyList() }) { Text("Quitar") }
-                }
-            }
+            AttachmentsSection(attachments, accent, onAdd = { docLauncher.launch(arrayOf("application/pdf", "image/*")) }, onOpen = { viewing = it }) { attachments = attachments - it }
         }
     }
+    viewing?.let { AttachmentViewer(it) { viewing = null } }
 }

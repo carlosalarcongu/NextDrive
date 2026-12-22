@@ -7,6 +7,16 @@
     <string name="action_close">Cerrar</string>
     <string name="not_available">No disponible</string>
 
+    <!-- Widgets (nombre y descripción en el selector del sistema) -->
+    <string name="widget_refuel">Repostaje rápido</string>
+    <string name="widget_refuel_desc">Apunta un repostaje del vehículo que elijas</string>
+    <string name="widget_park">He aparcado aquí</string>
+    <string name="widget_park_desc">Guarda dónde aparcas y un aviso con un toque</string>
+    <string name="widget_km">Kilómetros</string>
+    <string name="widget_km_desc">Suma o escribe los kilómetros de tu vehículo</string>
+    <string name="widget_garage">Mi garaje</string>
+    <string name="widget_garage_desc">Tu garaje holográfico en la pantalla de inicio</string>
+
     <!-- Canales de notificación -->
     <string name="channel_parking">Parquímetro</string>
     <string name="channel_parking_desc">Aviso antes de que caduque el ticket de aparcamiento</string>

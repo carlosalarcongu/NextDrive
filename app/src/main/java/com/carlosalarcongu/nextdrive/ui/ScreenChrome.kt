@@ -46,7 +46,7 @@ fun SettingsAction(onClick: () -> Unit) = FloatingAction(Icons.Default.Settings,
 
 /** Selector de dos o más vistas en forma de píldora. */
 @Composable
-fun ViewSwitch(options: List<Triple<String, String, ImageVector>>, selected: String, modifier: Modifier = Modifier, onSelect: (String) -> Unit) {
+fun ViewSwitch(options: List<Triple<String, String, ImageVector>>, selected: String, modifier: Modifier = Modifier, describe: ((String) -> String)? = null, onSelect: (String) -> Unit) {
     Row(
         modifier.height(48.dp).clip(CircleShape)
             .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.88f))
@@ -62,7 +62,8 @@ fun ViewSwitch(options: List<Triple<String, String, ImageVector>>, selected: Str
                     .selectable(selected = on, role = Role.Tab) { onSelect(key) }.padding(horizontal = 8.dp),
                 horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(18.dp))
+                Icon(icon, contentDescription = describe?.let { tr(it(key)) }, tint = color, modifier = Modifier.size(if (label.isEmpty()) 22.dp else 18.dp))
+                if (label.isEmpty()) return@Row
                 Spacer(Modifier.width(6.dp))
                 Text(label, color = color, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, maxLines = 1)
             }

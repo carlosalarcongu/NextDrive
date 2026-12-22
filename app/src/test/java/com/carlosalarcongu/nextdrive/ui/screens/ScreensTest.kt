@@ -67,8 +67,8 @@ class ScreensTest {
         show { GarageScreen(vm, onNavigateToAddVehicle = {}, onNavigateToEditVehicle = {}, onNavigateToAddRepostaje = {}, onVehicleClick = { opened = it }, onNavigateToSettings = {}) }
         waitForText("TOYOTA RAV4")
         compose.onNodeWithText("2 VEHÍCULOS · 2 PLAZAS OCUPADAS").assertExists()
-        compose.onNodeWithText("P-01").assertExists()
-        compose.onNodeWithText("P-02").assertExists()
+        compose.onNodeWithTag("plaza-1").assertExists()
+        compose.onNodeWithTag("plaza-2").assertExists()
         compose.onNodeWithText("PLAZA LIBRE").assertExists()
         // El panel inferior muestra el coche que tienes delante; las flechas pasan al siguiente
         compose.onNodeWithText("COMPACTO · GASOLINA").assertExists()

@@ -13,6 +13,7 @@ import java.text.NumberFormat
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlin.math.roundToInt
 
 /** Aplica el idioma elegido en ajustes ("SYSTEM" = idioma del teléfono). */
 object LocaleHelper {
@@ -39,12 +40,41 @@ fun formatMoney(value: Double, prefs: UserPrefs): String {
     return if (prefs.currencySymbol == "$") "$" + nf.format(value) else nf.format(value) + " €"
 }
 
-/** Precio unitario (por ejemplo €/L) con tres decimales. */
-fun formatUnitPrice(value: Double, prefs: UserPrefs, unit: String = prefs.volUnit): String {
+// ------------------------------------------------------------------ Unidades
+// La base de datos guarda SIEMPRE kilómetros y litros; las millas y los galones (EE. UU.) existen
+// solo en pantalla: se convierten al mostrar y se deshacen al guardar.
+
+const val KM_PER_MILE = 1.609344
+const val LITERS_PER_GALLON = 3.785411784
+
+fun kmToUnit(km: Int, prefs: UserPrefs): Int = if (prefs.isMiles) (km / KM_PER_MILE).roundToInt() else km
+fun unitToKm(value: Int, prefs: UserPrefs): Int = if (prefs.isMiles) (value * KM_PER_MILE).roundToInt() else value
+/** Kilómetros guardados → texto para un campo editable, en la unidad elegida. */
+fun kmInput(km: Int?, prefs: UserPrefs): String = km?.let { kmToUnit(it, prefs).toString() } ?: ""
+/** Texto de un campo → kilómetros. Si no se ha tocado, devuelve [original] exacto (sin error de redondeo). */
+fun parseKm(text: String, prefs: UserPrefs, original: Int? = null): Int? =
+    if (original != null && text == kmInput(original, prefs)) original else text.toIntOrNull()?.let { unitToKm(it, prefs) }
+
+fun litersToUnit(liters: Double, prefs: UserPrefs): Double = if (prefs.isGallons) liters / LITERS_PER_GALLON else liters
+fun unitToLiters(value: Double, prefs: UserPrefs): Double = if (prefs.isGallons) value * LITERS_PER_GALLON else value
+/** Precio por litro ↔ precio por la unidad de volumen elegida. */
+fun literPriceToUnit(perLiter: Double, prefs: UserPrefs): Double = if (prefs.isGallons) perLiter * LITERS_PER_GALLON else perLiter
+fun unitPriceToLiter(perUnit: Double, prefs: UserPrefs): Double = if (prefs.isGallons) perUnit / LITERS_PER_GALLON else perUnit
+/** Consumo en L/100 km → volumen por cada 100 unidades de distancia elegidas. */
+fun consumptionToUnit(l100: Double, prefs: UserPrefs): Double = litersToUnit(l100, prefs) * (if (prefs.isMiles) KM_PER_MILE else 1.0)
+fun formatConsumption(l100: Double, prefs: UserPrefs): String = "${formatNumber(consumptionToUnit(l100, prefs), 1)} ${prefs.volUnit}/100 ${prefs.distUnit}"
+fun formatVolume(liters: Double, prefs: UserPrefs, decimals: Int = if (prefs.isGallons) 1 else 0): String = "${formatNumber(litersToUnit(liters, prefs), decimals)} ${prefs.volUnit}"
+
+/**
+ * Precio unitario con tres decimales. [value] viene por litro (o por kilómetro, si [unit] es la
+ * unidad de distancia) y se convierte a la unidad elegida.
+ */
+fun formatUnitPrice(value: Double, prefs: UserPrefs, unit: String = prefs.volUnit, symbol: String = prefs.currencySymbol): String {
+    val converted = when (unit) { "gal" -> value * LITERS_PER_GALLON; "mi" -> value * KM_PER_MILE; else -> value }
     val nf = NumberFormat.getNumberInstance(currentLocale()).apply {
         minimumFractionDigits = 3; maximumFractionDigits = 3
     }
-    return nf.format(value) + " " + prefs.currencySymbol + "/" + unit
+    return nf.format(converted) + " " + symbol + "/" + unit
 }
 
 fun formatNumber(value: Number, decimals: Int = 0): String {
@@ -54,7 +84,7 @@ fun formatNumber(value: Number, decimals: Int = 0): String {
     return nf.format(value)
 }
 
-fun formatDistance(km: Int?, prefs: UserPrefs): String = "${formatNumber(km ?: 0)} ${prefs.distUnit}"
+fun formatDistance(km: Int?, prefs: UserPrefs): String = "${formatNumber(kmToUnit(km ?: 0, prefs))} ${prefs.distUnit}"
 
 fun formatMeters(meters: Float, prefs: UserPrefs): String {
     return if (prefs.isMiles) {

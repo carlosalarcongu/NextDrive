@@ -24,7 +24,9 @@ fun ServiceIntervalsScreen(vehicleId: Long, viewModel: NextDriveViewModel, onNav
     val customIntervals by viewModel.getServiceIntervalsForVehicle(vehicleId).collectAsState(initial = emptyList())
 
     var editingService by remember { mutableStateOf<String?>(null) }
+    val prefs = LocalUserPrefs.current
     var kmInput by remember { mutableStateOf("") }
+    var shownKm by remember { mutableStateOf<Int?>(null) }
     var monthsInput by remember { mutableStateOf("") }
     var currentIntervalId by remember { mutableStateOf(0L) }
 
@@ -47,7 +49,7 @@ fun ServiceIntervalsScreen(vehicleId: Long, viewModel: NextDriveViewModel, onNav
                 Card(
                     modifier = Modifier.fillMaxWidth().clickable {
                         editingService = service.name
-                        kmInput = displayKm.toString()
+                        kmInput = kmInput(displayKm, prefs); shownKm = displayKm
                         monthsInput = displayMo.toString()
                         currentIntervalId = custom?.id ?: 0L
                     },
@@ -58,7 +60,7 @@ fun ServiceIntervalsScreen(vehicleId: Long, viewModel: NextDriveViewModel, onNav
                     Row(modifier = Modifier.padding(16.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(service.name, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyLarge)
-                            Text("Avisar cada $displayKm km o $displayMo meses", style = MaterialTheme.typography.bodyMedium)
+                            Text("Avisar cada ${formatDistance(displayKm, prefs)} o $displayMo meses", style = MaterialTheme.typography.bodyMedium)
                         }
                         Icon(Icons.Default.Edit, "Editar", tint = MaterialTheme.colorScheme.primary)
                     }
@@ -75,7 +77,7 @@ fun ServiceIntervalsScreen(vehicleId: Long, viewModel: NextDriveViewModel, onNav
                         Text(editingService!!, fontWeight = FontWeight.Bold)
                         OutlinedTextField(
                             value = kmInput, onValueChange = { kmInput = it.filter { c -> c.isDigit() } },
-                            label = { Text("Kilómetros (0 = No avisar)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword)
+                            label = { Text(if (prefs.isMiles) "Millas (0 = No avisar)" else "Kilómetros (0 = No avisar)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword)
                         )
                         OutlinedTextField(
                             value = monthsInput, onValueChange = { monthsInput = it.filter { c -> c.isDigit() } },
@@ -85,7 +87,7 @@ fun ServiceIntervalsScreen(vehicleId: Long, viewModel: NextDriveViewModel, onNav
                 },
                 confirmButton = {
                     Button(onClick = {
-                        val km = kmInput.toIntOrNull() ?: 0
+                        val km = parseKm(kmInput, prefs, shownKm) ?: 0
                         val mo = monthsInput.toIntOrNull() ?: 0
                         viewModel.saveServiceInterval(ServiceInterval(id = currentIntervalId, vehicleId = vehicleId, serviceName = editingService!!, defaultKm = km, defaultMonths = mo))
                         editingService = null

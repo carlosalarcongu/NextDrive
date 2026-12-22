@@ -125,10 +125,10 @@ fun StatisticsPanelScreen(
 
                 ChartCard(
                     title = "Consumo real",
-                    subtitle = kpis.averageConsumption?.let { "Media ${formatNumber(it, 1)} ${prefs.volUnit}/100 ${prefs.distUnit} entre repostajes" } ?: "Litros cada 100 ${prefs.distUnit}",
-                    table = if (consumption.isNotEmpty()) ({ PointTable(consumption, "Consumo", prefs) { "${formatNumber(it, 1)} ${prefs.volUnit}/100" } }) else null
+                    subtitle = kpis.averageConsumption?.let { "Media ${formatConsumption(it, prefs)} entre repostajes" } ?: "${if (prefs.isGallons) "Galones" else "Litros"} cada 100 ${prefs.distUnit}",
+                    table = if (consumption.isNotEmpty()) ({ PointTable(consumption, "Consumo", prefs) { "${formatNumber(consumptionToUnit(it, prefs), 1)} ${prefs.volUnit}/100" } }) else null
                 ) {
-                    if (consumption.size >= 2) LineChart(consumption, LocalCategoryColors.current.paperwork, prefs, valueFormat = { "${formatNumber(it, 1)} ${prefs.volUnit}/100" }, decimals = 1, average = kpis.averageConsumption)
+                    if (consumption.size >= 2) LineChart(consumption, LocalCategoryColors.current.paperwork, prefs, valueFormat = { "${formatNumber(consumptionToUnit(it, prefs), 1)} ${prefs.volUnit}/100" }, decimals = 1, average = kpis.averageConsumption)
                     else HintBox("Anota los kilómetros del odómetro al repostar (o escanea el ticket y añádelos) y aquí verás cuánto consume de verdad tu coche.")
                 }
 
@@ -201,7 +201,7 @@ private fun KpiGrid(k: Kpis, prefs: UserPrefs) {
         "Gasto total" to formatMoney(k.total, prefs),
         "Media mensual" to formatMoney(k.monthlyAverage, prefs),
         "Coste por ${prefs.distUnit}" to (k.costPerKm?.let { formatUnitPrice(it, prefs, prefs.distUnit) } ?: "—"),
-        "Consumo medio" to (k.averageConsumption?.let { "${formatNumber(it, 1)} ${prefs.volUnit}/100" } ?: "—"),
+        "Consumo medio" to (k.averageConsumption?.let { "${formatNumber(consumptionToUnit(it, prefs), 1)} ${prefs.volUnit}/100" } ?: "—"),
         "Precio medio" to (k.averageFuelPrice?.let { formatUnitPrice(it, prefs) } ?: "—"),
         "Registros" to formatNumber(k.records)
     )

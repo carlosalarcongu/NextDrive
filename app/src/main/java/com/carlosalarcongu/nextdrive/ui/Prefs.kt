@@ -5,7 +5,7 @@ import android.content.SharedPreferences
 import androidx.compose.runtime.staticCompositionLocalOf
 
 const val PREFS_NAME = "NextDrivePrefs"
-const val DEFAULT_DASHBOARD_ORDER = "IMAGE,INFO_PARKING,DOCS,INTERVALS,EXPENSES"
+const val DEFAULT_DASHBOARD_ORDER = "IMAGE,SUMMARY,INFO_PARKING,SPECS,DOCS,INTERVALS,EXPENSES"
 
 /**
  * Preferencias globales de la aplicación. Se guardan en SharedPreferences y se
@@ -39,7 +39,11 @@ data class UserPrefs(
     val vibrationIntensity: String = "NORMAL",
     val soundEnabled: Boolean = false,
     val soundVolume: Int = 70,
+    /** Nombre del dueño ("Garaje de …"); vacío = sin nombre. */
+    val ownerName: String = "",
     // Panel del vehículo
+    /** Historial de gastos: LISTA, COSTE (más grande cuanto más caro), CALENDARIO o BARRAS. */
+    val historyView: String = "LISTA",
     val dashboardOrder: String = DEFAULT_DASHBOARD_ORDER,
     // Radar de gasolineras
     val showFuelControls: Boolean = true,
@@ -70,6 +74,8 @@ object PrefKeys {
     const val REDUCE_MOTION = "reduceMotion"
     const val LIQUID_GLASS = "liquidGlass"
     const val BOLD_TEXT = "boldText"
+    const val OWNER_NAME = "ownerName"
+    const val HISTORY_VIEW = "historyView"
     const val PARKING_ANIM = "parkingAnim"
     const val USE_VIBRATION = "useVibration"
     const val VIBRATION_INTENSITY = "vibrationIntensity"
@@ -103,6 +109,8 @@ object PrefsStore {
             reduceMotion = sp.getBoolean(PrefKeys.REDUCE_MOTION, d.reduceMotion),
             liquidGlass = sp.getBoolean(PrefKeys.LIQUID_GLASS, d.liquidGlass),
             parkingAnim = sp.getString(PrefKeys.PARKING_ANIM, d.parkingAnim) ?: d.parkingAnim,
+            ownerName = sp.getString(PrefKeys.OWNER_NAME, d.ownerName) ?: d.ownerName,
+            historyView = sp.getString(PrefKeys.HISTORY_VIEW, d.historyView) ?: d.historyView,
             boldText = sp.getBoolean(PrefKeys.BOLD_TEXT, d.boldText),
             useVibration = sp.getBoolean(PrefKeys.USE_VIBRATION, d.useVibration),
             vibrationIntensity = sp.getString(PrefKeys.VIBRATION_INTENSITY, d.vibrationIntensity) ?: d.vibrationIntensity,
@@ -116,6 +124,8 @@ object PrefsStore {
         )
     }
 
+    private val WIDGET_KEYS = setOf(PrefKeys.LANGUAGE, PrefKeys.UNIT_DIST, PrefKeys.OWNER_NAME)
+
     /** Guarda un valor de cualquier tipo admitido. */
     fun put(context: Context, key: String, value: Any) {
         val editor = prefs(context).edit()
@@ -128,6 +138,7 @@ object PrefsStore {
             else -> error("Tipo de preferencia no admitido: ${value::class.java}")
         }
         editor.apply()
+        if (key in WIDGET_KEYS) com.carlosalarcongu.nextdrive.widget.Widgets.refresh(context)
     }
 
     /** Restablece las opciones de aspecto, accesibilidad y respuesta (no toca los datos). */

@@ -3,6 +3,7 @@ package com.carlosalarcongu.nextdrive
 import com.carlosalarcongu.nextdrive.ui.LocaleHelper
 import android.content.res.Configuration
 import android.content.Context
+import android.content.Intent
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
@@ -55,6 +56,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import com.carlosalarcongu.nextdrive.data.AppDatabase
 import com.carlosalarcongu.nextdrive.ui.*
+import com.carlosalarcongu.nextdrive.widget.Widgets
 import com.carlosalarcongu.nextdrive.ui.theme.NextDriveTheme
 
 sealed class AppScreen {
@@ -64,6 +66,7 @@ sealed class AppScreen {
     object Upcoming : AppScreen()
     object Settings : AppScreen()
     object UserGuide : AppScreen()
+    data class Legal(val terms: Boolean) : AppScreen()
     object Forecast : AppScreen()
 
     data class AddEditVehicle(val vehicleId: Long? = null) : AppScreen()
@@ -84,18 +87,26 @@ class MainActivity : ComponentActivity() {
         super.attachBaseContext(LocaleHelper.wrap(newBase, lang))
     }
 
+    private var widgetTarget by mutableStateOf<AppScreen?>(null)
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        Widgets.targetOf(intent)?.let { widgetTarget = it }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val database = AppDatabase.getDatabase(this)
         val viewModel: NextDriveViewModel by viewModels { NextDriveViewModelFactory(database.nextDriveDao()) }
         val sharedPrefs = PrefsStore.prefs(this)
         ensureNotificationChannels(this)
-        if (savedInstanceState == null) GarageIntro.pending = true // los coches entran a aparcar al abrir la app
+        if (savedInstanceState == null) widgetTarget = Widgets.targetOf(intent)
+        if (savedInstanceState == null) GarageIntro.pending = widgetTarget == null // los coches entran a aparcar al abrir la app
         enableEdgeToEdge()
         // Las alarmas de los recordatorios siguen siempre a lo guardado
         lifecycleScope.launch(Dispatchers.IO) {
             combine(database.nextDriveDao().getAllExpensesSyncFlow(), database.nextDriveDao().getAllVehicles()) { e, v -> e to v }
-                .collect { (e, v) -> ReminderAlarms.sync(applicationContext, e, v) }
+                .collect { (e, v) -> ReminderAlarms.sync(applicationContext, e, v); Widgets.refresh(applicationContext) }
         }
 
         setContent {
@@ -137,6 +148,8 @@ class MainActivity : ComponentActivity() {
                 CompositionLocalProvider(LocalUserPrefs provides userPrefs) {
                     var backStack by remember { mutableStateOf(listOf<AppScreen>(AppScreen.Garage)) }
                     val currentScreen = backStack.last()
+                    // Un widget abre directamente su pantalla, con el garaje detrás
+                    LaunchedEffect(widgetTarget) { widgetTarget?.let { backStack = listOf(AppScreen.Garage, it); widgetTarget = null } }
 
                     val navigateTo: (AppScreen) -> Unit = { screen -> backStack = backStack + screen }
                     val navigateBack: () -> Unit = { if (backStack.size > 1) backStack = backStack.dropLast(1) else finish() }
@@ -220,9 +233,11 @@ class MainActivity : ComponentActivity() {
                                     onUpdatePref = { key, value -> PrefsStore.put(this@MainActivity, key, value) },
                                     onResetAppearance = { PrefsStore.resetAppearance(this@MainActivity) },
                                     onNavigateToUserGuide = { navigateTo(AppScreen.UserGuide) },
-                                    onNavigateBack = navigateBack
+                                    onNavigateBack = navigateBack,
+                                    onNavigateToLegal = { terms -> navigateTo(AppScreen.Legal(terms)) }
                                 )
                                 is AppScreen.UserGuide -> UserGuideScreen(navigateBack)
+                                is AppScreen.Legal -> LegalScreen(screen.terms, navigateBack)
                                 is AppScreen.AddEditVehicle -> AddVehicleScreen(screen.vehicleId, viewModel, navigateBack)
                                 is AppScreen.Dashboard -> VehicleDashboardScreen(
                                     vehicleId = screen.vehicleId, viewModel = viewModel, onNavigateBack = navigateBack,
