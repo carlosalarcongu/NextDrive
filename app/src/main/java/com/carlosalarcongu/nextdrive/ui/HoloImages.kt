@@ -28,11 +28,27 @@ internal class HoloLayers(val image: ImageBitmap, val edges: ImageBitmap?, val g
     /** Su escena 3D, calculada una vez para el diseño con el que se pidió. */
     @Volatile private var scene: Pair<CarDesign, HoloScene>? = null
 
+    /** La misma escena con más fotos del coche (delante, detrás, las otras esquinas). Se guarda aparte: solo la pide la vista completa. */
+    @Volatile private var full: Triple<CarDesign, List<HoloShotSource>, HoloScene>? = null
+
+    fun readyFull(design: CarDesign, shots: List<HoloShotSource>): HoloScene? = full?.takeIf { it.first == design && it.second == shots }?.third
+    fun fullScene(design: CarDesign, factory: FactoryDesign?, corner: Corner?, shots: List<HoloShotSource>, load: (HoloShotSource) -> HoloLayers?): HoloScene = readyFull(design, shots) ?: run {
+        val base = scene(design, factory, corner)
+        if (base.relief == null || base.relief.flat || base.mesh.moto) return base
+        val extra = shots.mapNotNull { s ->
+            val l = load(s)?.takeIf { it.isCutout } ?: return@mapNotNull null
+            val r = HoloReliefs.of(l.image.asAndroidBitmap(), base.mesh, false, s.yaw, s.span, keep = true)
+            // Una foto que no se parece a la maqueta desde ese lado (encuadre raro, coche cortado) estorba más que ayuda
+            if (r.flat || r.match < HoloShot.MIN_MATCH) null else HoloShot(l, r)
+        }
+        HoloShot.share(base, extra).also { full = Triple(design, shots, it) }
+    }
+
     fun readyScene(design: CarDesign): HoloScene? = scene?.takeIf { it.first == design }?.second
     /** Trabajo de segundo plano: busca desde dónde se hizo la foto y le da profundidad. */
-    fun scene(design: CarDesign, factory: FactoryDesign?): HoloScene = readyScene(design) ?: run {
+    fun scene(design: CarDesign, factory: FactoryDesign?, corner: Corner? = null): HoloScene = readyScene(design) ?: run {
         val mesh = HoloMeshes.of(design); val bitmap = image.asAndroidBitmap()
-        HoloScene(mesh, if (isCutout) HoloReliefs.of(bitmap, mesh, factory != null, HoloReliefs.known[factory?.id]) else HoloReliefs.flat(bitmap.width, bitmap.height, mesh)).also { scene = design to it }
+        HoloScene(mesh, if (isCutout) (if (corner != null) HoloReliefs.of(bitmap, mesh, false, corner.yaw, Corner.DOUBT) else HoloReliefs.of(bitmap, mesh, factory != null, HoloReliefs.known[factory?.id])) else HoloReliefs.flat(bitmap.width, bitmap.height, mesh)).also { scene = design to it }
     }
 }
 
@@ -155,9 +171,50 @@ internal fun rememberHoloLayers(imageUri: String?, factory: FactoryDesign?): Hol
     return layers
 }
 
+/** Otra foto del mismo coche: de dónde sale y desde qué giro se hizo, con [span] grados de duda. */
+internal data class HoloShotSource(val key: String, val yaw: Float, val span: Int, val factory: Boolean)
+
+/** Foto adicional ya colocada sobre la maqueta. */
+internal class HoloShot(val layers: HoloLayers, val relief: HoloRelief) {
+    companion object {
+        const val MIN_MATCH = 0.42f
+        /** Reparte cada punto de la chapa: manda la foto que mejor lo ve y las demás se apartan. El reflejo cuenta menos que una foto de verdad. */
+        fun share(base: HoloScene, extra: List<HoloShot>): HoloScene {
+            // La escena de una sola foto sigue en uso en otros sitios: se reparte sobre una copia
+            val main = base.relief?.wrap?.copy(); val wraps = listOfNotNull(main) + extra.mapNotNull { it.relief.wrap }
+            if (wraps.size < 2) return HoloScene(base.mesh, base.relief, extra)
+            for (i in wraps[0].weight.indices) {
+                val best = wraps.maxOf { it.weight[i] }
+                for (w in wraps) {
+                    if (best > 0.05f) { w.weight[i] *= ((w.weight[i] / best - 0.55f) / 0.4f).coerceIn(0f, 1f); w.weightTwin[i] *= 1 - best }
+                    w.cover[i] = maxOf(w.weight[i], w.weightTwin[i])
+                }
+            }
+            return HoloScene(base.mesh, base.relief, extra, main, HoloWrap(wraps[0].uv, FloatArray(wraps[0].weight.size) { i -> wraps.maxOf { it.weight[i] } }, wraps[0].uvTwin, FloatArray(wraps[0].weight.size) { i -> wraps.maxOf { it.weightTwin[i] } }, (main ?: wraps[0]).tone))
+        }
+    }
+}
+
+/** La escena con todas las fotos del coche; mientras se prepara vale la de la foto principal. */
+@Composable
+internal fun rememberFullScene(design: CarDesign, layers: HoloLayers?, factory: FactoryDesign?, corner: Corner?, shots: List<HoloShotSource>, base: HoloScene?): HoloScene? {
+    val app: Context = LocalContext.current.applicationContext
+    if (layers == null || shots.isEmpty() || base?.relief == null) return base
+    var full by remember(layers, design, shots) { mutableStateOf(layers.readyFull(design, shots)) }
+    LaunchedEffect(layers, design, shots) {
+        if (full != null) return@LaunchedEffect
+        // Las fotos propias se recortan antes, que necesita su propio hilo; las de fábrica ya vienen recortadas
+        shots.filter { !it.factory }.forEach { if (HoloImages.get(it.key) == null) HoloCutout.cutout(app, it.key)?.let { b -> withContext(Dispatchers.Default) { HoloImages.put(it.key, HoloImages.layers(b)) } } }
+        full = withContext(Dispatchers.Default) {
+            runCatching { layers.fullScene(design, factory, corner, shots) { s -> HoloImages.get(s.key) ?: if (s.factory) FactoryViews.loadLayers(app, s.key) else null } }.getOrNull()
+        }
+    }
+    return full ?: base
+}
+
 /** La escena 3D del vehículo. Se calcula en segundo plano una sola vez; mientras llega se ve la foto plana. */
 @Composable
-internal fun rememberHoloScene(design: CarDesign, layers: HoloLayers?, factory: FactoryDesign?, drawing: Boolean): HoloScene? {
+internal fun rememberHoloScene(design: CarDesign, layers: HoloLayers?, factory: FactoryDesign?, drawing: Boolean, corner: Corner? = null): HoloScene? {
     if (drawing) {
         var bare by remember(design) { mutableStateOf(HoloMeshes.ready(design)?.let { HoloScene(it, null) }) }
         LaunchedEffect(design) { if (bare == null) bare = withContext(Dispatchers.Default) { HoloScene(HoloMeshes.of(design), null) } }
@@ -165,6 +222,6 @@ internal fun rememberHoloScene(design: CarDesign, layers: HoloLayers?, factory: 
     }
     if (layers == null) return null
     var scene by remember(layers, design) { mutableStateOf(layers.readyScene(design)) }
-    LaunchedEffect(layers, design) { if (scene == null) scene = withContext(Dispatchers.Default) { runCatching { layers.scene(design, factory) }.getOrNull() } }
+    LaunchedEffect(layers, design) { if (scene == null) scene = withContext(Dispatchers.Default) { runCatching { layers.scene(design, factory, corner) }.getOrNull() } }
     return scene
 }

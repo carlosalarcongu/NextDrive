@@ -82,12 +82,12 @@ object TripCalculator {
     /** Lo que gasta de verdad y lo último que se pagó; si aún no hay registros, un valor de referencia. */
     fun defaults(v: Vehicle, expenses: List<Expense>, electric: Boolean, now: Long = System.currentTimeMillis()): TripDefaults {
         val mine = expenses.filter { it.vehicleId == v.id && !it.isDeleted && it.dateMillis <= now && it.category == "Repostaje" && Charging.isCharge(it) == electric }
-        val body = CarDesigns.designFor(v.brand, v.model, v.year).body
+        val body = CarDesigns.designFor(v.brand, v.model, v.modelYear).body
         val real = if (electric) StatsEngine.averageChargeConsumption(mine) else StatsEngine.consumptionSeries(mine).takeIf { it.isNotEmpty() }?.map { it.y }?.average()
         val paid = mine.sortedByDescending { it.dateMillis }.firstNotNullOfOrNull { StatsEngine.unitPrice(it) }
         val reference = if (electric) 0.20 else when (v.fuelType) { "Diésel" -> 1.45; "GLP" -> 0.95; else -> 1.55 }
         // Si el usuario corrigió el depósito en la ficha técnica, manda el suyo
-        val tank = VehicleSpecs.parse(v.specsJson).overrides["tank"] ?: VehicleSpecsEngine.fuelTank(CarDesigns.designFor(v.brand, v.model, v.year), v.fuelType)
+        val tank = VehicleSpecs.parse(v.specsJson).overrides["tank"] ?: VehicleSpecsEngine.fuelTank(CarDesigns.designFor(v.brand, v.model, v.modelYear), v.fuelType)
         return TripDefaults(
             per100 = real ?: referencePer100(body, v.fuelType, electric), realPer100 = real != null, price = paid ?: reference, realPrice = paid != null,
             capacity = if (electric) referenceBattery(body, v.fuelType) else tank?.let { Regex("\\d+(?:[.,]\\d+)?").find(it)?.value?.replace(',', '.')?.toDoubleOrNull() }?.takeIf { it > 0 }

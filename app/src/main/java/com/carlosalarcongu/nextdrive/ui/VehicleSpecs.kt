@@ -198,9 +198,109 @@ object VehicleSpecsEngine {
         else -> "${when (size(d)) { Size.SMALL -> 35; Size.MEDIUM -> 45; Size.LARGE -> 55; Size.XL -> 70 } + if (d.body == BodyStyle.SUV || d.body == BodyStyle.OFFROAD) 5 else 0} L"
     }
 
+    // ------------------------------------------------------------------ luces
+
+    private const val LED = "LED (se cambia el faro o el módulo)"
+    /** Marcas que montaron xenón de serie o en opción en casi toda la gama antes de pasar al LED. */
+    private val xenon = setOf(Group.BMW, Group.MERCEDES, Group.VOLVO, Group.PORSCHE, Group.JLR)
+
+    /**
+     * Bombillas habituales por época y tamaño. Los casquillos cambian con el acabado (halógeno, xenón o LED), así que
+     * es lo que conviene mirar primero, no lo que lleva seguro: manda lo que ponga en el faro o en el manual.
+     */
+    fun lights(d: CarDesign, brand: String?, year: Int?, fuel: String?): List<Triple<String, String, String?>> {
+        val y = year ?: d.styleYear
+        if (d.body == BodyStyle.MOTO) {
+            val led = y >= 2017
+            return listOf(
+                Triple("light_low", "Cortas (cruce)", if (led) LED else "H4 / H7"), Triple("light_high", "Largas (carretera)", if (led) LED else "H4 / H7"),
+                Triple("light_position", "Posición", if (led) LED else "W5W"), Triple("light_turn", "Intermitentes", if (led) LED else "R10W / RY10W"),
+                Triple("light_brake", "Freno y posición trasera", if (led) LED else "P21/5W"), Triple("light_plate", "Matrícula", if (led) LED else "W5W")
+            )
+        }
+        val g = group(brand, year); val s = size(d); val ev = isElectric(fuel)
+        val premium = g in xenon || (brand ?: "").lowercase(Locale.ROOT) in setOf("audi", "lexus")
+        val full = y >= if (premium || ev) 2018 else 2021 // faros LED ya en los acabados corrientes
+        val option = y >= if (premium || ev) 2013 else 2016 // en opción o en los acabados altos
+        val halogen = when { y < 1994 || (s == Size.SMALL && y < 2016) || d.body == BodyStyle.VAN -> "H4"; else -> "H7" }
+        val low = when { full -> LED; option -> "$halogen o LED, según acabado"; premium && y >= 2002 -> "H7 o xenón ${if (y >= 2010) "D1S / D3S" else "D2S"}"; else -> halogen }
+        val high = when { full -> LED; halogen == "H4" -> if (option) "H4 (la misma que las cortas) o LED" else "H4 (la misma que las cortas)"; else -> if (option) "H7 / H1 o LED, según acabado" else "H1 / H7" }
+        val ledRear = y >= if (premium || ev) 2016 else 2021
+        val someLed = y >= if (premium) 2008 else 2015
+        fun rear(bulb: String) = if (ledRear) LED else if (someLed) "$bulb o LED, según acabado" else bulb
+        return listOf(
+            Triple("light_low", "Cortas (cruce)", low),
+            Triple("light_high", "Largas (carretera)", high),
+            Triple("light_position", "Posición delantera", if (full) LED else "W5W"),
+            Triple("light_day", "Luz diurna", when { y < 2011 -> null; full || option -> "LED"; else -> "P21W / W21W o LED" }), // obligatoria en modelos nuevos desde 2011
+            Triple("light_fog_front", "Antiniebla delanteras", when { full -> "LED, si las lleva"; y >= 2005 -> "H11 / H8, si las lleva"; y >= 1994 -> "H1 / H11, si las lleva"; else -> "H3, si las lleva" }),
+            Triple("light_turn", "Intermitentes", if (full && ledRear) LED else "PY21W (ámbar)"),
+            Triple("light_turn_side", "Intermitentes laterales", if (y >= 2012) "WY5W o LED en el retrovisor" else "WY5W"),
+            Triple("light_tail", "Posición trasera", rear("P21/5W / R5W")),
+            Triple("light_brake", "Freno", rear("P21W / P21/5W")),
+            Triple("light_brake_third", "Tercera luz de freno", when { y < 1994 -> null; y >= 2004 -> "LED"; else -> "W5W / P21W" }),
+            Triple("light_reverse", "Marcha atrás", if (ledRear) "LED o W16W" else "P21W / W16W"),
+            Triple("light_fog_rear", "Antiniebla trasera", if (ledRear) "LED o P21W" else "P21W"),
+            Triple("light_plate", "Matrícula", if (y >= 2018) "LED o W5W" else if (y >= 2000) "W5W / C5W" else "C5W"),
+            Triple("light_cabin", "Interior y maletero", if (y >= 2018) "LED o W5W" else "W5W / C5W (tubular)")
+        )
+    }
+
+    // ------------------------------------------------------------------ frenos
+
+    /** Si detrás lo normal son tambores: coches pequeños, furgonetas y modelos sencillos o antiguos. */
+    private fun rearDrums(d: CarDesign, year: Int?): Boolean {
+        val y = year ?: d.styleYear
+        return when (d.body) {
+            BodyStyle.MOTO, BodyStyle.COUPE -> false
+            BodyStyle.PICKUP -> true
+            BodyStyle.VAN -> d.lengthM < 4.6f || y < 2002
+            else -> when (size(d)) { Size.SMALL -> true; Size.MEDIUM -> y < 2000 || d.lengthM < 4.1f; Size.LARGE -> y < 1992; Size.XL -> y < 1985 }
+        }
+    }
+
+    fun brakes(d: CarDesign, brand: String?, year: Int?, fuel: String?): List<Triple<String, String, String?>> {
+        val y = year ?: d.styleYear; val regen = isElectric(fuel) || fuel?.startsWith("Híbrido") == true
+        val s = size(d); val drums = rearDrums(d, year); val limit = "la grabada en el disco (MIN TH)"
+        if (d.body == BodyStyle.MOTO) return listOf(
+            Triple("brake_front", "Delante", "Disco"), Triple("brake_rear", "Detrás", if (y < 1995) "Disco o tambor" else "Disco"),
+            Triple("brake_pads_min", "Grosor mínimo de pastilla", "1,5–2 mm de forro"), Triple("brake_disc_min", "Grosor mínimo del disco", limit),
+            Triple("brake_aids", "Ayudas a la frenada", if (y >= 2017) "ABS (o CBS hasta 125 cc)" else null)
+        )
+        return listOf(
+            Triple("brake_front", "Delante", if (y < 1988 && s == Size.SMALL) "Discos macizos" else "Discos ventilados"),
+            Triple("brake_rear", "Detrás", if (drums) "Tambores" else if (s == Size.XL) "Discos ventilados o macizos" else "Discos macizos"),
+            Triple("brake_disc_size", "Diámetro de los discos delanteros", when (s) { Size.SMALL -> "240–260 mm"; Size.MEDIUM -> "256–288 mm"; Size.LARGE -> "288–320 mm"; Size.XL -> "300–350 mm" }),
+            Triple("brake_pads_front", "Pastillas delanteras", if (regen) "cada 60.000–100.000 km (frena también el motor eléctrico)" else "cada 30.000–50.000 km"),
+            Triple("brake_pads_rear", if (drums) "Zapatas traseras" else "Pastillas traseras", if (drums) "cada 80.000–120.000 km" else if (regen) "cada 80.000–120.000 km" else "cada 50.000–70.000 km"),
+            Triple("brake_pads_min", "Grosor mínimo de pastilla", "3 mm de forro"),
+            Triple("brake_discs", "Discos", "cada dos juegos de pastillas"),
+            Triple("brake_disc_min", "Grosor mínimo del disco", limit),
+            Triple("brake_hand", "Freno de mano", if (y >= if (s == Size.LARGE || s == Size.XL || isElectric(fuel)) 2012 else 2019) "Eléctrico (modo taller para cambiar pastillas)" else "De palanca, por cable"),
+            // ABS en todos los turismos nuevos desde 2004 y control de estabilidad desde 2014
+            Triple("brake_aids", "Ayudas a la frenada", if (y >= 2014) "ABS y control de estabilidad (ESP)" else if (y >= 2004) "ABS" else null)
+        )
+    }
+
+    /** Par de apriete de las ruedas (Nm). Solo en turismos: en furgonetas, todoterrenos y motos cambia demasiado. */
+    private fun wheelTorque(d: CarDesign, brand: String?, year: Int?): String? = if (d.body in setOf(BodyStyle.MOTO, BodyStyle.VAN, BodyStyle.PICKUP, BodyStyle.OFFROAD)) null else when (group(brand, year)) {
+        Group.VAG -> "120 Nm"
+        Group.BMW -> "120–140 Nm"
+        Group.MERCEDES -> "110–150 Nm"
+        Group.RENAULT, Group.NISSAN -> "105–115 Nm"
+        Group.PSA -> "90–115 Nm"
+        Group.OPEL_GM -> "110–140 Nm"
+        Group.FORD -> "110–135 Nm"
+        Group.TOYOTA -> "103 Nm"
+        Group.HONDA -> "108 Nm"
+        Group.HYUNDAI_KIA -> "88–127 Nm"
+        else -> null
+    }
+
     /** Ficha completa del vehículo, con las correcciones del usuario aplicadas. */
     fun sheetFor(v: Vehicle): List<SpecSection> {
-        val d = CarDesigns.designFor(v.brand, v.model, v.year)
+        val year = v.modelYear
+        val d = CarDesigns.designFor(v.brand, v.model, year)
         val fuel = v.fuelType
         val ov = VehicleSpecs.parse(v.specsJson).overrides
         fun item(key: String, label: String, ref: String?): SpecItem? {
@@ -208,32 +308,46 @@ object VehicleSpecsEngine {
             val value = custom ?: ref ?: return null
             return SpecItem(key, label, value, custom != null)
         }
+        fun items(all: List<Triple<String, String, String?>>) = all.mapNotNull { (k, l, r) -> item(k, l, r) }
         fun bar(x: Double) = String.format(Locale.US, "%.1f bar", x)
         val (normal, loaded) = tirePressure(d, fuel)
         val moto = d.body == BodyStyle.MOTO
+        val burns = !isElectric(fuel)
         // En motos el aceite baña también el embrague: exige norma JASO MA/MA2, no la de un coche
-        val oil = if (moto && !isElectric(fuel)) "10W-40 / 15W-50 · JASO MA2" else engineOil(v.brand, v.year, fuel)
+        val oil = if (moto && burns) "10W-40 / 15W-50 · JASO MA2" else engineOil(v.brand, year, fuel)
         return listOf(
             SpecSection("Neumáticos", listOfNotNull(
                 item("tire_size", "Medida habitual", tireSize(d)),
                 item("tire_front", "Presión delante", bar(normal.first)),
                 item("tire_rear", "Presión detrás", bar(normal.second)),
-                item("tire_loaded", "A plena carga (del./tras.)", "${bar(loaded.first)} / ${bar(loaded.second)}")
+                item("tire_loaded", "A plena carga (del./tras.)", "${bar(loaded.first)} / ${bar(loaded.second)}"),
+                item("tire_tread", "Dibujo mínimo legal", if (moto) null else "1,6 mm (mejor cambiar a 3 mm)"),
+                item("wheel_torque", "Par de apriete de las ruedas", wheelTorque(d, v.brand, year))
+            )),
+            SpecSection("Luces", items(lights(d, v.brand, year, fuel))),
+            SpecSection("Frenos", items(brakes(d, v.brand, year, fuel)) + listOfNotNull(
+                item("brake_fluid", "Líquido de frenos", brakeFluid(v.brand)),
+                item("brake_interval", "Cambio del líquido de frenos", "cada 2 años")
             )),
             SpecSection("Motor", listOfNotNull(
                 item("oil", "Aceite", oil),
                 item("oil_capacity", "Cantidad con filtro", oilCapacity(d, fuel)?.takeUnless { moto }?.let { String.format(Locale.US, "%.1f L", it) }),
                 item("oil_interval", "Cambio de aceite", if (oil == null) null else if (moto) "según manual (o 1 año)" else if (oil.startsWith("0W-20") || oil.contains("Longlife") || oil.contains("504")) "cada 15.000–30.000 km o 1–2 años (según indicador)" else "cada 15.000 km o 1 año"),
                 item("spark", "Bujías", if (moto) null else if (fuel == "Gasolina" || fuel == "Híbrido" || fuel == "GLP") "cada 60.000 km o 4 años" else null),
-                item("adblue", "AdBlue", if (isDiesel(fuel) && (v.year ?: 2018) >= 2016) "Sí · depósito de ~12–20 L" else null),
+                item("timing", "Distribución", if (moto || !burns) null else "correa: 100.000–180.000 km o 6–10 años; cadena: sin cambio fijo"),
+                item("air_filter", "Filtro de aire", if (burns) "cada 30.000 km o 2 años" else null),
+                item("fuel_filter", "Filtro de combustible", if (isDiesel(fuel)) "cada 60.000 km" else null),
+                item("adblue", "AdBlue", if (isDiesel(fuel) && (year ?: 2018) >= 2016) "Sí · depósito de ~12–20 L" else null),
                 item("tank", "Depósito de combustible", fuelTank(d, fuel)),
                 item("reducer", "Aceite del reductor", if (isElectric(fuel)) "según fabricante (larga duración)" else null)
             )),
-            SpecSection("Frenos y líquidos", listOfNotNull(
-                item("brake_fluid", "Líquido de frenos", brakeFluid(v.brand)),
-                item("brake_interval", "Cambio del líquido de frenos", "cada 2 años"),
-                item("coolant", "Refrigerante", coolant(v.brand, v.year)),
-                item("washer", "Limpiaparabrisas", if (moto) null else "líquido con anticongelante en invierno")
+            SpecSection("Líquidos y clima", listOfNotNull(
+                item("coolant", "Refrigerante", coolant(v.brand, year)),
+                item("washer", "Limpiaparabrisas", if (moto) null else "líquido con anticongelante en invierno"),
+                item("wipers", "Escobillas", if (moto) null else "cada año o cuando dejen marcas"),
+                item("cabin_filter", "Filtro del habitáculo", if (moto || (year ?: d.styleYear) < 1998) null else "cada 15.000 km o 1 año"),
+                // R1234yf obligatorio en turismos nuevos desde 2017; el R134a sustituyó al R12 hacia 1994
+                item("ac_gas", "Gas del aire acondicionado", if (moto) null else (year ?: d.styleYear).let { if (it >= 2017) "R1234yf" else if (it >= 2013) "R134a o R1234yf (míralo en la etiqueta del capó)" else if (it >= 1995) "R134a" else null })
             )),
             SpecSection("Electricidad", listOfNotNull(
                 item("battery", "Batería", if (moto) "12 V · 6–12 Ah" else battery12v(d, fuel))

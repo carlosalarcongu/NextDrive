@@ -3,6 +3,7 @@ package com.carlosalarcongu.nextdrive.ui
 import com.carlosalarcongu.nextdrive.data.Vehicle
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -70,5 +71,28 @@ class VehicleSpecsTest {
                 listOf("tire_size", "tire_front", "tire_rear", "brake_fluid", "coolant", "battery").forEach { k -> assertTrue("$brand ${m.name} sin $k", !s[k].isNullOrBlank()) }
             }
         }
+    }
+
+    @Test fun `luces segun la epoca - bombillas en los antiguos y LED en los nuevos`() {
+        val old = sheet(v("Renault", "Clio", 1992, "Gasolina")); val mid = sheet(v("SEAT", "León", 2007, "Diésel")); val new = sheet(v("Volkswagen", "Golf", 2023, "Gasolina"))
+        assertEquals("H4", old["light_low"]); assertEquals("H4 (la misma que las cortas)", old["light_high"]); assertNull("sin luz diurna antes de 2011", old["light_day"])
+        assertEquals("H7", mid["light_low"]); assertEquals("PY21W (ámbar)", mid["light_turn"]); assertEquals("W5W", mid["light_position"])
+        assertTrue(new["light_low"]!!.startsWith("LED"))
+        val all = listOf("light_low", "light_high", "light_position", "light_fog_front", "light_fog_rear", "light_turn", "light_turn_side", "light_tail", "light_brake", "light_reverse", "light_plate", "light_cabin")
+        for (s in listOf(old, mid, new)) assertTrue(all.all { !s[it].isNullOrBlank() })
+        assertTrue(sheet(v("BMW", "Serie 5", 2008, "Diésel"))["light_low"]!!.contains("xenón"))
+    }
+
+    @Test fun `frenos segun tamaño, epoca y tipo`() {
+        val small = sheet(v("Fiat", "Panda", 2012, "Gasolina")); val big = sheet(v("BMW", "X5", 2020, "Diésel")); val ev = sheet(v("Tesla", "Model 3", 2022, "Eléctrico")); val moto = sheet(v("KTM", "125 Duke", 2020, "Gasolina"))
+        assertEquals("Tambores", small["brake_rear"]); assertTrue(big["brake_rear"]!!.startsWith("Discos")); assertTrue(big["brake_hand"]!!.startsWith("Eléctrico")); assertEquals("De palanca, por cable", small["brake_hand"])
+        assertTrue("en un eléctrico las pastillas duran más", ev["brake_pads_front"]!!.contains("motor eléctrico"))
+        assertEquals("Disco", moto["brake_front"]); assertNull(moto["brake_hand"]); assertNull(moto["light_fog_rear"]); assertNotNull(moto["light_low"])
+        assertNull(sheet(v("Opel", "Corsa", 1995, "Gasolina"))["brake_aids"])
+        assertEquals(listOf("Neumáticos", "Luces", "Frenos", "Motor", "Líquidos y clima", "Electricidad"), VehicleSpecsEngine.sheetFor(v("SEAT", "Ibiza", 2015, "Diésel")).map { it.title })
+    }
+
+    @Test fun `ninguna clave se repite - cada correccion va a su dato`() {
+        for (car in listOf(v("SEAT", "Ibiza", 2015, "Diésel"), v("KTM", "125 Duke", 2020, "Gasolina"))) VehicleSpecsEngine.sheetFor(car).flatMap { it.items }.map { it.key }.let { assertEquals(it.size, it.toSet().size) }
     }
 }

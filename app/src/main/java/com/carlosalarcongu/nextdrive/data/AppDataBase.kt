@@ -14,7 +14,15 @@ val MIGRATION_13_14 = object : androidx.room.migration.Migration(13, 14) {
     }
 }
 
-@Database(entities = [Vehicle::class, Expense::class, Document::class, DocumentFolder::class, ServiceInterval::class], version = 14, exportSchema = false)
+/** 14 → 15: año de compra y fotos de las cuatro esquinas. Conserva todos los datos. */
+val MIGRATION_14_15 = object : androidx.room.migration.Migration(14, 15) {
+    override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE vehicles ADD COLUMN purchaseYear INTEGER")
+        db.execSQL("ALTER TABLE vehicles ADD COLUMN cornerPhotos TEXT")
+    }
+}
+
+@Database(entities = [Vehicle::class, Expense::class, Document::class, DocumentFolder::class, ServiceInterval::class], version = 15, exportSchema = false)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun nextDriveDao(): NextDriveDao
     companion object {
@@ -22,7 +30,7 @@ abstract class AppDatabase : RoomDatabase() {
         fun getDatabase(context: Context): AppDatabase {
             return INSTANCE ?: synchronized(this) {
                 val instance = Room.databaseBuilder(context.applicationContext, AppDatabase::class.java, "nextdrive_local_database")
-                    .addMigrations(MIGRATION_13_14)
+                    .addMigrations(MIGRATION_13_14, MIGRATION_14_15)
                     .fallbackToDestructiveMigration().build()
                 INSTANCE = instance
                 instance

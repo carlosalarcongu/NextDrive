@@ -16,8 +16,17 @@ data class Vehicle(
     val isDeleted: Boolean = false, val parkingLat: Double? = null,
     val parkingLon: Double? = null, val parkingTimeMillis: Long? = null,
     /** Ficha técnica editada por el usuario (JSON de [com.carlosalarcongu.nextdrive.ui.VehicleSpecs]); null = valores de referencia. */
-    val specsJson: String? = null
-)
+    val specsJson: String? = null,
+    /** Año en que lo compró su dueño; [year] es el de fabricación. */
+    val purchaseYear: Int? = null,
+    /** Fotos desde las cuatro esquinas para el holograma (JSON de [com.carlosalarcongu.nextdrive.ui.CornerPhotos]). */
+    val cornerPhotos: String? = null
+) {
+    /** El año que mejor describe el modelo: el de fabricación o, si no se sabe, el de compra. */
+    val modelYear: Int? get() = year ?: purchaseYear
+    /** Año de la primera matriculación, para la ITV: el de compra solo vale si se compró nuevo. */
+    val registrationYear: Int? get() = year ?: purchaseYear.takeUnless { isSecondHand }
+}
 
 @Entity(tableName = "expenses", foreignKeys = [ForeignKey(entity = Vehicle::class, parentColumns = ["id"], childColumns = ["vehicleId"], onDelete = ForeignKey.CASCADE)])
 data class Expense(

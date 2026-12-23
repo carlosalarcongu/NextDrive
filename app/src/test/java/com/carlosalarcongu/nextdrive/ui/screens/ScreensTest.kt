@@ -69,7 +69,7 @@ class ScreensTest {
         compose.onNodeWithText("2 VEHÍCULOS · 2 PLAZAS OCUPADAS").assertExists()
         compose.onNodeWithTag("plaza-1").assertExists()
         compose.onNodeWithTag("plaza-2").assertExists()
-        compose.onNodeWithText("PLAZA LIBRE").assertExists()
+        compose.onNodeWithTag("plaza-nueva").assertExists()
         // El panel inferior muestra el coche que tienes delante; las flechas pasan al siguiente
         compose.onNodeWithText("COMPACTO · GASOLINA").assertExists()
         compose.onNodeWithContentDescription("Plaza siguiente").performClick()

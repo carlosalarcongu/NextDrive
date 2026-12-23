@@ -95,7 +95,7 @@ internal object PrivateFiles {
 
     /** Todos los enlaces que usa la base de datos, papelera incluida. */
     fun references(dao: NextDriveDao): Set<String> =
-        (dao.getAllDocumentsSync().map { it.uriString } + dao.getAllExpensesWithTrashSync().flatMap { it.attachedDocumentsUris?.split(",").orEmpty() } + dao.getAllVehiclesSync().mapNotNull { it.imageUri })
+        (dao.getAllDocumentsSync().map { it.uriString } + dao.getAllExpensesWithTrashSync().flatMap { it.attachedDocumentsUris?.split(",").orEmpty() } + dao.getAllVehiclesSync().flatMap { listOfNotNull(it.imageUri) + CornerPhotos.parse(it.cornerPhotos).photos.values })
             .filter { it.isNotBlank() }.toSet()
 
     /** Al abrir la app: suelta los permisos de archivos ya copiados y borra copias que ningún registro usa. */

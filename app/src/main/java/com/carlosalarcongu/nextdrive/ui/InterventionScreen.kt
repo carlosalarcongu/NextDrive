@@ -157,7 +157,7 @@ fun InterventionScreen(
                 remind = itvResult != null
                 remindKm = ""
                 remindMonths = itvResult?.let { r ->
-                    val next = Interventions.nextItvMillis(dateMillis, vehicle?.year, ItvResult.valueOf(r), vehicle?.type ?: "Turismo")
+                    val next = Interventions.nextItvMillis(dateMillis, vehicle?.registrationYear, ItvResult.valueOf(r), vehicle?.type ?: "Turismo")
                     monthsBetween(dateMillis, next).toString()
                 } ?: ""
             } else {
@@ -256,7 +256,7 @@ fun InterventionScreen(
             if (k == InterventionKind.ITV) FormSection("Resultado", Icons.Default.FactCheck, accent) {
                 ItvResultPicker(itvResult) { itvResult = it.name }
                 itvResult?.let { r ->
-                    val next = Interventions.nextItvMillis(dateMillis, vehicle?.year, ItvResult.valueOf(r), vehicle?.type ?: "Turismo")
+                    val next = Interventions.nextItvMillis(dateMillis, vehicle?.registrationYear, ItvResult.valueOf(r), vehicle?.type ?: "Turismo")
                     Text(
                         (if (r == ItvResult.FAVORABLE.name) "Próxima ITV: " else "Debes volver antes del ") + formatDate(next, prefs),
                         style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold, color = accent

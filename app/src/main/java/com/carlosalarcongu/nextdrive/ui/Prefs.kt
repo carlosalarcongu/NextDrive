@@ -24,6 +24,8 @@ data class UserPrefs(
     /** Vistas de inicio: pueden estar activas las dos a la vez, y siempre queda al menos una. */
     val garageView: Boolean = true,
     val smartView: Boolean = false,
+    /** El garaje como lista de fichas con botones grandes, sin 3D ni gestos (ver [SimpleGarage]). */
+    val garageSimple: Boolean = false,
     /** Con las dos activas, cuál se ve al abrir la app. */
     val startSmart: Boolean = true,
     val themeMode: String = "SYSTEM",
@@ -91,6 +93,7 @@ object PrefKeys {
     const val DATE_FORMAT = "dateFormat"
     const val GARAGE_VIEW = "garageView"
     const val SMART_VIEW = "smartView"
+    const val GARAGE_SIMPLE = "garageSimple"
     const val START_SMART = "startSmart"
     const val THEME = "theme"
     const val PALETTE = "palette"
@@ -150,6 +153,7 @@ object PrefsStore {
             parkingAnim = sp.getString(PrefKeys.PARKING_ANIM, d.parkingAnim) ?: d.parkingAnim,
             garageView = sp.getBoolean(PrefKeys.GARAGE_VIEW, d.garageView),
             smartView = sp.getBoolean(PrefKeys.SMART_VIEW, d.smartView),
+            garageSimple = sp.getBoolean(PrefKeys.GARAGE_SIMPLE, d.garageSimple),
             startSmart = sp.getBoolean(PrefKeys.START_SMART, d.startSmart),
             garageTheme = sp.getString(PrefKeys.GARAGE_THEME, d.garageTheme) ?: d.garageTheme,
             garageLight = sp.getString(PrefKeys.GARAGE_LIGHT, d.garageLight) ?: d.garageLight,
@@ -212,7 +216,7 @@ object PrefsStore {
     /** Restablece las opciones de aspecto, accesibilidad y respuesta (no toca los datos). */
     fun resetAppearance(context: Context) = clear(
         context, GARAGE_KEYS + listOf(
-            PrefKeys.GARAGE_VIEW, PrefKeys.SMART_VIEW, PrefKeys.START_SMART, PrefKeys.THEME, PrefKeys.PALETTE, PrefKeys.FONT_SIZE, PrefKeys.CARD_STYLE,
+            PrefKeys.GARAGE_VIEW, PrefKeys.SMART_VIEW, PrefKeys.START_SMART, PrefKeys.GARAGE_SIMPLE, PrefKeys.THEME, PrefKeys.PALETTE, PrefKeys.FONT_SIZE, PrefKeys.CARD_STYLE,
             PrefKeys.HIGH_CONTRAST, PrefKeys.REDUCE_MOTION, PrefKeys.BOLD_TEXT, PrefKeys.LIQUID_GLASS, PrefKeys.PARKING_ANIM,
             PrefKeys.USE_VIBRATION, PrefKeys.VIBRATION_INTENSITY, PrefKeys.SOUND_ENABLED, PrefKeys.SOUND_VOLUME
         )

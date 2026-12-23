@@ -51,7 +51,7 @@ internal object BackupArchive {
     )
 
     private fun DatabaseBackup.mapUris(photo: (String) -> String, other: (String) -> String) = copy(
-        vehicles = vehicles.map { v -> v.copy(imageUri = v.imageUri?.takeIf { it.isNotBlank() }?.let(photo)) },
+        vehicles = vehicles.map { v -> v.copy(imageUri = v.imageUri?.takeIf { it.isNotBlank() }?.let(photo), cornerPhotos = CornerPhotos.parse(v.cornerPhotos).map(photo).toJson()) },
         expenses = expenses.map { e -> e.copy(attachedDocumentsUris = e.attachedDocumentsUris?.split(",")?.filter { it.isNotBlank() }?.joinToString(",", transform = other)?.ifBlank { null }) },
         documents = documents.map { d -> d.copy(uriString = if (d.uriString.isBlank()) "" else other(d.uriString)) }
     )
@@ -178,7 +178,7 @@ internal object BackupSettings {
     private val bools = setOf(
         PrefKeys.HIGH_CONTRAST, PrefKeys.REDUCE_MOTION, PrefKeys.LIQUID_GLASS, PrefKeys.BOLD_TEXT, PrefKeys.USE_VIBRATION,
         PrefKeys.SOUND_ENABLED, PrefKeys.SHOW_FUEL_CONTROLS, PrefKeys.RADAR_SOUND, PrefKeys.GARAGE_NAMES, PrefKeys.GARAGE_NUMBERS, PrefKeys.GARAGE_RECENTS,
-        PrefKeys.GARAGE_VIEW, PrefKeys.SMART_VIEW, PrefKeys.START_SMART
+        PrefKeys.GARAGE_VIEW, PrefKeys.SMART_VIEW, PrefKeys.START_SMART, PrefKeys.GARAGE_SIMPLE
     )
     private val ints = setOf(PrefKeys.SOUND_VOLUME, PrefKeys.RADAR_RADIUS, PrefKeys.BACKUP_REMINDER)
     private val texts = setOf(

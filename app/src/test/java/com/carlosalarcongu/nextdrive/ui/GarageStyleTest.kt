@@ -29,7 +29,7 @@ class GarageStyleTest {
     }
 
     @Test fun `todos los ambientes son oscuros para que se vean los hologramas`() = GarageTheme.entries.forEach { t ->
-        listOf(t.wall, t.wallLow, t.ceiling, t.floor, t.floorFar, t.ground).forEach { assertTrue(t.name, it.luminance() < 0.12f) }
+        listOf(t.wall, t.wallLow, t.floor, t.floorFar, t.ground).forEach { assertTrue(t.name, it.luminance() < 0.12f) }
     }
 
     @Test fun `la plaza bordea al coche sin pisarlo ni alejarse de el`() {
@@ -49,7 +49,7 @@ class GarageStyleTest {
         }
         val moto = HoloBay.around(null, null, androidx.compose.ui.geometry.Rect(100f, 20f, 300f, 180f), area, true)!!
         assertTrue(moto.corners.take(2).all { it.y > 180f } && moto.corners[0].x < 100f && moto.corners[1].x > 300f)
-        assertEquals("P-03", GarageStyle().bay(2).label); assertNull(GarageStyle(numbers = false).bay(2).label)
+        assertEquals("P-03", GarageStyle().bay(2, 5).label); assertNull(GarageStyle(numbers = false).bay(2, 5).label)
     }
 
     @Test fun `orden de los coches`() {

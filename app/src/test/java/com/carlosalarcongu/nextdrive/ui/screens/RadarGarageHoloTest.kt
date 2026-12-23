@@ -8,6 +8,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -105,7 +106,7 @@ class RadarGarageHoloTest {
     // ------------------------------------------------------------------ Garaje
 
     @Test @Config(qualifiers = "w400dp-h820dp")
-    fun `el garaje aparca cada coche en su plaza con una plaza libre al final`() {
+    fun `el garaje aparca cada coche en su plaza con la de añadir aparte`() {
         dao.insertVehicle(vehicle(1, model = "Golf", brand = "Volkswagen").copy(year = 2016, licensePlate = "1234ABC"))
         dao.insertVehicle(vehicle(2, model = "Clase G", brand = "Mercedes-Benz", colorHex = "#FFB300").copy(year = 2019))
         var add = false
@@ -116,7 +117,7 @@ class RadarGarageHoloTest {
         compose.onNodeWithTag("plaza-1").assertExists()
         compose.onNodeWithTag("plaza-2").assertExists()
         compose.onNodeWithText("P-01").assertDoesNotExist() // el número está pintado en el suelo
-        compose.onNodeWithText("PLAZA LIBRE").assertExists()
+        compose.onNodeWithTag("plaza-nueva").assertExists()
         screenshot("garaje")
         // El más reciente queda delante; avanzar por el pasillo pasa el panel al siguiente
         compose.onNodeWithText("TODOTERRENO · 2019 · GASOLINA").assertExists()
@@ -170,11 +171,64 @@ class RadarGarageHoloTest {
                 val hidden = (p.y(0f, behind) - p.y(1.5f, front)) / (p.scale(behind) * 1.5f)
                 assertTrue("con $n, el $i se tapa $hidden", hidden < if (n < 5) 0.6f else 0.45f)
             }
-            // Caben todos: el del fondo bajo el rótulo y la plaza libre con su botón
-            assertTrue("$n arriba", p.y(1.6f, GarageCamera.backZ(n)) > h * 0.1f); assertTrue("$n abajo", p.y(0f, GarageCamera.slotZ(n, n) - 1.5f) < h * 0.88f)
+            // Caben todos: el del fondo bajo el rótulo y la plaza de añadir con su botón
+            assertTrue("$n arriba", p.y(1.6f, GarageCamera.backZ(n)) > h * 0.1f); assertTrue("$n abajo", AddBay.rect(p, n, 150f).bottom < h * 0.88f)
         }
         // Al acercarse a un coche, la cámara baja
         assertTrue(pr(9, 4f).eye < pr(9).eye * 0.6f)
+    }
+
+    @Test fun `con cualquier numero de vehiculos el garaje queda centrado y la plaza de añadir no cuenta`() {
+        for (n in 1..12) {
+            val at = (0 until n).map { GarageCamera.slotX(it, n) to GarageCamera.slotZ(it, n) }
+            assertEquals("$n vehículos descentrados", 0f, at.sumOf { it.first.toDouble() }.toFloat(), 1e-3f)
+            at.forEach { (x, z) -> assertTrue("$n sin pareja en $x,$z", at.any { it.first == -x && it.second == z }) }
+            assertEquals("$n en la misma plaza", n, at.toSet().size)
+            assertTrue("$n: la de añadir va delante de todos", at.all { it.second > GarageCamera.addZ(n) + AddBay.HALF_DEPTH })
+        }
+    }
+
+    @Test @Config(qualifiers = "w400dp-h820dp")
+    fun `el arrastre es directo - hacia abajo se acerca y hacia arriba se ve desde mas atras`() {
+        fiveCars()
+        fun width() = compose.onNodeWithTag("plaza-1").fetchSemanticsNode().size.width
+        val w0 = width()
+        compose.onRoot().performTouchInput { swipe(Offset(centerX, height * .4f), Offset(centerX, height * .6f), 400) }
+        val near = width()
+        assertTrue("dedo hacia abajo: $near > $w0", near > w0 * 1.1f)
+        compose.onRoot().performTouchInput { swipe(Offset(centerX, height * .6f), Offset(centerX, height * .4f), 400) }
+        assertTrue("dedo hacia arriba: ${width()} < $near", width() < near * 0.95f)
+    }
+
+    @Test @Config(qualifiers = "w400dp-h820dp")
+    fun `la plaza de añadir es comoda de tocar y su boton no se sale`() {
+        for (n in listOf(1, 2, 4)) dao.insertVehicle(vehicle(n.toLong(), model = listOf("Golf", "Polo", "", "T-Roc")[n - 1], brand = "Volkswagen").copy(year = 2018))
+        var added = 0
+        compose.setContent { NextDriveTheme(reduceMotion = true) { CompositionLocalProvider(LocalUserPrefs provides UserPrefs(useVibration = false)) {
+            GarageScreen(vm, onNavigateToAddVehicle = { added++ }, onNavigateToEditVehicle = {}, onNavigateToAddRepostaje = {}, onVehicleClick = {}, onNavigateToSettings = {})
+        } } }
+        compose.waitUntil(5000) { compose.onAllNodesWithTag("plaza-3").fetchSemanticsNodes().isNotEmpty() }
+        val bay = compose.onNodeWithTag("plaza-nueva").fetchSemanticsNode().boundsInRoot; val root = compose.onRoot().fetchSemanticsNode().size
+        assertEquals("centrada", root.width / 2f, bay.center.x, 2f); assertTrue("alto ${bay.height}", bay.height >= 48f * compose.density.density - 1f)
+        compose.onNodeWithTag("plaza-nueva").performTouchInput { click(center) }
+        assertEquals(1, added)
+        repeat(12) { Thread.sleep(250); compose.waitForIdle() }
+        screenshot("garaje3")
+    }
+
+    @Test @Config(qualifiers = "w400dp-h820dp")
+    fun `dos vehiculos y ninguno`() {
+        dao.insertVehicle(vehicle(1, model = "Golf", brand = "Volkswagen").copy(year = 2018)); dao.insertVehicle(vehicle(2, model = "Clio", brand = "Renault").copy(year = 2018))
+        show { GarageScreen(vm, onNavigateToAddVehicle = {}, onNavigateToEditVehicle = {}, onNavigateToAddRepostaje = {}, onVehicleClick = {}, onNavigateToSettings = {}) }
+        compose.waitUntil(5000) { compose.onAllNodesWithTag("plaza-2").fetchSemanticsNodes().isNotEmpty() }
+        val root = compose.onRoot().fetchSemanticsNode().size.width; val a = compose.onNodeWithTag("plaza-1").fetchSemanticsNode().boundsInRoot; val b = compose.onNodeWithTag("plaza-2").fetchSemanticsNode().boundsInRoot
+        assertEquals(root.toFloat(), a.center.x + b.center.x, 4f); assertEquals(a.bottom, b.bottom, 2f)
+        repeat(12) { Thread.sleep(250); compose.waitForIdle() }
+        screenshot("garaje2")
+        dao.getAllVehiclesSync().forEach { dao.updateVehicle(it.copy(isDeleted = true)) }
+        compose.waitUntil(5000) { compose.onAllNodesWithText("Tu garaje está vacío").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("plaza-nueva").assertExists()
+        screenshot("garaje0")
     }
 
     @Test fun `las acciones rapidas de la plaza siguen funcionando`() {
@@ -218,6 +272,26 @@ class RadarGarageHoloTest {
         compose.onNodeWithText("SILUETA ORIENTATIVA").assertDoesNotExist()
         Thread.sleep(300)
         screenshot("holo_prius")
+    }
+
+    @Test @Config(qualifiers = "w400dp-h820dp")
+    fun `los botones llevan el holograma a la delantera, al lateral y a la trasera`() = sides("Audi", "A3", 2015, "vista")
+
+    /** Aquí las dos fotos de más están hechas desde el otro costado que la principal. */
+    @Test @Config(qualifiers = "w400dp-h820dp")
+    fun `las vistas tambien valen si se hicieron desde el otro costado`() = sides("BMW", "X5", 2020, "vista_otro")
+
+    private fun sides(brand: String, model: String, year: Int, shot: String) {
+        dao.insertVehicle(vehicle(1, model = model, brand = brand).copy(year = year))
+        show { HologramScreen(1L, vm) {} }
+        compose.waitUntil(5000) { compose.onAllNodesWithText("DISEÑO DE FÁBRICA").fetchSemanticsNodes().isNotEmpty() }
+        repeat(16) { Thread.sleep(250); compose.waitForIdle() } // las otras fotos se colocan en segundo plano
+        for (side in listOf("Trasera", "Lateral", "Delantera")) {
+            compose.onNodeWithText(side).assertHeightIsAtLeast(48.dp).performClick()
+            repeat(6) { Thread.sleep(100); compose.waitForIdle() }
+            screenshot("${shot}_$side")
+        }
+        compose.onNodeWithText("Trasera: ", substring = true).performScrollTo().assertHasClickAction()
     }
 
     @Test @Config(qualifiers = "w400dp-h820dp")
@@ -278,8 +352,8 @@ class RadarGarageHoloTest {
     @Test fun `cada coche acaba la maniobra exactamente en su plaza y de mas lejos a mas cerca`() {
         for (count in 1..8) for (i in 0 until count) {
             val end = GarageIntro.pose(i, count, 1f)
-            assertEquals(GarageCamera.slotX(i), end.x, 1e-3f); assertEquals(GarageCamera.slotZ(i, count), end.z, 1e-3f)
-            assertEquals(GarageCamera.side(i) * -GarageCamera.PARK_ANGLE, end.angle, 1e-3f); assertEquals(1f, end.alpha, 0f)
+            assertEquals(GarageCamera.slotX(i, count), end.x, 1e-3f); assertEquals(GarageCamera.slotZ(i, count), end.z, 1e-3f)
+            assertEquals(GarageCamera.side(i, count) * -GarageCamera.PARK_ANGLE, end.angle, 1e-3f); assertEquals(1f, end.alpha, 0f)
             assertEquals(1f, GarageIntro.progress(i, count, GarageIntro.total(count).toFloat()), 1e-3f)
         }
         assertTrue(GarageIntro.progress(0, 5, 500f) > GarageIntro.progress(4, 5, 500f))

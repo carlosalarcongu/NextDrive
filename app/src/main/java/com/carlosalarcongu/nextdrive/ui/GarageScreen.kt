@@ -18,7 +18,19 @@ import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.hideFromAccessibility
+import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.traversalIndex
+import androidx.compose.ui.graphics.SolidColor
+import com.carlosalarcongu.nextdrive.ui.theme.fontScaleFor
 import com.carlosalarcongu.nextdrive.data.Expense
 import com.carlosalarcongu.nextdrive.ui.theme.LocalCategoryColors
 import androidx.compose.runtime.CompositionLocalProvider
@@ -167,8 +179,21 @@ fun GarageScreen(
     var selectedVehicleId by remember { mutableStateOf<Long?>(null) }
     BackHandler(enabled = selectedVehicleId != null) { selectedVehicleId = null }
 
+    fun edit(v: Vehicle) { onNavigateToEditVehicle(v.id); selectedVehicleId = null }
+    fun delete(v: Vehicle) { viewModel.softDeleteVehicle(v); triggerVibration(context, prefs); selectedVehicleId = null }
+    fun toggleMain(v: Vehicle) {
+        viewModel.setMainVehicle(if (v.isFavorite) null else v.id); triggerVibration(context, prefs); selectedVehicleId = null
+        // Con otro orden, marcarlo como principal no se notaría
+        if (!v.isFavorite && prefs.garageOrder != GarageOrder.PRINCIPAL.name) PrefsStore.put(context, PrefKeys.GARAGE_ORDER, GarageOrder.PRINCIPAL.name)
+    }
+
     Box(Modifier.fillMaxSize()) {
-        GarageFirstPerson(
+        if (prefs.garageSimple) SimpleGarage(
+            vehicles = vehicles, loading = stored == null, recent = if (prefs.garageRecents) recent else emptyList(),
+            onOpen = { onVehicleClick(it.id) }, onQuickRefuel = { onNavigateToAddRepostaje(it.id) }, onQuickKm = { quickKmVehicle = it },
+            onAdd = onNavigateToAddVehicle, onSettings = onNavigateToSettings, onRecent = onNavigateToRecent, onSmartView = onSmartView, onOpenExpense = onOpenExpense,
+            onEdit = ::edit, onDelete = ::delete, onMain = ::toggleMain
+        ) else GarageFirstPerson(
             vehicles = vehicles,
             loading = stored == null,
             recent = if (prefs.garageRecents) recent else emptyList(),
@@ -187,13 +212,8 @@ fun GarageScreen(
             onSmartView = onSmartView,
             onOpenExpense = onOpenExpense,
             onCancelSelection = { selectedVehicleId = null },
-            onEditSelected = { v -> onNavigateToEditVehicle(v.id); selectedVehicleId = null },
-            onDeleteSelected = { v -> viewModel.softDeleteVehicle(v); triggerVibration(context, prefs); selectedVehicleId = null },
-            onMainSelected = { v ->
-                viewModel.setMainVehicle(if (v.isFavorite) null else v.id); triggerVibration(context, prefs); selectedVehicleId = null
-                // Con otro orden, marcarlo como principal no se notaría
-                if (!v.isFavorite && prefs.garageOrder != GarageOrder.PRINCIPAL.name) PrefsStore.put(context, PrefKeys.GARAGE_ORDER, GarageOrder.PRINCIPAL.name)
-            }
+            onSimpleView = { selectedVehicleId = null; PrefsStore.put(context, PrefKeys.GARAGE_SIMPLE, true) },
+            onEditSelected = ::edit, onDeleteSelected = ::delete, onMainSelected = ::toggleMain
         )
 
         if (quickKmVehicle != null) {
@@ -241,9 +261,10 @@ internal val GarageFloorDark = Color(0xFF0E1114)
 private val GarageText = Color(0xFFE8ECEF)
 
 /**
- * Cámara en primera persona dentro del garaje. Los vehículos están aparcados en **U**: el primero
- * preside el fondo, de perfil, y los demás forman los dos brazos (izquierda y derecha) hasta la
- * entrada. Al abrir, la cámara está centrada en la boca de la U y se ven todos; arrastrando o con
+ * Cámara en primera persona dentro del garaje. Los vehículos están aparcados en **U** y siempre
+ * simétricos: si son impares, el primero preside el fondo, de perfil, y los demás forman los dos brazos;
+ * si son pares, van todos por parejas. La plaza para añadir otro queda en medio, a la entrada, y no
+ * cuenta para colocar los demás. Al abrir, la cámara está centrada en la boca de la U y se ven todos; arrastrando o con
  * las flechas del panel se acerca a cada uno. Los brazos crecen con el número de vehículos y la cámara
  * sube con ellos ([GarageView]), para que los de delante no tapen a los de detrás.
  */
@@ -256,31 +277,42 @@ internal object GarageCamera {
     const val BACK_GAP = 3.0f
     const val CAR_X = 2.2f
     const val WALL_X = 4.9f
-    const val CEILING = 4.1f
+    /** El techo está tan alto que no se ve: las paredes se pierden en la oscuridad. */
+    const val CEILING = 30f
+    /** Centro de la plaza de añadir, delante de los brazos y en medio del pasillo. */
+    const val ADD_Z = 5.1f
     /** Desplazamiento lateral de la vista al acercarse a un coche de los brazos. */
     const val LOOK_X = 1.15f
     const val NEAR = 1.0f
     const val PARK_ANGLE = 48f
 
-    /** Filas de los brazos (cuentan la plaza libre, que es la de índice [vehicleCount]). */
-    fun rows(vehicleCount: Int) = (vehicleCount + 1) / 2
+    /** Si hay un coche presidiendo el fondo; con un número par no lo hay y todos van por parejas. */
+    fun hasHead(vehicleCount: Int) = vehicleCount % 2 == 1
+    /** Filas de los brazos. */
+    fun rows(vehicleCount: Int) = vehicleCount / 2
     /** -1 brazo izquierdo, 0 fondo de la U, 1 brazo derecho. */
-    fun side(index: Int) = if (index == 0) 0 else if (index % 2 == 1) -1 else 1
-    fun backZ(vehicleCount: Int) = if (vehicleCount == 0) 6.5f else FIRST_SLOT_Z + (rows(vehicleCount) - 1) * SLOT_SPACING + BACK_GAP
+    fun side(index: Int, vehicleCount: Int) = if (hasHead(vehicleCount)) (if (index == 0) 0 else if (index % 2 == 1) -1 else 1) else if (index % 2 == 0) -1 else 1
+    fun backZ(vehicleCount: Int) = when {
+        vehicleCount == 0 -> 6.5f
+        vehicleCount == 1 -> 8.6f
+        else -> FIRST_SLOT_Z + (rows(vehicleCount) - 1) * SLOT_SPACING + if (hasHead(vehicleCount)) BACK_GAP else 0f
+    }
     fun slotZ(index: Int, vehicleCount: Int): Float =
-        if (index == 0) backZ(vehicleCount) else backZ(vehicleCount) - BACK_GAP - ((index - 1) / 2) * SLOT_SPACING
-    fun slotX(index: Int) = side(index) * CAR_X
-    fun backWallZ(vehicleCount: Int) = backZ(vehicleCount) + 1.6f
+        if (!hasHead(vehicleCount)) backZ(vehicleCount) - (index / 2) * SLOT_SPACING
+        else if (index == 0) backZ(vehicleCount) else backZ(vehicleCount) - BACK_GAP - ((index - 1) / 2) * SLOT_SPACING
+    fun slotX(index: Int, vehicleCount: Int) = side(index, vehicleCount) * CAR_X
+    fun addZ(vehicleCount: Int) = if (vehicleCount == 0) backZ(0) else ADD_Z
+    fun backWallZ(vehicleCount: Int) = backZ(vehicleCount) + if (vehicleCount > 0 && !hasHead(vehicleCount)) 3f else 1.6f
     /** Posición de cámara que deja la plaza [index] delante. La vista general es siempre 0. */
     fun walkTo(index: Int, vehicleCount: Int) =
-        (slotZ(index, vehicleCount) - if (index == 0) 5.6f else 4.8f).coerceAtLeast(0f)
-    fun lookAt(index: Int) = side(index) * LOOK_X
+        (slotZ(index, vehicleCount) - if (side(index, vehicleCount) == 0) 5.6f else 4.8f).coerceAtLeast(0f)
+    fun lookAt(index: Int, vehicleCount: Int) = side(index, vehicleCount) * LOOK_X
     /** Hasta dónde se puede deslizar la vista a los lados y ampliar o reducir. */
     const val MAX_LOOK = 2.9f
     const val MIN_ZOOM = 0.65f
     const val MAX_ZOOM = 3.5f
     /** Altura de los ojos en la vista general: a pie de garaje con un coche y más arriba con cada uno que llega. */
-    fun overviewEye(vehicleCount: Int) = (EYE_HEIGHT + 0.85f * (vehicleCount - 1)).coerceAtMost(backZ(vehicleCount) * 0.5f).coerceAtLeast(EYE_HEIGHT)
+    fun overviewEye(vehicleCount: Int) = (EYE_HEIGHT + 0.85f * (vehicleCount - 1)).coerceAtMost((FIRST_SLOT_Z + SLOT_SPACING / 2 * vehicleCount) * 0.52f).coerceAtLeast(EYE_HEIGHT)
     /** Grados que se inclina hacia quien mira el coche de la plaza [index]: desde arriba se le ve el techo. */
     fun tip(index: Int, vehicleCount: Int): Float {
         val eye = overviewEye(vehicleCount)
@@ -313,7 +345,7 @@ internal object GarageIntro {
     private fun smooth(p: Float, from: Float, to: Float): Float = ((p - from) / (to - from)).coerceIn(0f, 1f).let { it * it * (3 - 2 * it) }
 
     fun pose(index: Int, count: Int, p: Float): Pose {
-        val side = GarageCamera.side(index)
+        val side = GarageCamera.side(index, count)
         val end = side * -GarageCamera.PARK_ANGLE
         val along = 1f - (1f - p) * (1f - p) * (1f - p) // entra rápido y frena
         val turn = smooth(p, 0.45f, 1f)
@@ -321,7 +353,7 @@ internal object GarageIntro {
         val travel = if (side > 0) -74f else 74f
         val swing = -side * 0.55f * smooth(p, 0.1f, 0.45f)
         return Pose(
-            x = swing * (1f - turn) + GarageCamera.slotX(index) * turn,
+            x = swing * (1f - turn) + GarageCamera.slotX(index, count) * turn,
             z = 2.7f + (GarageCamera.slotZ(index, count) - 2.7f) * along,
             angle = travel + (end - travel) * turn,
             alpha = smooth(p, 0f, 0.12f)
@@ -345,8 +377,8 @@ internal class GarageView(val eye: Float, val back: Float, val focal: Float, val
         fun of(w: Float, h: Float, count: Int, camZ: Float, wide: Float = 1f): GarageView {
             val high = GarageCamera.overviewEye(count); val low = GarageCamera.EYE_HEIGHT + ((high - GarageCamera.EYE_HEIGHT) * 0.25f).coerceAtMost(1.2f)
             val back = dolly(count); val near = GarageCamera.FIRST_SLOT_Z; val base = minOf(w * 0.82f, h * 0.60f) * wide
-            // Del techo del coche del fondo a la línea de la plaza más cercana
-            val top = (high - 2.2f) / (GarageCamera.backZ(count) + back); val bottom = high / (minOf(near, GarageCamera.slotZ(count, count)) - 1.5f + back)
+            // Del techo del coche del fondo a la línea de la plaza de añadir, que es la más cercana
+            val top = (high - 2.2f) / (GarageCamera.backZ(count) + back); val bottom = high / (GarageCamera.addZ(count) - 0.8f + back)
             val focal = (base * (near + back) / near).coerceAtMost(h * SPAN / (bottom - top))
             val t = (camZ / DESCENT).coerceIn(0f, 1f).let { it * it * (3 - 2 * it) }
             fun mix(a: Float, b: Float) = a + (b - a) * t
@@ -362,8 +394,8 @@ internal class Projector(val w: Float, val h: Float, val camZ: Float, val view: 
     val vpY = view.horizon + panY + (1f - zoom).coerceAtLeast(0f) * (h * 0.49f - view.horizon)
     val f = view.focal * zoom
     val eye get() = view.eye
-    /** El techo sube con la cámara: es una nave más alta cuantos más coches hay. */
-    val ceiling = maxOf(GarageCamera.CEILING, view.eye + 1.2f)
+    /** Hasta qué altura (metros) hay que dibujar las paredes: lo más alto que se llega a ver al fondo. */
+    fun visibleTop(zBack: Float) = (view.eye + vpY.coerceAtLeast(0f) * depth(zBack) / f + 0.5f).coerceIn(3f, GarageCamera.CEILING)
     fun depth(z: Float) = (z - camZ + view.back).coerceAtLeast(GarageCamera.NEAR)
     fun x(x: Float, z: Float) = vpX + (x - camX) * f / depth(z)
     fun y(y: Float, z: Float) = vpY + (view.eye - y) * f / depth(z)
@@ -391,36 +423,39 @@ internal object GarageHit {
 }
 
 /** Color y número de la plaza [index]. */
-internal fun GarageStyle.bay(index: Int, alpha: Float = 1f, stretch: Float = 1f) =
-    HoloBay(if (numbers) "P-%02d".format(java.util.Locale.US, index + 1) else null, theme.bay.copy(alpha = alpha), flip = GarageCamera.side(index) > 0, stretch = stretch)
+internal fun GarageStyle.bay(index: Int, count: Int, alpha: Float = 1f, stretch: Float = 1f) =
+    HoloBay(if (numbers) "P-%02d".format(java.util.Locale.US, index + 1) else null, theme.bay.copy(alpha = alpha), flip = GarageCamera.side(index, count) > 0, stretch = stretch)
 
-/** La plaza libre, tumbada en el suelo y en espiga como la de un coche: con el morro hacia el pasillo. */
-private fun freeBay(pr: Projector, index: Int, z: Float): HoloBay.Shape {
-    val side = GarageCamera.side(index); val x = GarageCamera.slotX(index)
-    fun at(along: Float, across: Float): Offset {
-        val turn = if (side == 0) 0f else 22f * HoloCamera.RAD; val c = cos(turn); val s = sin(turn); val dir = if (side > 0) -1f else 1f
-        return pr.pt(x + dir * (along * c - across * s), 0f, z - along * s - across * c)
+/** La plaza de añadir: de cara y en medio del pasillo. Crece un poco si se ve pequeña, para que el botón quepa dentro. */
+internal object AddBay {
+    const val HALF_DEPTH = 0.45f
+    fun halfWidth(scale: Float, minPx: Float) = (minPx / 2 / scale).coerceIn(1.35f, 3.2f)
+    /** Recuadro del botón: lo que ocupa la plaza en pantalla. */
+    fun rect(pr: Projector, count: Int, minPx: Float): Rect {
+        val z = GarageCamera.addZ(count); val l = halfWidth(pr.scale(z), minPx)
+        return Rect(pr.x(-l, z), pr.y(0f, z + HALF_DEPTH), pr.x(l, z), pr.y(0f, z - HALF_DEPTH))
     }
-    val l = if (side == 0) 2.4f else 1.6f
-    return HoloBay.Shape(listOf(at(-l, 0.95f), at(l, 0.95f), at(l, -0.95f), at(-l, -0.95f)), pr.scale(z))
+    fun shape(pr: Projector, count: Int, minPx: Float): HoloBay.Shape {
+        val z = GarageCamera.addZ(count); val l = halfWidth(pr.scale(z), minPx); val d = HALF_DEPTH
+        return HoloBay.Shape(listOf(pr.pt(-l, 0f, z - d), pr.pt(l, 0f, z - d), pr.pt(l, 0f, z + d), pr.pt(-l, 0f, z + d)), pr.scale(z))
+    }
+    fun visible(camZ: Float, count: Int) = GarageCamera.addZ(count) - camZ > GarageCamera.NEAR + HALF_DEPTH + 0.4f
 }
 
-/** Paredes, techo con fluorescentes y suelo, con el aspecto elegido, y la plaza libre. */
+/** Paredes y suelo con el aspecto elegido. El techo queda tan alto que no se ve: arriba solo hay penumbra. */
 internal fun DrawScope.drawGarageRoom(count: Int, pr: Projector, accent: Color, selected: Int? = null, style: GarageStyle = GarageStyle()) {
     val camZ = pr.camZ
     val zNear = camZ + GarageCamera.NEAR
     val zBack = GarageCamera.backWallZ(count)
-    val W = GarageCamera.WALL_X; val C = pr.ceiling
+    val W = GarageCamera.WALL_X; val C = pr.visibleTop(zBack)
     val t = style.theme; val lamp = style.lamp()
     fun quad(a: Offset, b: Offset, c: Offset, d: Offset) = Path().apply { moveTo(a.x, a.y); lineTo(b.x, b.y); lineTo(c.x, c.y); lineTo(d.x, d.y); close() }
 
     drawRect(t.ground)
-    // Techo
-    drawPath(quad(pr.pt(-W, C, zNear), pr.pt(W, C, zNear), pr.pt(W, C, zBack), pr.pt(-W, C, zBack)), t.ceiling)
     // Paredes laterales
-    drawPath(quad(pr.pt(-W, 0f, zNear), pr.pt(-W, C, zNear), pr.pt(-W, C, zBack), pr.pt(-W, 0f, zBack)), Brush.horizontalGradient(listOf(t.wallLow, t.wall), startX = 0f, endX = pr.x(-W, zBack)))
-    drawPath(quad(pr.pt(W, 0f, zNear), pr.pt(W, C, zNear), pr.pt(W, C, zBack), pr.pt(W, 0f, zBack)), Brush.horizontalGradient(listOf(t.wall, t.wallLow), startX = pr.x(W, zBack), endX = size.width))
-    drawWallDecor(pr, t, accent, zNear, zBack)
+    drawPath(quad(pr.pt(-W, 0f, zNear), pr.pt(-W, GarageCamera.CEILING, zNear), pr.pt(-W, GarageCamera.CEILING, zBack), pr.pt(-W, 0f, zBack)), Brush.horizontalGradient(listOf(t.wallLow, t.wall), startX = 0f, endX = pr.x(-W, zBack)))
+    drawPath(quad(pr.pt(W, 0f, zNear), pr.pt(W, GarageCamera.CEILING, zNear), pr.pt(W, GarageCamera.CEILING, zBack), pr.pt(W, 0f, zBack)), Brush.horizontalGradient(listOf(t.wall, t.wallLow), startX = pr.x(W, zBack), endX = size.width))
+    drawWallDecor(pr, t, accent, zNear, zBack, C)
     // Suelo
     val floor = quad(pr.pt(-W, 0f, zNear), pr.pt(W, 0f, zNear), pr.pt(W, 0f, zBack), pr.pt(-W, 0f, zBack))
     drawPath(floor, Brush.verticalGradient(listOf(t.floorFar, t.floor), startY = pr.y(0f, zBack), endY = size.height))
@@ -439,8 +474,10 @@ internal fun DrawScope.drawGarageRoom(count: Int, pr: Projector, accent: Color, 
     drawRect(t.door, topLeft = Offset(doorL, doorT), size = Size(doorR - doorL, doorB - doorT))
     val slats = 7
     for (i in 1 until slats) { val yy = doorT + (doorB - doorT) * i / slats; drawLine(Color.Black.copy(alpha = 0.35f), Offset(doorL, yy), Offset(doorR, yy), strokeWidth = 1.5f) }
-    // Las luces bañan la pared del fondo
-    drawRect(Brush.radialGradient(listOf(lamp.copy(alpha = 0.13f), Color.Transparent), center = Offset(pr.vpX - (pr.camX * pr.f / pr.depth(zBack)), pr.y(C, zBack)), radius = pr.scale(zBack) * W), topLeft = pr.pt(-W, C, zBack), size = Size(pr.x(W, zBack) - pr.x(-W, zBack), pr.y(0f, zBack) - pr.y(C, zBack)))
+    // La luz que cae de lo alto baña el centro de la pared del fondo
+    clipPath(quad(pr.pt(-W, 0f, zBack), pr.pt(-W, C, zBack), pr.pt(W, C, zBack), pr.pt(W, 0f, zBack))) {
+        drawRect(Brush.radialGradient(listOf(lamp.copy(alpha = 0.12f), Color.Transparent), center = pr.pt(0f, 2.6f, zBack), radius = pr.scale(zBack) * W))
+    }
 
     // Juntas del suelo y pilares entre plazas, que dan la sensación de profundidad
     var z = GarageCamera.FIRST_SLOT_Z - GarageCamera.SLOT_SPACING / 2
@@ -460,20 +497,22 @@ internal fun DrawScope.drawGarageRoom(count: Int, pr: Projector, accent: Color, 
         }
         z += GarageCamera.SLOT_SPACING
     }
-    // Fluorescentes del techo en dos hileras, sobre los brazos de la U; un suelo pulido los refleja
-    fun tube(lx: Float, y: Float, near: Float, far: Float, half: Float, color: Color) = drawPath(quad(pr.pt(lx - half, y, near), pr.pt(lx + half, y, near), pr.pt(lx + half, y, far), pr.pt(lx - half, y, far)), color)
+    // Las paredes suben hasta perderse de vista
+    val dark = pr.y(6.5f, zBack).coerceAtLeast(0f); val lit = pr.y(2.2f, zBack).coerceAtLeast(dark + 1f)
+    drawRect(Brush.verticalGradient(0f to t.ground, (dark / lit * 0.6f).coerceIn(0.01f, 0.9f) to t.ground.copy(alpha = 0.82f), 1f to Color.Transparent, startY = 0f, endY = lit), size = Size(size.width, lit))
+    // Charcos de luz en el pasillo; un suelo pulido brilla más
+    val glow = if (style.floor == GarageFloorStyle.PULIDO) 0.20f else 0.08f
     var lz = GarageCamera.FIRST_SLOT_Z
     while (lz < zBack) {
-        if (lz > zNear + 0.9f) listOf(-1.9f, 1.9f).forEach { lx ->
-            val near = lz - 0.8f; val far = lz + 0.8f
-            tube(lx, C, near, far, 0.34f, lamp.copy(alpha = 0.10f)); tube(lx, C, near, far, 0.20f, lamp.copy(alpha = 0.18f)); tube(lx, C, near, far, 0.12f, lamp.copy(alpha = 0.92f))
-            if (style.floor == GarageFloorStyle.PULIDO) clipPath(floor) { tube(lx, -C, near, far, 0.40f, lamp.copy(alpha = 0.06f)); tube(lx, -C, near, far, 0.14f, lamp.copy(alpha = 0.20f)) }
+        if (lz > zNear + 0.9f) {
+            val c = pr.pt(0f, 0f, lz); val rx = pr.scale(lz) * 2.6f; val ry = (pr.y(0f, lz - 1.1f) - pr.y(0f, lz + 1.1f)) / 2
+            if (ry > 1f) scale(1f, ry / rx, pivot = c) { drawCircle(Brush.radialGradient(listOf(lamp.copy(alpha = glow), Color.Transparent), center = c, radius = rx), radius = rx, center = c) }
         }
         lz += GarageCamera.SLOT_SPACING
     }
     // Guía luminosa del suelo en forma de U
-    val zU = GarageCamera.backZ(count) - 2.3f // sin pisar la plaza del fondo
-    val uStart = zNear + 0.2f
+    val zU = GarageCamera.backZ(count) - if (GarageCamera.hasHead(count)) 2.3f else 0f // sin pisar la plaza del fondo
+    val uStart = maxOf(zNear + 0.2f, if (camZ < 1f) GarageCamera.ADD_Z + AddBay.HALF_DEPTH + 0.25f else 0f)
     if (count > 0 && zU > uStart) {
         val u = Path().apply {
             val a = pr.pt(-1.05f, 0f, uStart); val b = pr.pt(-1.05f, 0f, zU); val c = pr.pt(1.05f, 0f, zU); val d = pr.pt(1.05f, 0f, uStart)
@@ -483,30 +522,26 @@ internal fun DrawScope.drawGarageRoom(count: Int, pr: Projector, accent: Color, 
         drawPath(u, accent.copy(alpha = 0.16f), style = Stroke(width = 5.dp.toPx(), join = StrokeJoin.Round))
         drawPath(u, accent.copy(alpha = 0.75f), style = Stroke(width = 1.2.dp.toPx(), join = StrokeJoin.Round))
     }
-    // Plazas: líneas pintadas y proyector bajo cada coche
-    for (index in 0..count) {
-        val free = index == count
+    // Proyector bajo cada coche. Su plaza la pinta el holograma, que sabe por dónde pisa
+    for (index in 0 until count) {
         val zc = GarageCamera.slotZ(index, count)
-        if (!free && zc > zNear + 0.5f) {
-            val c = pr.pt(GarageCamera.slotX(index), 0f, zc)
-            val rx = pr.scale(zc) * (if (index == 0) 2.4f else 1.7f); val ry = pr.scale(zc) * 0.4f
-            drawOval(Brush.radialGradient(listOf(accent.copy(alpha = 0.35f), Color.Transparent), center = c, radius = rx), topLeft = Offset(c.x - rx, c.y - ry), size = Size(rx * 2, ry * 2))
-            // El seleccionado se marca con un anillo en el suelo, solo bajo él: no pisa a los vecinos
-            if (index == selected) {
-                val sx = rx * 1.08f; val sy = pr.scale(zc) * 0.85f
-                drawOval(Color.White.copy(alpha = 0.18f), topLeft = Offset(c.x - sx, c.y - sy), size = Size(sx * 2, sy * 2))
-                drawOval(Color.White, topLeft = Offset(c.x - sx, c.y - sy), size = Size(sx * 2, sy * 2), style = Stroke(3.dp.toPx()))
-            }
+        if (zc <= zNear + 0.5f) continue
+        val c = pr.pt(GarageCamera.slotX(index, count), 0f, zc)
+        val rx = pr.scale(zc) * (if (GarageCamera.side(index, count) == 0) 2.4f else 1.7f); val ry = pr.scale(zc) * 0.4f
+        drawOval(Brush.radialGradient(listOf(accent.copy(alpha = 0.35f), Color.Transparent), center = c, radius = rx), topLeft = Offset(c.x - rx, c.y - ry), size = Size(rx * 2, ry * 2))
+        // El seleccionado se marca con un anillo en el suelo, solo bajo él: no pisa a los vecinos
+        if (index == selected) {
+            val sx = rx * 1.08f; val sy = pr.scale(zc) * 0.85f
+            drawOval(Color.White.copy(alpha = 0.18f), topLeft = Offset(c.x - sx, c.y - sy), size = Size(sx * 2, sy * 2))
+            drawOval(Color.White, topLeft = Offset(c.x - sx, c.y - sy), size = Size(sx * 2, sy * 2), style = Stroke(3.dp.toPx()))
         }
-        // La de cada coche la pinta su holograma, que sabe por dónde pisa; aquí solo la libre
-        if (free && zc - 1.6f > zNear) drawBay(freeBay(pr, index, zc), style.bay(index, 0.6f), dashed = true)
     }
 }
 
 /** Ladrillo, paneles o tubos de neón en las paredes laterales. */
-private fun DrawScope.drawWallDecor(pr: Projector, t: GarageTheme, accent: Color, zNear: Float, zBack: Float) {
+private fun DrawScope.drawWallDecor(pr: Projector, t: GarageTheme, accent: Color, zNear: Float, zBack: Float, C: Float) {
     if (t.decor == WallDecor.NONE) return
-    val C = pr.ceiling; val W = GarageCamera.WALL_X
+    val W = GarageCamera.WALL_X
     for (x in listOf(-W, W)) {
         fun Path.line(y0: Float, z0: Float, y1: Float, z1: Float) { val a = pr.pt(x, y0, z0); val b = pr.pt(x, y1, z1); moveTo(a.x, a.y); lineTo(b.x, b.y) }
         when (t.decor) {
@@ -515,7 +550,7 @@ private fun DrawScope.drawWallDecor(pr: Projector, t: GarageTheme, accent: Color
                 drawPath(tube, c.copy(alpha = 0.12f), style = Stroke(9.dp.toPx())); drawPath(tube, c.copy(alpha = 0.28f), style = Stroke(4.dp.toPx())); drawPath(tube, lerp(c, Color.White, 0.5f), style = Stroke(1.2.dp.toPx()))
             }
             WallDecor.BRICKS -> {
-                val joints = Path(); val rows = 10; val h = C / rows
+                val joints = Path(); val h = 0.41f; val rows = (C / h).toInt() + 1
                 for (r in 1 until rows) joints.line(r * h, zNear, r * h, zBack)
                 for (r in 0 until rows) { var z = kotlin.math.floor(zNear) + if (r % 2 == 0) 0f else 0.5f; while (z < zBack) { if (z > zNear) joints.line(r * h, z, (r + 1) * h, z); z += 1f } }
                 drawPath(joints, Color.Black.copy(alpha = 0.30f), style = Stroke(1.dp.toPx()))
@@ -563,6 +598,7 @@ internal fun GarageFirstPerson(
     onSmartView: (() -> Unit)?,
     onOpenExpense: (Expense) -> Unit,
     onCancelSelection: () -> Unit,
+    onSimpleView: () -> Unit,
     onEditSelected: (Vehicle) -> Unit,
     onDeleteSelected: (Vehicle) -> Unit,
     onMainSelected: (Vehicle) -> Unit
@@ -607,7 +643,7 @@ internal fun GarageFirstPerson(
         scope.launch { if (reduceMotion) camZ.snapTo(z) else camZ.animateTo(z, tween(700, easing = FastOutSlowInEasing)) }
         scope.launch { if (reduceMotion) camX.snapTo(x) else camX.animateTo(x, tween(700, easing = FastOutSlowInEasing)) }
     }
-    fun goTo(index: Int) { focus = index; overview = false; moveCamera(GarageCamera.walkTo(index, count), GarageCamera.lookAt(index)) }
+    fun goTo(index: Int) { focus = index; overview = false; moveCamera(GarageCamera.walkTo(index, count), GarageCamera.lookAt(index, count)) }
     fun goOverview() { overview = true; focus = 0; moveCamera(0f, 0f) }
     /** Tras mover la vista a mano se queda donde está; solo cambia qué coche es «el que tienes delante». */
     fun settle() {
@@ -615,14 +651,16 @@ internal fun GarageFirstPerson(
         overview = camZ.targetValue < 0.5f && abs(camX.targetValue) < 0.4f && zoom.targetValue < 1.05f
         val pr = projector()
         focus = if (overview) 0 else vehicles.indices.filter { GarageCamera.slotZ(it, count) - camZ.value > GarageCamera.NEAR + 0.6f }.minByOrNull {
-            val z = GarageCamera.slotZ(it, count); val c = pr.pt(GarageCamera.slotX(it), 0.7f, z)
+            val z = GarageCamera.slotZ(it, count); val c = pr.pt(GarageCamera.slotX(it, count), 0.7f, z)
             (Offset(frame.width / 2, frame.height * 0.45f) - c).getDistance() / pr.scale(z).coerceAtLeast(1f).let { s -> kotlin.math.sqrt(s) }
         } ?: focus
     }
 
     // Entrada de los coches al abrir la app (milisegundos de la maniobra; al acabar, infinito)
     val parkingAnim = prefs.parkingAnim
-    val playIntro = remember { GarageIntro.pending && !reduceMotion && parkingAnim != "NO" }
+    // Mientras entran no hay plazas que tocar: con un lector de pantalla se empieza ya aparcado
+    val context = LocalContext.current
+    val playIntro = remember { GarageIntro.pending && !usesScreenReader(context) && !reduceMotion && parkingAnim != "NO" }
     val introMs = remember { Animatable(0f) }
     var introDone by remember { mutableStateOf(!playIntro) }
     LaunchedEffect(count > 0) {
@@ -645,7 +683,7 @@ internal fun GarageFirstPerson(
         // El nombre de un coche también vale para tocarlo
         visible.firstOrNull { i -> prefs.garageNames && showsName(i, focus, overview, camZ.value, count) && nameArea(pr, i).contains(at) }?.let { return it }
         return GarageHit.pick(visible.map { i ->
-            val side = GarageCamera.side(i); val z = GarageCamera.slotZ(i, count); val c = pr.pt(GarageCamera.slotX(i), 0f, z)
+            val side = GarageCamera.side(i, count); val z = GarageCamera.slotZ(i, count); val c = pr.pt(GarageCamera.slotX(i, count), 0f, z)
             GarageHit.Target(i, c.x, c.y, pr.scale(z), GarageHit.halfWidth(side, CarCatalog.bodyStyleFor(vehicles[i].brand, vehicles[i].model) == BodyStyle.MOTO))
         }, at.x, at.y)
     }
@@ -665,7 +703,7 @@ internal fun GarageFirstPerson(
                     )
                 }
                 .pointerInput(count) {
-                    // Un dedo: deslizar por el garaje (arriba = avanzar). Dos dedos: ampliar y mover la vista
+                    // Un dedo: la escena va con él (hacia abajo se acerca, hacia arriba se ve desde más atrás). Dos dedos: ampliar y mover la vista
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false)
                         val tracker = VelocityTracker().apply { addPosition(down.uptimeMillis, down.position) }
@@ -686,7 +724,7 @@ internal fun GarageFirstPerson(
                             val x = clampX(camX.value - pan.x / projector().f * refDepth())
                             // Ampliado, el dedo mueve la vista; al llegar al borde sigue caminando
                             val y = clampPan(panY.value + pan.y, zoom.value); val rest = pan.y - (y - panY.value)
-                            val z = if (fingers > 1) camZ.value else clampZ(camZ.value - rest / size.height * 9f)
+                            val z = if (fingers > 1) camZ.value else clampZ(camZ.value + rest / size.height * 9f)
                             scope.launch { camX.snapTo(x); panY.snapTo(y); camZ.snapTo(z) }
                             e.changes.forEach { it.consume() }
                         }
@@ -694,13 +732,24 @@ internal fun GarageFirstPerson(
                             val v = tracker.calculateVelocity()
                             val decay = exponentialDecay<Float>(frictionMultiplier = 1.8f)
                             camX.updateBounds(-GarageCamera.MAX_LOOK, GarageCamera.MAX_LOOK); camZ.updateBounds(0f, GarageCamera.maxWalk(count))
-                            val vx = -v.x / projector().f * refDepth(); val vz = if (zoom.value > 1.05f) 0f else -v.y / size.height * 9f
+                            val vx = -v.x / projector().f * refDepth(); val vz = if (zoom.value > 1.05f) 0f else v.y / size.height * 9f
                             scope.launch { camX.animateDecay(vx, decay); settle() }
                             scope.launch { camZ.animateDecay(vz, decay); settle() }
                         } else if (moved) scope.launch { settle() }
                     }
                 }
-                .semantics { contentDescription = "Garaje en primera persona con $count vehículos. Desliza para moverte y pellizca para ampliar." }
+                .semantics {
+                    isTraversalGroup = true
+                    contentDescription = I18n.tr("Garaje en 3D. Vehículos: $count")
+                    // Lo que se hace arrastrando y pellizcando, también desde el menú de acciones del lector de pantalla
+                    val middle = Offset(frame.width / 2, frame.height * 0.45f)
+                    customActions = listOfNotNull(
+                        spokenAction("Cambiar al garaje sencillo", onSimpleView),
+                        if (count > 0) spokenAction("Ampliar") { zoomTo(zoom.value * 1.5f, middle) } else null,
+                        if (count > 0) spokenAction("Reducir") { zoomTo(zoom.value / 1.5f, middle) } else null,
+                        if (count > 0) spokenAction("Ver todo el garaje", ::goOverview) else null
+                    )
+                }
         ) {
             val wPx = constraints.maxWidth.toFloat(); val hPx = constraints.maxHeight.toFloat()
             val density = LocalDensity.current
@@ -717,52 +766,53 @@ internal fun GarageFirstPerson(
                 Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 14.dp, start = 64.dp, end = 64.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                val owner = prefs.ownerName.trim(); val sign = style.light.color ?: HoloCyan
+                val textScale = fontScaleFor(prefs.fontSize); val owner = prefs.ownerName.trim(); val sign = style.light.color ?: HoloCyan
                 Text(
                     if (owner.isEmpty()) "GARAJE" else "GARAJE DE ${owner.uppercase()}", color = sign, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold,
-                    fontSize = if (owner.length > 9) 14.sp else 18.sp, letterSpacing = if (owner.isEmpty()) 6.sp else 1.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    fontSize = (if (owner.length > 9) 14.sp else 18.sp) * textScale.coerceAtMost(1.2f), letterSpacing = if (owner.isEmpty()) 6.sp else 1.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     // Tocar el rótulo deshace la ampliación y vuelve a enseñar todas las plazas
                     modifier = Modifier.border(1.dp, sign.copy(alpha = 0.6f), MaterialTheme.shapes.extraSmall).background(Color.Black.copy(alpha = 0.5f))
                         .clickable(enabled = count > 0, onClickLabel = tr("Ver todo el garaje"), onClick = ::goOverview).padding(horizontal = 12.dp, vertical = 2.dp)
                 )
                 Text(
                     if (loading) "CARGANDO…" else if (count == 0) "SIN VEHÍCULOS" else "$count ${if (count == 1) "VEHÍCULO" else "VEHÍCULOS"} · $count ${if (count == 1) "PLAZA OCUPADA" else "PLAZAS OCUPADAS"}",
-                    color = GarageText.copy(alpha = 0.8f), fontFamily = FontFamily.Monospace, fontSize = 10.sp, letterSpacing = 1.sp, textAlign = TextAlign.Center,
-                    modifier = Modifier.background(Color.Black.copy(alpha = 0.35f)).padding(horizontal = 6.dp, vertical = 1.dp)
+                    color = garageText(0.8f), fontFamily = FontFamily.Monospace, fontSize = 10.sp * textScale, lineHeight = 14.sp * textScale, letterSpacing = 1.sp, textAlign = TextAlign.Center,
+                    modifier = Modifier.background(Color.Black.copy(alpha = if (prefs.highContrast) 1f else 0.35f)).padding(horizontal = 6.dp, vertical = 1.dp)
                 )
             }
 
             // Plazas, de la más lejana a la más cercana (las cercanas tapan a las lejanas)
-            // La plaza libre se dibuja la última: su botón no debe quedar tapado por un coche
-            val slots = remember(count) { (0 until count).sortedByDescending { GarageCamera.slotZ(it, count) } + count }
+            val slots = remember(count) { (0 until count).sortedByDescending { GarageCamera.slotZ(it, count) } }
             if (!loading) slots.forEach { index ->
-                val side = GarageCamera.side(index)
+                val side = GarageCamera.side(index, count)
                 val z = GarageCamera.slotZ(index, count)
                 val depth = z - cam
                 if (depth < GarageCamera.NEAR + 0.6f) return@forEach
                 val sc = pr.scale(z)
-                val center = pr.pt(GarageCamera.slotX(index), 0f, z)
+                val center = pr.pt(GarageCamera.slotX(index, count), 0f, z)
                 val fade = ((depth - 1.6f) / 1.2f).coerceIn(0f, 1f) * (1f - ((depth - 26f) / 14f).coerceIn(0f, 0.5f))
-                if (index != count && depth < GarageCamera.NEAR + 0.6f) return@forEach
-                if (index == count) {
-                    FreeBay(x = center.x, floorY = center.y, nearY = pr.y(0f, z - 1.5f), scale = sc, alpha = fade, labelAlpha = fade, maxX = wPx, onAdd = onAdd)
-                } else {
-                    val v = vehicles[index]
-                    // Durante la entrada, el mismo coche recorre el pasillo hasta su plaza
-                    val p = if (introDone) 1f else GarageIntro.progress(index, count, introMs.value)
-                    val pose = if (p < 1f) GarageIntro.pose(index, count, p) else null
-                    val at = pose?.let { pr.pt(it.x, 0f, it.z) } ?: center
-                    key(v.id) { ParkedCar(
-                        vehicle = v, bayNumber = index + 1, side = side, x = at.x, floorY = at.y,
-                        scale = (pose?.let { pr.scale(it.z) } ?: sc) * (if (side == 0) 1.12f else 1f), alpha = pose?.alpha ?: fade,
-                        angle = pose?.angle ?: (side * -GarageCamera.PARK_ANGLE), parked = pose == null, scanIn = !playIntro, reflect = style.floor == GarageFloorStyle.PULIDO,
-                        bay = style.bay(index, stretch = if (side == 0) 1f else 1.35f), tip = GarageCamera.tip(index, count),
-                        nameAt = if (prefs.garageNames && showsName(index, focus, overview, cam, count)) nameRect(pr, index, count, wPx) else null, nameAlpha = fade, onNameHeight = { nameHeights[v.id] = it },
-                        selected = selectedId == v.id,
-                        onClick = { focus = index; onOpen(v) }, onLongClick = { focus = index; onSelect(v) }
-                    ) }
-                }
+                val v = vehicles[index]
+                // Durante la entrada, el mismo coche recorre el pasillo hasta su plaza
+                val p = if (introDone) 1f else GarageIntro.progress(index, count, introMs.value)
+                val pose = if (p < 1f) GarageIntro.pose(index, count, p) else null
+                val at = pose?.let { pr.pt(it.x, 0f, it.z) } ?: center
+                key(v.id) { ParkedCar(
+                    vehicle = v, bayNumber = index + 1, side = side, x = at.x, floorY = at.y,
+                    scale = (pose?.let { pr.scale(it.z) } ?: sc) * (if (side == 0) 1.12f else 1f), alpha = pose?.alpha ?: fade,
+                    angle = pose?.angle ?: (side * -GarageCamera.PARK_ANGLE), parked = pose == null, scanIn = !playIntro, reflect = style.floor == GarageFloorStyle.PULIDO,
+                    bay = style.bay(index, count, stretch = if (side == 0) 1f else 1.35f), tip = GarageCamera.tip(index, count),
+                    nameAt = if (prefs.garageNames && showsName(index, focus, overview, cam, count)) nameRect(pr, index, count, wPx) else null, nameAlpha = fade, onNameHeight = { nameHeights[v.id] = it },
+                    selected = selectedId == v.id,
+                    actions = listOf(
+                        spokenAction(if (Charging.isElectric(v)) "Recargar" else "Repostar") { onQuickRefuel(v) }, spokenAction("Actualizar kilómetros") { onQuickKm(v) },
+                        spokenAction(if (v.isFavorite) "Quitar como principal" else "Poner como principal") { onMainSelected(v) },
+                        spokenAction("Editar") { onEditSelected(v) }, spokenAction("Borrar") { onDeleteSelected(v) }
+                    ),
+                    onClick = { focus = index; onOpen(v) }, onLongClick = { focus = index; onSelect(v) }
+                ) }
             }
+            // La plaza de añadir se dibuja la última: ningún coche tapa su botón
+            if (!loading && AddBay.visible(cam, count)) AddVehicleBay(pr, count, if (camZ.value > 0f) ((GarageCamera.addZ(count) - cam - 2f) / 1.2f).coerceIn(0f, 1f) else 1f, onAdd)
 
             // Un toque durante la entrada la da por terminada
             if (!introDone && count > 0) Box(
@@ -792,7 +842,7 @@ internal fun GarageFirstPerson(
             // Panel flotante con el vehículo que tienes delante y, si hay sitio en el suelo, lo último apuntado
             val showRecent = overview && introDone && selectedId == null && recent.isNotEmpty() && maxHeight >= 640.dp
             (vehicles.firstOrNull { it.id == selectedId } ?: vehicles.getOrNull(focus))?.let { v ->
-                Column(Modifier.align(Alignment.BottomCenter).padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 8.dp + bottomSpace), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.align(Alignment.BottomCenter).semantics { isTraversalGroup = true; traversalIndex = count + 2f }.padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 8.dp + bottomSpace), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     CompositionLocalProvider(LocalLayoutDirection provides outerDirection) {
                         AnimatedVisibility(showRecent, enter = if (reduceMotion) EnterTransition.None else fadeIn() + expandVertically(), exit = if (reduceMotion) ExitTransition.None else fadeOut() + shrinkVertically()) {
                             GarageRecent(recent, vehicles, accent, onRecent, onOpenExpense)
@@ -811,26 +861,43 @@ internal fun GarageFirstPerson(
     }
 }
 
+/** Acción con nombre para el menú del lector de pantalla. */
+private fun spokenAction(label: String, action: () -> Unit) = CustomAccessibilityAction(I18n.tr(label)) { action(); true }
+
+private fun usesScreenReader(context: Context): Boolean =
+    androidx.core.content.ContextCompat.getSystemService(context, android.view.accessibility.AccessibilityManager::class.java)?.isTouchExplorationEnabled == true
+
+/** Texto claro sobre el garaje, atenuado salvo con alto contraste. */
+@Composable
+private fun garageText(alpha: Float = 1f): Color = if (LocalUserPrefs.current.highContrast) Color.White else GarageText.copy(alpha = alpha)
+
+/** Fondo y borde de los paneles del garaje: negro opaco y borde blanco con alto contraste. */
+@Composable
+private fun Modifier.garagePanel(fill: Brush, edge: Brush): Modifier {
+    val strong = LocalUserPrefs.current.highContrast; val shape = RoundedCornerShape(22.dp)
+    return if (strong) background(Color.Black, shape).border(2.dp, Color.White, shape) else background(fill, shape).border(1.dp, edge, shape)
+}
+
 private val CameraSaver = Saver<Animatable<Float, AnimationVector1D>, Float>(save = { it.value }, restore = { Animatable(it) })
 
 /** Los últimos registros de todos los coches, a un toque de abrirlos. */
 @Composable
-private fun GarageRecent(recent: List<Expense>, vehicles: List<Vehicle>, accent: Color, onAll: () -> Unit, onOpen: (Expense) -> Unit) {
-    val prefs = LocalUserPrefs.current; val shape = RoundedCornerShape(22.dp)
+internal fun GarageRecent(recent: List<Expense>, vehicles: List<Vehicle>, accent: Color, onAll: () -> Unit, onOpen: (Expense) -> Unit) {
+    val prefs = LocalUserPrefs.current
     val names = remember(vehicles) { vehicles.associate { it.id to holoDisplayName(it) } }
-    Column(Modifier.fillMaxWidth().background(Color(0xCC12171C), shape).border(1.dp, Brush.verticalGradient(listOf(accent.copy(alpha = 0.45f), Color.White.copy(alpha = 0.05f))), shape).padding(vertical = 6.dp)) {
+    Column(Modifier.fillMaxWidth().garagePanel(SolidColor(Color(0xCC12171C)), Brush.verticalGradient(listOf(accent.copy(alpha = 0.45f), Color.White.copy(alpha = 0.05f)))).padding(vertical = 6.dp)) {
         Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("Últimos registros", color = GarageText, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
             TextButton(onClick = onAll) { Text("Ver todos", color = accent) }
         }
         recent.take(3).forEach { e ->
             val color = lerp(LocalCategoryColors.current.forCategory(e.category), Color.White, 0.2f)
-            Row(Modifier.fillMaxWidth().clickable(onClickLabel = tr("Editar")) { onOpen(e) }.heightIn(min = 44.dp).padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().clickable(onClickLabel = tr("Editar")) { onOpen(e) }.heightIn(min = 48.dp).padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(if (Charging.isCharge(e)) Icons.Default.EvStation else InterventionKind.of(e).icon(), null, tint = color, modifier = Modifier.size(22.dp))
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text(e.title, color = GarageText, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(listOfNotNull(RecentLogic.dayLabel(e.dateMillis, System.currentTimeMillis()) ?: formatDate(e.dateMillis, prefs), names[e.vehicleId]).joinToString(" · "), color = GarageText.copy(alpha = 0.7f), style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(listOfNotNull(RecentLogic.dayLabel(e.dateMillis, System.currentTimeMillis()) ?: formatDate(e.dateMillis, prefs), names[e.vehicleId]).joinToString(" · "), color = garageText(0.7f), style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 Spacer(Modifier.width(8.dp))
                 Text(formatMoney(e.totalCost, prefs), color = GarageText, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium, maxLines = 1)
@@ -841,11 +908,11 @@ private fun GarageRecent(recent: List<Expense>, vehicles: List<Vehicle>, accent:
 
 /** El nombre se ve en el coche enfocado y, al acercarse, en los que quedan a mano. */
 private fun showsName(index: Int, focus: Int, overview: Boolean, cam: Float, count: Int): Boolean =
-    index == focus || (overview && count <= 3) || (!overview && GarageCamera.slotZ(index, count) - cam < 7.2f && GarageCamera.side(index) != GarageCamera.side(focus))
+    index == focus || (overview && count <= 3) || (!overview && GarageCamera.slotZ(index, count) - cam < 7.2f && GarageCamera.side(index, count) != GarageCamera.side(focus, count))
 
 /** Recuadro del nombre, colgado sobre el coche y siempre dentro de la pantalla. */
 private fun nameRect(pr: Projector, index: Int, count: Int, maxX: Float): Rect {
-    val z = GarageCamera.slotZ(index, count); val sc = pr.scale(z); val side = GarageCamera.side(index)
+    val z = GarageCamera.slotZ(index, count); val sc = pr.scale(z); val side = GarageCamera.side(index, count)
     val w = minOf(maxX * 0.42f, 420f.coerceAtLeast(maxX * 0.36f)); val h = maxX * 0.055f
     val x = (pr.x(side * 2.9f, z) - w / 2).coerceIn(4f, (maxX - w - 4f).coerceAtLeast(4f))
     val y = pr.y(0f, z) - sc * 2.25f - if (side == 0 && count <= 3) h * 0.9f else 0f
@@ -857,9 +924,9 @@ private fun nameRect(pr: Projector, index: Int, count: Int, maxX: Float): Rect {
 private fun ParkedCar(
     vehicle: Vehicle, bayNumber: Int, side: Int, x: Float, floorY: Float, scale: Float, alpha: Float,
     angle: Float, parked: Boolean, scanIn: Boolean, reflect: Boolean, bay: HoloBay, tip: Float, nameAt: Rect?, nameAlpha: Float, onNameHeight: (Int) -> Unit,
-    selected: Boolean, onClick: () -> Unit, onLongClick: () -> Unit
+    selected: Boolean, actions: List<CustomAccessibilityAction>, onClick: () -> Unit, onLongClick: () -> Unit
 ) {
-    val density = LocalDensity.current
+    val density = LocalDensity.current; val prefs = LocalUserPrefs.current
     val tint = remember(vehicle.colorHex) { parseHoloColor(vehicle.colorHex) ?: HoloCyan }
     // Contenedor del holograma: con 5,7 m de ancho el coche (≈4,5 m) sale a escala; su suelo queda al 62 % de la altura.
     // Se compone a un tamaño fijo por tramos y la cámara solo lo escala: al moverse no hay que volver a medirlo ni pintarlo
@@ -880,7 +947,9 @@ private fun ParkedCar(
                 cameraDistance = 10f * density.density / k
             }
     ) {
-        VehicleHologram(vehicle = vehicle, tint = tint, interactive = false, showStage = false, scanIn = scanIn, reflect = reflect, mirrored = side > 0, bay = bay.takeIf { parked }, tip = tip, modifier = Modifier.fillMaxSize())
+        VehicleHologram(vehicle = vehicle, tint = tint, interactive = false, showStage = false, scanIn = scanIn, reflect = reflect, mirrored = side > 0, bay = bay.takeIf { parked }, tip = tip,
+            // Lo que dice el dibujo ya lo dice su plaza: así cada coche se lee una sola vez
+            modifier = Modifier.fillMaxSize().semantics { hideFromAccessibility() })
     }
     if (!parked) return
     // Acciones para lectores de pantalla, ceñidas a la silueta del coche
@@ -893,7 +962,9 @@ private fun ParkedCar(
             .testTag("plaza-$bayNumber")
             .semantics {
                 contentDescription = I18n.tr("Plaza $bayNumber") + ": " + name
-                this.selected = selected
+                stateDescription = listOfNotNull(if (vehicle.isFavorite) I18n.tr("Principal") else null, vehicle.currentKm?.let { formatDistance(it, prefs) }).joinToString(", ")
+                this.selected = selected; role = androidx.compose.ui.semantics.Role.Button
+                traversalIndex = bayNumber.toFloat(); customActions = actions // en orden de plaza, no de lejos a cerca
                 onClick(I18n.tr("Abrir panel")) { onClick(); true }; onLongClick(I18n.tr("Seleccionar")) { onLongClick(); true }
             }
     )
@@ -903,12 +974,12 @@ private fun ParkedCar(
         contentAlignment = Alignment.BottomCenter
     ) {
         Text(
-            name.uppercase(), color = GarageText, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 11.sp, lineHeight = 13.sp,
-            textAlign = TextAlign.Center, modifier = Modifier.wrapContentHeight(Alignment.Bottom, unbounded = true).onSizeChanged { onNameHeight(it.height) }.background(Color.Black.copy(alpha = 0.45f), RoundedCornerShape(4.dp)).padding(horizontal = 6.dp, vertical = 1.dp)
+            name.uppercase(), color = GarageText, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 11.sp * fontScaleFor(prefs.fontSize), lineHeight = 13.sp * fontScaleFor(prefs.fontSize),
+            textAlign = TextAlign.Center, modifier = Modifier.semantics { hideFromAccessibility() }.wrapContentHeight(Alignment.Bottom, unbounded = true).onSizeChanged { onNameHeight(it.height) }.background(Color.Black.copy(alpha = if (prefs.highContrast) 1f else 0.45f), RoundedCornerShape(4.dp)).padding(horizontal = 6.dp, vertical = 1.dp)
         )
     }
     if (selected) Icon(
-        Icons.Default.CheckCircle, contentDescription = "Seleccionado", tint = Color.White,
+        Icons.Default.CheckCircle, contentDescription = null, tint = Color.White,
         modifier = Modifier.offset { IntOffset((x - 14 * density.density).roundToInt(), (floorY + scale * 0.05f).roundToInt()) }.size(28.dp).background(GarageFloorDark, CircleShape)
     )
 }
@@ -939,25 +1010,27 @@ private fun SmartViewButton(onClick: () -> Unit, modifier: Modifier = Modifier) 
     }
 }
 
-/** Plaza libre: líneas discontinuas, su número y el botón para aparcar otro vehículo. */
+/** Plaza de añadir: apenas una línea discontinua en el suelo con el botón dentro. No cuenta como plaza del garaje. */
 @Composable
-private fun FreeBay(x: Float, floorY: Float, nearY: Float, scale: Float, alpha: Float, labelAlpha: Float, maxX: Float, onAdd: () -> Unit) {
-    val density = LocalDensity.current
-    val fontPx = (scale * 0.26f).coerceIn(12f * density.density, 15f * density.density)
-    val signW = 156f * density.density
-    Column(
-        Modifier
-            .offset { IntOffset((x - signW / 2).coerceIn(4f, (maxX - signW - 4f).coerceAtLeast(4f)).roundToInt(), (floorY - scale * 0.3f).roundToInt()) }
-            .width(156.dp)
-            .graphicsLayer { this.alpha = maxOf(labelAlpha, 0.35f * alpha) },
-        horizontalAlignment = Alignment.CenterHorizontally
+private fun AddVehicleBay(pr: Projector, count: Int, alpha: Float, onAdd: () -> Unit) {
+    val density = LocalDensity.current; val prefs = LocalUserPrefs.current; val strong = prefs.highContrast
+    val fontScale = fontScaleFor(prefs.fontSize).coerceAtMost(1.3f)
+    val minPx = with(density) { (150.dp * fontScale).toPx() }
+    val area = AddBay.rect(pr, count, minPx); val line = garageText(0.28f)
+    Canvas(Modifier.fillMaxSize().graphicsLayer { this.alpha = alpha }) { drawBay(AddBay.shape(pr, count, minPx), HoloBay(null, line), dashed = true) }
+    // En pantallas pequeñas o con el garaje lejos la plaza es baja: la zona de toque no baja de 48 dp
+    val h = maxOf(area.height, with(density) { 48.dp.toPx() })
+    Box(
+        Modifier.offset { IntOffset(area.left.roundToInt(), (area.center.y - h / 2).roundToInt()) }
+            .size(with(density) { area.width.toDp() }, with(density) { h.toDp() }).graphicsLayer { this.alpha = alpha }
+            .clip(RoundedCornerShape(12.dp)).testTag("plaza-nueva")
+            .semantics(mergeDescendants = true) { traversalIndex = count + 1f }
+            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onAdd),
+        contentAlignment = Alignment.Center
     ) {
-        Text("PLAZA LIBRE", color = GarageText, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = with(density) { (fontPx * 0.85f).toSp() })
-        // El botón, por debajo de la plaza: dentro taparía su número
-        Spacer(Modifier.height(with(density) { (nearY - floorY + scale * 0.3f - fontPx).coerceAtLeast(0f).toDp() }))
-        OutlinedButton(onClick = onAdd, border = BorderStroke(1.dp, HoloCyan.copy(alpha = 0.7f)), contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp)) {
-            Icon(Icons.Default.Add, contentDescription = null, tint = HoloCyan, modifier = Modifier.size(16.dp)); Spacer(Modifier.width(4.dp))
-            Text("Añadir vehículo", color = GarageText, style = MaterialTheme.typography.labelMedium)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Default.Add, contentDescription = null, tint = garageText(0.7f), modifier = Modifier.size(16.dp)); Spacer(Modifier.width(4.dp))
+            Text("Añadir vehículo", color = garageText(0.7f), fontSize = 12.sp * fontScale, fontWeight = if (strong) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
         }
     }
 }
@@ -981,12 +1054,12 @@ private fun GarageControlBox(onClick: () -> Unit, modifier: Modifier = Modifier)
 @Composable
 private fun GarageSelectionBar(name: String, main: Boolean, onCancel: () -> Unit, onMain: () -> Unit, onEdit: () -> Unit, onDelete: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().background(Color(0xE61E252D), RoundedCornerShape(22.dp)).border(1.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(22.dp)).padding(horizontal = 4.dp, vertical = 8.dp),
+        Modifier.fillMaxWidth().garagePanel(SolidColor(Color(0xE61E252D)), SolidColor(MaterialTheme.colorScheme.primary)).padding(horizontal = 4.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         IconButton(onClick = onCancel) { Icon(Icons.Default.Close, contentDescription = tr("Cancelar"), tint = GarageText) }
-        Column(Modifier.weight(1f)) {
-            Text("1 seleccionado", color = GarageText.copy(alpha = 0.75f), style = MaterialTheme.typography.labelMedium)
+        Column(Modifier.weight(1f).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }) {
+            Text("1 seleccionado", color = garageText(0.75f), style = MaterialTheme.typography.labelMedium)
             Text(name, color = GarageText, fontWeight = FontWeight.Bold)
         }
         IconButton(onClick = onMain) { Icon(if (main) Icons.Default.Star else Icons.Default.StarBorder, contentDescription = tr(if (main) "Quitar como principal" else "Poner como principal"), tint = Color(0xFFFFD54F)) }
@@ -1006,8 +1079,9 @@ private fun GarageHud(
     onPrev: () -> Unit, onNext: () -> Unit, onOpen: () -> Unit, onQuickKm: () -> Unit, onQuickRefuel: () -> Unit
 ) {
     val prefs = LocalUserPrefs.current
-    val tint = remember(vehicle.colorHex) { parseHoloColor(vehicle.colorHex) ?: HoloCyan }
-    val bodyStyle = remember(vehicle.brand, vehicle.model, vehicle.year) { CarDesigns.designFor(vehicle.brand, vehicle.model, vehicle.year).body }
+    val carTint = remember(vehicle.colorHex) { parseHoloColor(vehicle.colorHex) ?: HoloCyan }
+    val tint = if (prefs.highContrast) Color.White else carTint
+    val bodyStyle = remember(vehicle.brand, vehicle.model, vehicle.modelYear) { CarDesigns.designFor(vehicle.brand, vehicle.model, vehicle.modelYear).body }
     val electric = Charging.isElectric(vehicle)
     @Composable fun Buttons(modifier: Modifier) {
         HudAction("Kilómetros", tr("Actualizar kilómetros"), Icons.Default.AddRoad, tint, modifier, onQuickKm)
@@ -1018,16 +1092,16 @@ private fun GarageHud(
         else Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) { Buttons(Modifier.weight(1f)) }
     BoxWithConstraints(
         Modifier.fillMaxWidth().testTag("tarjeta-garaje")
-            .background(Brush.verticalGradient(listOf(Color(0xCC1E252D), Color(0xE0101418))), RoundedCornerShape(22.dp))
-            .border(1.dp, Brush.verticalGradient(listOf(tint.copy(alpha = 0.55f), Color.White.copy(alpha = 0.06f))), RoundedCornerShape(22.dp))
+            .garagePanel(Brush.verticalGradient(listOf(Color(0xCC1E252D), Color(0xE0101418))), Brush.verticalGradient(listOf(tint.copy(alpha = 0.55f), Color.White.copy(alpha = 0.06f))))
             .padding(horizontal = 4.dp, vertical = 6.dp)
     ) {
         val room = maxWidth / LocalDensity.current.fontScale // con letra grande cabe menos
         val wide = room >= 600.dp
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onPrev, enabled = canGoBack) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = "Plaza anterior", tint = if (canGoBack) tint else GarageText.copy(alpha = 0.3f)) }
-                Column(Modifier.weight(1f).clickable(onClickLabel = "Abrir panel", onClick = onOpen)) {
+                IconButton(onClick = onPrev, enabled = canGoBack) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = tr("Plaza anterior"), tint = if (canGoBack) tint else GarageText.copy(alpha = 0.3f)) }
+                // Al pasar de plaza con las flechas, el lector de pantalla dice qué coche ha quedado delante
+                Column(Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite }.clickable(onClickLabel = tr("Abrir panel"), role = androidx.compose.ui.semantics.Role.Button, onClick = onOpen)) {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), itemVerticalAlignment = Alignment.CenterVertically) {
                         Text(holoDisplayName(vehicle), color = GarageText, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
                         if (!vehicle.licensePlate.isNullOrBlank()) Text(
@@ -1035,19 +1109,19 @@ private fun GarageHud(
                             style = MaterialTheme.typography.labelSmall,
                             modifier = Modifier.background(Color(0xFFF1F1EC), MaterialTheme.shapes.extraSmall).border(1.dp, Color(0xFF1E3A8A), MaterialTheme.shapes.extraSmall).padding(horizontal = 4.dp)
                         )
-                        if (vehicle.parkingLat != null) Icon(Icons.Default.LocalParking, contentDescription = "Aparcamiento guardado", tint = tint, modifier = Modifier.size(18.dp))
+                        if (vehicle.parkingLat != null) Icon(Icons.Default.LocalParking, contentDescription = tr("Aparcamiento guardado"), tint = tint, modifier = Modifier.size(18.dp))
                     }
                     Text(
-                        listOfNotNull(bodyStyle.label, vehicle.year?.toString(), vehicle.fuelType?.takeIf { it.isNotBlank() }?.let { fuelTypeLabel(it) }).joinToString(" · ").uppercase(),
+                        listOfNotNull(bodyStyle.label, vehicle.modelYear?.toString(), vehicle.fuelType?.takeIf { it.isNotBlank() }?.let { fuelTypeLabel(it) }).joinToString(" · ").uppercase(),
                         color = tint.copy(alpha = 0.9f), fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.labelSmall
                     )
                     Text(
-                        formatDistance(vehicle.currentKm, prefs).uppercase() + "  ·  PLAZA ${index + 1}/$count", color = GarageText.copy(alpha = 0.75f),
+                        formatDistance(vehicle.currentKm, prefs).uppercase() + "  ·  PLAZA ${index + 1}/$count", color = garageText(0.75f),
                         fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.labelSmall
                     )
                 }
                 if (wide) Actions(Modifier.width(320.dp))
-                IconButton(onClick = onNext, enabled = index < count - 1) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "Plaza siguiente", tint = if (index < count - 1) tint else GarageText.copy(alpha = 0.3f)) }
+                IconButton(onClick = onNext, enabled = index < count - 1) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = tr("Plaza siguiente"), tint = if (index < count - 1) tint else GarageText.copy(alpha = 0.3f)) }
             }
             if (!wide) Actions(Modifier.fillMaxWidth().padding(horizontal = 8.dp), stacked = room < 260.dp)
         }
@@ -1057,7 +1131,7 @@ private fun GarageHud(
 @Composable
 private fun HudAction(label: String, description: String, icon: androidx.compose.ui.graphics.vector.ImageVector, tint: Color, modifier: Modifier, onClick: () -> Unit) {
     Row(
-        modifier.heightIn(min = 44.dp).clip(RoundedCornerShape(16.dp)).background(tint.copy(alpha = 0.14f)).clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick).padding(horizontal = 10.dp, vertical = 6.dp),
+        modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(16.dp)).background(tint.copy(alpha = 0.14f)).then(if (LocalUserPrefs.current.highContrast) Modifier.border(1.dp, Color.White, RoundedCornerShape(16.dp)) else Modifier).clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick).padding(horizontal = 10.dp, vertical = 6.dp),
         horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(icon, contentDescription = description, tint = tint, modifier = Modifier.size(20.dp)); Spacer(Modifier.width(8.dp))

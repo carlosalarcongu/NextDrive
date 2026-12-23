@@ -133,7 +133,7 @@ internal fun RaceHero(v: Vehicle, position: Int?, modifier: Modifier = Modifier,
             if (position != null) Box(Modifier.background(Racing.Red, SlantShape).padding(horizontal = 18.dp, vertical = 8.dp)) { Text("P$position", color = Color.White, style = MaterialTheme.typography.titleLarge) }
             Column(Modifier.weight(1f).background(Color(0xE60E0E11), SlantShape).padding(horizontal = 18.dp, vertical = 5.dp)) {
                 Text(name.uppercase(), color = Racing.White, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(listOfNotNull(v.licensePlate, v.horsepower?.let { "$it CV" }, v.year?.toString(), fuelTypeLabel(v.fuelType).takeIf { !v.fuelType.isNullOrBlank() }).joinToString(" · "), color = Racing.Grey, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(listOfNotNull(v.licensePlate, v.horsepower?.let { "$it CV" }, v.modelYear?.toString(), fuelTypeLabel(v.fuelType).takeIf { !v.fuelType.isNullOrBlank() }).joinToString(" · "), color = Racing.Grey, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             if (onStep != null) Box(Modifier.background(Racing.Panel, SlantShape).clickable(role = Role.Button) { onStep(1) }.semantics { contentDescription = I18n.tr("Siguiente coche") }.padding(horizontal = 16.dp, vertical = 12.dp)) { Icon(Icons.Default.SkipNext, null, tint = Racing.White) }
         }

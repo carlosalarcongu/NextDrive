@@ -73,7 +73,7 @@ internal class HoloPainter {
     }
 
     /** Dibuja lo que se proyectó en [look]. [power] = opacidad del conjunto. */
-    fun model(canvas: Canvas, mesh: HoloMesh, cam: HoloCamera, at: HoloPlace, tint: Color, style: HoloStyle, power: Float, px: Float, wrap: HoloWrap? = null, skin: Bitmap? = null) {
+    fun model(canvas: Canvas, mesh: HoloMesh, cam: HoloCamera, at: HoloPlace, tint: Color, style: HoloStyle, power: Float, px: Float, wrap: HoloWrap? = null, outfits: List<Outfit> = emptyList()) {
         if (power <= 0.01f) return
         val n = mesh.vertices
         for (i in 0 until n) { screen[i * 2] = at.x + xy[i * 2] * at.scale; screen[i * 2 + 1] = at.y + xy[i * 2 + 1] * at.scale; facing[i] = cam.facing(mesh.normals, mesh.xyz, i) }
@@ -88,7 +88,8 @@ internal class HoloPainter {
             shade(mesh, cam, tint, style, power, wrap)
             val count = sorted(mesh)
             if (count > 0) canvas.drawVertices(Canvas.VertexMode.TRIANGLES, n * 2, screen, 0, null, 0, colors, 0, order, 0, count, fill)
-            if (wrap != null && skin != null) dress(canvas, mesh, cam, wrap, skin, power)
+            // Primero los reflejos y encima lo que cada foto enseñaba de verdad
+            if (outfits.isNotEmpty()) for (pass in 0..1) outfits.forEachIndexed { k, o -> dress(canvas, mesh, cam, k, o, pass, power) }
             var m = 0
             for (t in mesh.decals.indices step 3) if (front(mesh.decals, t)) { order[m++] = mesh.decals[t]; order[m++] = mesh.decals[t + 1]; order[m++] = mesh.decals[t + 2] }
             if (m > 0) canvas.drawVertices(Canvas.VertexMode.TRIANGLES, n * 2, screen, 0, null, 0, colors, 0, order, 0, m, fill)
@@ -104,37 +105,39 @@ internal class HoloPainter {
 
     // ------------------------------------------------------------------------- Foto pegada a la maqueta
 
-    private val cloth = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG); private var clothOf: Bitmap? = null
-    private var texts = Array(2) { FloatArray(0) }; private var textsOf: HoloWrap? = null
+    /** Una foto lista para vestir la maqueta. [gain] iguala su brillo con el de las demás. */
+    class Outfit(val wrap: HoloWrap, val skin: Bitmap, val gain: Float = 1f)
+    private class Cloth { val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG); var skin: Bitmap? = null; var wrap: HoloWrap? = null; var texts = Array(2) { FloatArray(0) } }
+    private val cloths = ArrayList<Cloth>()
 
-    /** Viste la maqueta: primero el costado reflejado y encima lo que la foto enseñaba de verdad. */
-    private fun dress(canvas: Canvas, mesh: HoloMesh, cam: HoloCamera, wrap: HoloWrap, skin: Bitmap, power: Float) {
-        if (clothOf !== skin || textsOf !== wrap) {
-            cloth.shader = BitmapShader(skin, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP); clothOf = skin; textsOf = wrap
-            texts = Array(2) { k -> val uv = if (k == 0) wrap.uvTwin else wrap.uv; FloatArray(uv.size) { uv[it] * (if (it % 2 == 0) skin.width else skin.height) } }
-            light = IntArray(mesh.vertices)
+    /** Viste la maqueta con una foto: en la pasada 0, el costado reflejado; en la 1, lo que la foto enseñaba. */
+    private fun dress(canvas: Canvas, mesh: HoloMesh, cam: HoloCamera, index: Int, outfit: Outfit, pass: Int, power: Float) {
+        while (cloths.size <= index) cloths += Cloth()
+        val cloth = cloths[index]; val wrap = outfit.wrap; val skin = outfit.skin
+        if (cloth.skin !== skin || cloth.wrap !== wrap) {
+            cloth.paint.shader = BitmapShader(skin, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP); cloth.skin = skin; cloth.wrap = wrap
+            cloth.texts = Array(2) { k -> val uv = if (k == 0) wrap.uvTwin else wrap.uv; FloatArray(uv.size) { uv[it] * (if (it % 2 == 0) skin.width else skin.height) } }
         }
         val n = mesh.vertices
-        for (pass in 0..1) {
-            val weight = if (pass == 0) wrap.weightTwin else wrap.weight
-            for (i in 0 until n) {
-                // La luz de la habitación se queda quieta mientras el coche gira: por eso se nota el volumen
-                val lamp = (cam.turnX(mesh.normals, i) * -0.38f + cam.turnY(mesh.normals, i) * 0.72f + cam.turnZ(mesh.normals, i) * 0.58f).coerceIn(0f, 1f)
-                val v = 0.62f + 0.42f * lamp
-                light[i] = argb(weight[i] * power, v, v, v)
+        if (light.size < n) light = IntArray(n)
+        val weight = if (pass == 0) wrap.weightTwin else wrap.weight
+        for (i in 0 until n) {
+            // La luz de la habitación se queda quieta mientras el coche gira: por eso se nota el volumen
+            val lamp = (cam.turnX(mesh.normals, i) * -0.38f + cam.turnY(mesh.normals, i) * 0.72f + cam.turnZ(mesh.normals, i) * 0.58f).coerceIn(0f, 1f)
+            val v = (0.62f + 0.42f * lamp) * outfit.gain
+            light[i] = argb(weight[i] * power, v, v, v)
+        }
+        for (list in arrayOf(mesh.body, mesh.decals)) {
+            var m = 0
+            for (t in list.indices step 3) {
+                val a = list[t].toInt(); val b = list[t + 1].toInt(); val c = list[t + 2].toInt()
+                if (weight[a] + weight[b] + weight[c] < 0.02f || !front(list, t)) continue
+                // Las lunas de la maqueta van pegadas a la chapa, que ya lleva la foto; las ruedas, no
+                if (list === mesh.decals && mesh.skin[a].toInt() != TYRE) continue
+                if (buried(a, b, c)) continue
+                order[m++] = list[t]; order[m++] = list[t + 1]; order[m++] = list[t + 2]
             }
-            for (list in arrayOf(mesh.body, mesh.decals)) {
-                var m = 0
-                for (t in list.indices step 3) {
-                    val a = list[t].toInt(); val b = list[t + 1].toInt(); val c = list[t + 2].toInt()
-                    if (weight[a] + weight[b] + weight[c] < 0.02f || !front(list, t)) continue
-                    // Las lunas de la maqueta van pegadas a la chapa, que ya lleva la foto; las ruedas, no
-                    if (list === mesh.decals && mesh.skin[a].toInt() != TYRE) continue
-                    if (buried(a, b, c)) continue
-                    order[m++] = list[t]; order[m++] = list[t + 1]; order[m++] = list[t + 2]
-                }
-                if (m > 0) canvas.drawVertices(Canvas.VertexMode.TRIANGLES, n * 2, screen, 0, texts[pass], 0, light, 0, order, 0, m, cloth)
-            }
+            if (m > 0) canvas.drawVertices(Canvas.VertexMode.TRIANGLES, n * 2, screen, 0, cloth.texts[pass], 0, light, 0, order, 0, m, cloth.paint)
         }
     }
     private var light = IntArray(0)
@@ -258,17 +261,22 @@ internal class HoloPainter {
         canvas.drawBitmapMesh(bitmap, HoloRelief.COLUMNS, HoloRelief.ROWS, gridXy, 0, null, 0, photo)
     }
 
-    private class Inked(val layers: HoloLayers, val tint: Color, val style: HoloStyle, val bitmap: Bitmap)
-    @Volatile private var inked: Inked? = null
+    private class Inked(val tint: Color, val style: HoloStyle, val bitmap: Bitmap)
+    /** Una por foto; al cambiar el color o el acabado se rehacen. */
+    private val inked = java.util.concurrent.ConcurrentHashMap<HoloLayers, Inked>()
+
+    /** La foto teñida si ya está hecha: en pleno giro no se espera por ella. */
+    fun inkReady(layers: HoloLayers, tint: Color, style: HoloStyle): Bitmap? = inked[layers]?.takeIf { it.tint == tint && it.style == style }?.bitmap
 
     /** La foto ya teñida, en una sola imagen: al deformar una malla no todos los móviles aplican filtros de color. */
     fun ink(layers: HoloLayers, tint: Color, style: HoloStyle): Bitmap {
-        inked?.let { if (it.layers === layers && it.tint == tint && it.style == style) return it.bitmap }
+        inkReady(layers, tint, style)?.let { return it }
         val k = (INK_SIDE / maxOf(layers.image.width, layers.image.height)).coerceAtMost(1f)
         val size = Size((layers.image.width * k).toInt().coerceAtLeast(1).toFloat(), (layers.image.height * k).toInt().coerceAtLeast(1).toFloat())
         val out = Bitmap.createBitmap(size.width.toInt(), size.height.toInt(), Bitmap.Config.ARGB_8888)
         CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, androidx.compose.ui.graphics.Canvas(out.asImageBitmap()), size) { drawHoloLayers(layers, Rect(Offset.Zero, size), tint, style) }
-        inked = Inked(layers, tint, style, out)
+        if (inked.size > 6) inked.clear()
+        inked[layers] = Inked(tint, style, out)
         return out
     }
 
@@ -289,22 +297,44 @@ internal class HoloPainter {
     }
 }
 
-/** Todo lo necesario para dibujar un vehículo en 3D: su maqueta y, si hay foto, su relieve. */
-internal class HoloScene(base: HoloMesh, val relief: HoloRelief?) {
+/**
+ * Todo lo necesario para dibujar un vehículo en 3D: su maqueta y, si hay foto, su relieve. [shots] = más fotos del mismo
+ * coche desde otros lados; [wrap] = lo que viste la foto principal y [cover] = lo que visten entre todas.
+ */
+internal class HoloScene(base: HoloMesh, val relief: HoloRelief?, val shots: List<HoloShot> = emptyList(), val wrap: HoloWrap? = relief?.wrap, val cover: HoloWrap? = wrap) {
     /** La maqueta, amoldada a la foto si la hay. */
     val mesh: HoloMesh = relief?.mesh ?: base
     val yaw: Float get() = relief?.yaw ?: HoloReliefs.DEFAULT_YAW
     val pitch: Float get() = relief?.pitch ?: HoloReliefs.DEFAULT_PITCH
 
-    /** Lo que falta para volver a la foto ([turn] = giro desde el inicio), contando también su reflejo del otro costado. */
+    /** La foto que toca enseñar tras girar [turn] grados y con cuánta fuerza, contando también los reflejos del otro costado. */
     fun view(turn: Float): PhotoView {
         val r = relief ?: return PhotoView(0f, false)
-        val direct = HoloTurn.wrap(turn); val other = HoloTurn.wrap(r.yaw + turn - r.mirrorYaw)
-        // Una foto casi de frente ya enseña los dos costados: su reflejo sobra
+        var best = look(r, null, turn)
+        for (s in shots) look(s.relief, s, turn).let { if (it.away < best.away) best = it }
+        return best
+    }
+
+    private fun look(r: HoloRelief, shot: HoloShot?, turn: Float): PhotoView {
+        val direct = HoloTurn.wrap(yaw + turn - r.yaw); val other = HoloTurn.wrap(yaw + turn - r.mirrorYaw)
         val solid = if (mesh.moto) HoloTurn.MOTO_SOLID else if (r.wrap != null) HoloTurn.WRAP_SOLID else HoloTurn.SOLID
-        val gone = if (mesh.moto) HoloTurn.MOTO_GONE else if (r.wrap != null) HoloTurn.WRAP_GONE else HoloTurn.GONE
-        val twin = !r.flat && abs(HoloTurn.wrap(r.mirrorYaw - r.yaw)) > gone * 2
-        return if (twin && abs(other) < abs(direct)) PhotoView(HoloTurn.photo(other, solid, gone), true) else PhotoView(HoloTurn.photo(direct, solid, gone), false)
+        val gone = gone(r); val twin = twin(r)
+        return if (twin && abs(other) < abs(direct)) PhotoView(HoloTurn.photo(other, solid, gone), true, shot, abs(other)) else PhotoView(HoloTurn.photo(direct, solid, gone), false, shot, abs(direct))
+    }
+    private fun gone(r: HoloRelief) = if (mesh.moto) HoloTurn.MOTO_GONE else if (r.wrap != null) HoloTurn.WRAP_GONE else HoloTurn.GONE
+    /** ¿Vale también su reflejo? Una foto casi de frente ya enseña los dos costados: sobra. Y con fotos de verdad de los dos lados, también. */
+    private fun twin(r: HoloRelief) = !r.flat && abs(HoloTurn.wrap(r.mirrorYaw - r.yaw)) > gone(r) * 2 && !taken(r.mirrorYaw, r)
+    private fun taken(at: Float, but: HoloRelief) = (relief != null && relief !== but && abs(HoloTurn.wrap(relief.yaw - at)) < 30f) || shots.any { it.relief !== but && abs(HoloTurn.wrap(it.relief.yaw - at)) < 30f }
+
+    /**
+     * Cuánto hay que girar desde el inicio para ver el coche desde [yaw]. Si hay una foto a menos de [reach] grados, hasta ella,
+     * aunque se hiciera desde el otro costado: es mejor que una reconstrucción. A igualdad gana el costado pedido.
+     */
+    fun turnTo(yaw: Float, reach: Float = 42f): Float {
+        val r = relief ?: return HoloTurn.wrap(yaw - this.yaw)
+        fun far(at: Float) = minOf(abs(HoloTurn.wrap(at - yaw)), abs(HoloTurn.wrap(at - (180f - yaw))) + 8f)
+        val near = (listOf(r) + shots.map { it.relief }).flatMap { if (twin(it)) listOf(it.yaw, it.mirrorYaw) else listOf(it.yaw) }.minByOrNull(::far)?.takeIf { far(it) <= reach }
+        return HoloTurn.wrap((near ?: yaw) - this.yaw)
     }
 
     /** Cuánto más ancho (o estrecho) se ve que en la postura inicial: para el resplandor, que no necesita más detalle. */
@@ -337,24 +367,45 @@ internal class HoloScene(base: HoloMesh, val relief: HoloRelief?) {
         return HoloPlace(scale, at.x + shift * b, at.y + rest.y1 * (at.scale - scale))
     }
 }
-internal class PhotoView(val weight: Float, val mirrored: Boolean)
+/** [shot] = la foto adicional que se enseña, o null si es la principal; [away] = grados que faltan para llegar a ella. */
+internal class PhotoView(val weight: Float, val mirrored: Boolean, val shot: HoloShot? = null, val away: Float = 0f)
+
+/** Hueco que ocupa en pantalla la foto adicional [shot] que se está enseñando: su halo va justo detrás. */
+internal fun DrawScope.shotRect(scene: HoloScene, layers: HoloLayers?, r: Rect?, turn: Float, tip: Float, painter: HoloPainter, moto: Boolean, shot: HoloShot, mirrored: Boolean): Rect {
+    val f = shot.relief
+    painter.look(scene.mesh, HoloCamera(scene.yaw + turn, f.pitch + tip, scene.mesh))
+    val at = scene.fit(scene.place(r, layers, size, moto), painter, turn, size)
+    val k = at.scale / f.pixelsPerMeter; val w = shot.layers.image.width * k; val h = shot.layers.image.height * k
+    val left = at.x - w * (if (mirrored) 1 - f.originX else f.originX); val top = at.y - h * f.originY
+    return Rect(left, top, left + w, top + h)
+}
 
 /**
  * El vehículo en 3D: la foto con relieve cerca de su ángulo original y, al seguir girando, la maqueta de luz.
  * [turn] y [tip] = grados girados a los lados y de arriba abajo desde la postura inicial.
  */
 internal fun DrawScope.drawHolo3D(scene: HoloScene, layers: HoloLayers?, r: Rect?, turn: Float, tip: Float, tint: Color, style: HoloStyle, painter: HoloPainter, moto: Boolean, power: Float = 1f) {
-    val photo = scene.view(turn)
-    val cam = HoloCamera(scene.yaw + turn, scene.pitch + tip, scene.mesh)
+    val photo = scene.view(turn); val shot = photo.shot
+    // Cada foto se hizo a su altura: al llegar a ella la cámara sube o baja lo justo
+    val image = if (shot != null) painter.inkReady(shot.layers, tint, style) else if (layers != null) painter.ink(layers, tint, style) else null
+    val shown = if (image == null) 0f else photo.weight // sin foto lista manda la maqueta
+    val pitch = scene.pitch + if (shot == null) 0f else (shot.relief.pitch - scene.pitch) * shown
+    val cam = HoloCamera(scene.yaw + turn, pitch + tip, scene.mesh)
     painter.look(scene.mesh, cam)
     val at = scene.fit(scene.place(r, layers, size, moto), painter, turn, size)
     drawIntoCanvas { c ->
         val canvas = c.nativeCanvas
         val px = (at.scale / 170f).coerceIn(0.7f, 3f)
-        painter.model(canvas, scene.mesh, cam, at, tint, style, (1 - photo.weight * photo.weight) * power, px, scene.relief?.wrap, if (scene.relief?.wrap != null && layers != null) painter.ink(layers, tint, style) else null)
-        if (photo.weight > 0.01f && layers != null && scene.relief != null) {
-            painter.aim(if (photo.mirrored) scene.relief.mirrored else scene.relief.points, cam, at)
-            painter.image(canvas, painter.ink(layers, tint, style), photo.weight * power)
+        val outfits = buildList {
+            val tone = scene.cover?.tone ?: 0.5f
+            scene.shots.forEach { s -> s.relief.wrap?.let { w -> painter.inkReady(s.layers, tint, style)?.let { add(HoloPainter.Outfit(w, it, (tone / w.tone).coerceIn(0.75f, 1.3f))) } } }
+            if (scene.wrap != null && layers != null) add(HoloPainter.Outfit(scene.wrap, painter.ink(layers, tint, style)))
+        }
+        painter.model(canvas, scene.mesh, cam, at, tint, style, (1 - shown * shown) * power, px, if (outfits.size > 1) scene.cover else scene.wrap, outfits)
+        val relief = if (shot != null) shot.relief else scene.relief
+        if (shown > 0.01f && image != null && relief != null) {
+            painter.aim(if (photo.mirrored) relief.mirrored else relief.points, cam, at)
+            painter.image(canvas, image, shown * power)
         }
     }
 }

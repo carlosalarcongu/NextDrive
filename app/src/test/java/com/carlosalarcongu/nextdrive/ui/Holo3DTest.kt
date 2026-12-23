@@ -121,6 +121,53 @@ class Holo3DTest {
         assertEquals(0f, HoloScene(m, null).view(0f).weight, 0f)
     }
 
+    /** Foto simulada: la silueta de la maqueta vista desde [yaw], en gris medio. */
+    private fun layers(m: HoloMesh, yaw: Float): HoloLayers {
+        val view = HoloReliefs.Projected(m, HoloCamera(yaw, 8f, m)); val w = 240; val h = (w * view.h / view.w).toInt(); val z = FloatArray(w * h); view.raster(w, h, z)
+        return HoloImages.layers(android.graphics.Bitmap.createBitmap(IntArray(w * h) { if (z[it] > HoloReliefs.NOTHING) 0xFF909090.toInt() else 0 }, w, h, android.graphics.Bitmap.Config.ARGB_8888))
+    }
+
+    @Test fun `con cuatro fotos cada lado del holograma sale de la suya`() {
+        val d = cars[0]; val m = HoloMeshes.of(d); val by = Corner.entries.associateWith { layers(m, it.yaw) }; val main = Corner.entries.first { it.front }
+        val shots = Corner.entries.filter { it != main }.map { HoloShotSource(it.name, it.yaw, Corner.DOUBT, false) }
+        val scene = by.getValue(main).fullScene(d, null, main, shots) { by.getValue(Corner.valueOf(it.key)) }
+        assertEquals("ninguna se descarta", 3, scene.shots.size)
+        for (c in Corner.entries) {
+            val v = scene.view(scene.turnTo(c.yaw)); val yaw = (v.shot?.relief ?: scene.relief!!).yaw
+            assertFalse("$c enseña un reflejo", v.mirrored); assertEquals("$c", 1f, v.weight, 0.02f)
+            assertTrue("$c -> $yaw", abs(HoloTurn.wrap(yaw - c.yaw)) <= 20f)
+        }
+        // Entre las cuatro visten los cuatro costados: ninguno se queda sin foto
+        val wraps = listOfNotNull(scene.wrap) + scene.shots.mapNotNull { it.relief.wrap }; assertEquals(4, wraps.size); val n = scene.mesh.normals
+        for ((name, axis, sign) in listOf(Triple("morro", 0, 1f), Triple("zaga", 0, -1f), Triple("derecha", 2, 1f), Triple("izquierda", 2, -1f))) {
+            val spots = (0 until scene.mesh.vertices).filter { n[it * 3 + axis] * sign > 0.9f }
+            assertTrue(name, spots.isNotEmpty()); assertTrue("$name ${spots.map { i -> wraps.maxOf { it.weight[i] } }.average()}", spots.map { i -> wraps.maxOf { it.weight[i] } }.average() > 0.8)
+        }
+        // La escena de una sola foto sigue intacta
+        assertTrue(by.getValue(main).readyScene(d)!!.shots.isEmpty())
+    }
+
+    @Test fun `la foto de la trasera se enseña al pedir la trasera y una que no encaja se descarta`() {
+        val d = cars[1]; val m = HoloMeshes.of(d); val main = layers(m, -40f); val rear = layers(m, 62f)
+        val scene = main.fullScene(d, null, null, listOf(HoloShotSource("r", 62f, 24, true))) { rear }
+        assertSame(rear, scene.view(scene.turnTo(HoloSide.REAR.yaw)).shot?.layers); assertNull(scene.view(0f).shot)
+        val post = android.graphics.Bitmap.createBitmap(200, 100, android.graphics.Bitmap.Config.ARGB_8888).apply { android.graphics.Canvas(this).drawRect(98f, 0f, 102f, 100f, android.graphics.Paint().apply { color = -1 }) }
+        assertTrue(layers(m, -40f).fullScene(d, null, null, listOf(HoloShotSource("x", 62f, 24, true))) { HoloImages.layers(post) }.shots.isEmpty())
+    }
+
+    /** El botón nunca debe dejar el coche a medio camino de su foto, la hicieran por el costado que la hicieran. */
+    @Test fun `delantera y trasera llegan siempre a una foto entera`() {
+        val d = cars[1]; val m = HoloMeshes.of(d); val main = layers(m, -15f)
+        for ((f, r) in listOf(-60f to 60f, -120f to 115f, -105f to 75f, -75f to 105f)) {
+            val by = mapOf("f" to layers(m, f), "r" to layers(m, r))
+            val scene = main.fullScene(d, null, null, listOf(HoloShotSource("f", f, 12, true), HoloShotSource("r", r, 12, true))) { by.getValue(it.key) }
+            assertEquals("$f y $r", 2, scene.shots.size)
+            for ((side, key) in listOf(HoloSide.FRONT to "f", HoloSide.REAR to "r")) scene.view(scene.turnTo(side.yaw)).let {
+                assertEquals("$side con fotos a $f y $r", 1f, it.weight, 0.02f); assertSame("$side con fotos a $f y $r", by.getValue(key), it.shot?.layers)
+            }
+        }
+    }
+
     @Test fun `al dar la vuelta entera siempre cabe en su hueco`() {
         val area = androidx.compose.ui.geometry.Size(400f, 220f)
         for (d in cars) for (yaw in listOf(-85f, -45f, 0f, 30f, 200f)) {

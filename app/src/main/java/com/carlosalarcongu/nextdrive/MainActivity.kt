@@ -199,8 +199,8 @@ class MainActivity : ComponentActivity() {
                     // La vista inteligente es una sola pantalla: el menú solo aparece fuera de ella, y con lo propio de cada sitio
                     fun hasBar(s: AppScreen) = Navigator.isTab(s) && !(smart && s == AppScreen.Garage)
                     val showNav = hasBar(currentScreen)
-                    // El garaje y el holograma ocupan la pantalla entera y son oscuros con cualquier tema
-                    val darkScene = (currentScreen is AppScreen.Garage && !smart) || currentScreen is AppScreen.Hologram
+                    // El garaje 3D y el holograma ocupan la pantalla entera y son oscuros con cualquier tema
+                    val darkScene = (currentScreen is AppScreen.Garage && !smart && !userPrefs.garageSimple) || currentScreen is AppScreen.Hologram
                     val darkTheme = LocalIsDarkTheme.current
                     val view = LocalView.current
                     LaunchedEffect(darkScene, darkTheme, userPrefs) {
@@ -287,7 +287,7 @@ class MainActivity : ComponentActivity() {
                                 )
                                 is AppScreen.UserGuide -> UserGuideScreen(navigateBack)
                                 is AppScreen.Legal -> LegalScreen(screen.terms, navigateBack)
-                                is AppScreen.AddEditVehicle -> AddVehicleScreen(screen.vehicleId, viewModel, navigateBack)
+                                is AppScreen.AddEditVehicle -> AddVehicleScreen(screen.vehicleId, viewModel, onNavigateBack = navigateBack)
                                 is AppScreen.Dashboard -> VehicleDashboardScreen(
                                     vehicleId = screen.vehicleId, viewModel = viewModel, onNavigateBack = navigateBack,
                                     onNavigateToEdit = { vId -> navigateTo(AppScreen.AddEditVehicle(vId)) },

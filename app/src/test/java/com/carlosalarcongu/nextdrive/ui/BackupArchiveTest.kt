@@ -78,6 +78,15 @@ class BackupArchiveTest {
         assertTrue(BackupArchive.apply(context, dao, plan)); assertRestored()
     }
 
+    @Test fun `las cuatro fotos de las esquinas viajan en la copia y no se limpian`() {
+        val uris = Corner.entries.associate { it.name to own("esquina_${it.name}.jpg", it.name.toByteArray()) }
+        dao.insertVehicle(vehicle(1, "León").copy(cornerPhotos = CornerPhotos(uris).toJson(), purchaseYear = 2021))
+        val data = export(null); wipe(); assertTrue(BackupArchive.apply(context, dao, (read(data) as BackupArchive.Read.Ready).plan))
+        val v = dao.getAllVehiclesSync().single(); val back = CornerPhotos.parse(v.cornerPhotos).photos
+        assertEquals(2021, v.purchaseYear); assertEquals(Corner.entries.map { it.name }.toSet(), back.keys)
+        back.forEach { (c, uri) -> assertEquals(c, String(bytes(uri))) }
+    }
+
     @Test fun `con contraseña va cifrada y solo se abre con ella`() {
         fill(); val data = export("caña de ñandú")
         assertFalse(String(data, Charsets.ISO_8859_1).contains("datos.json"))

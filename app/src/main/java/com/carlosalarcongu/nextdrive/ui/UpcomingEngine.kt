@@ -119,7 +119,7 @@ object UpcomingEngine {
         when (kind) {
             InterventionKind.ITV -> {
                 val result = InterventionDetails.parse(last.details).itvResult?.let { r -> ItvResult.entries.firstOrNull { it.name == r } } ?: ItvResult.FAVORABLE
-                return Due(key, last, Interventions.nextItvMillis(from, v.year, if (attended) ItvResult.FAVORABLE else result, v.type), null, "Según la última inspección")
+                return Due(key, last, Interventions.nextItvMillis(from, v.registrationYear, if (attended) ItvResult.FAVORABLE else result, v.type), null, "Según la última inspección")
             }
             InterventionKind.SEGURO, InterventionKind.IMPUESTO -> return Due(key, last, plusMonths(from, 12), null, "Se renueva cada año")
             InterventionKind.CONTROL -> return Due(key, last, plusMonths(from, kind.remindMonths), null, "Conviene repasarlo cada mes")

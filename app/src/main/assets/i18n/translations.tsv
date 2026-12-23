@@ -62,7 +62,6 @@ SIN VEHÍCULOS	NO VEHICLES	AUCUN VÉHICULE	NESSUN VEICOLO	لا توجد مركب
 {} VEHÍCULOS	{} VEHICLES	{} VÉHICULES	{} VEICOLI	{} مركبات
 1 PLAZA OCUPADA	1 BAY TAKEN	1 PLACE OCCUPÉE	1 POSTO OCCUPATO	موقف واحد مشغول
 {} PLAZAS OCUPADAS	{} BAYS TAKEN	{} PLACES OCCUPÉES	{} POSTI OCCUPATI	{} مواقف مشغولة
-PLAZA LIBRE	FREE BAY	PLACE LIBRE	POSTO LIBERO	موقف شاغر
 PLAZA {}/{}	BAY {}/{}	PLACE {}/{}	POSTO {}/{}	الموقف {}/{}
 Tu garaje está vacío	Your garage is empty	Votre garage est vide	Il tuo garage è vuoto	مرآبك فارغ
 Añade tu primer vehículo para aparcarlo aquí en holograma.	Add your first vehicle to park it here as a hologram.	Ajoutez votre premier véhicule pour le garer ici en hologramme.	Aggiungi il tuo primo veicolo per parcheggiarlo qui in ologramma.	أضف مركبتك الأولى لركنها هنا كصورة ثلاثية الأبعاد.
@@ -79,7 +78,6 @@ Aparcamiento guardado	Parking saved	Stationnement enregistré	Parcheggio salvato
 Nuevo valor ({})	New value ({})	Nouvelle valeur ({})	Nuovo valore ({})	قيمة جديدة ({})
 1 seleccionado	1 selected	1 sélectionné	1 selezionato	عنصر واحد محدد
 {} seleccionados	{} selected	{} sélectionnés	{} selezionati	{} محددة
-Garaje en primera persona con {} vehículos. Arrastra hacia arriba para avanzar.	First-person garage with {} vehicles. Drag up to move forward.	Garage en vue subjective avec {} véhicules. Faites glisser vers le haut pour avancer.	Garage in prima persona con {} veicoli. Trascina verso l'alto per avanzare.	مرآب بمنظور الشخص الأول يضم {} مركبات. اسحب لأعلى للتقدم.
 ODÓMETRO	ODOMETER	COMPTEUR	CONTACHILOMETRI	عداد المسافة
 ODÓMETRO: {}	ODOMETER: {}	COMPTEUR : {}	CONTACHILOMETRI: {}	عداد المسافة: {}
 Kilómetros	Kilometres	Kilomètres	Chilometri	كيلومترات
@@ -366,7 +364,6 @@ Cantidad con filtro	Capacity with filter	Quantité avec filtre	Quantità con fil
 Cambio de aceite	Oil change	Vidange	Cambio olio	تغيير الزيت
 Aceite del reductor	Reduction gear oil	Huile du réducteur	Olio del riduttore	زيت علبة التخفيض
 Depósito de combustible	Fuel tank	Réservoir de carburant	Serbatoio carburante	خزان الوقود
-Frenos y líquidos	Brakes and fluids	Freins et liquides	Freni e liquidi	الفرامل والسوائل
 Cambio del líquido de frenos	Brake fluid change	Remplacement du liquide de frein	Cambio liquido freni	تغيير سائل الفرامل
 Refrigerante	Coolant	Liquide de refroidissement	Liquido refrigerante	سائل التبريد
 Refrigerante del fabricante (circuito de batería)	Manufacturer coolant (battery circuit)	Liquide du constructeur (circuit batterie)	Refrigerante del costruttore (circuito batteria)	سائل تبريد الشركة المصنعة (دائرة البطارية)
@@ -729,7 +726,6 @@ Ninguna estación vende {} en {}. Amplía el radio.	No station sells {} within {
 {} estaciones en {}	{} stations within {}	{} stations dans un rayon de {}	{} distributori entro {}	{} محطات ضمن {}
 Ahorras {} € por depósito de {} frente a la media	You save {} € per {} tank versus the average	Vous économisez {} € par plein de {} par rapport à la moyenne	Risparmi {} € per un pieno di {} rispetto alla media	توفّر {} € لكل خزان {} مقارنة بالمتوسط
 El operador no publica el precio	The operator doesn’t publish the price	L’opérateur ne publie pas le prix	L’operatore non pubblica il prezzo	المشغّل لا ينشر السعر
-Garaje en primera persona con {} vehículos. Desliza para moverte y pellizca para ampliar.	First-person garage with {} vehicles. Swipe to move and pinch to zoom.	Garage à la première personne avec {} véhicules. Faites glisser pour vous déplacer et pincez pour zoomer.	Garage in prima persona con {} veicoli. Scorri per muoverti e pizzica per ingrandire.	مرآب من منظور الشخص الأول يضم {} مركبات. اسحب للتحرك وباعد بإصبعيك للتكبير.
 GARAJE DE {}	{}’S GARAGE	GARAGE DE {}	GARAGE DI {}	مرآب {}
 Garaje de {}	{}’s garage	Garage de {}	Garage di {}	مرآب {}
 Plaza {}	Bay {}	Place {}	Posto {}	الموقف {}
@@ -829,8 +825,6 @@ Para mostrarlos, la app consulta los servicios públicos del Ministerio para la 
 Las imágenes del mapa se descargan de OpenStreetMap, que recibe tu dirección IP y la zona que estás viendo.	Map images are downloaded from OpenStreetMap, which receives your IP address and the area you are viewing.	Les images de la carte viennent d’OpenStreetMap, qui reçoit votre adresse IP et la zone affichée.	Le immagini della mappa si scaricano da OpenStreetMap, che riceve il tuo indirizzo IP e l’area visualizzata.	تُنزَّل صور الخريطة من OpenStreetMap الذي يتلقى عنوان IP الخاص بك والمنطقة التي تشاهدها.
 Navegación	Navigation	Navigation	Navigazione	الملاحة
 Al pulsar «Poner rumbo» o «Ir al coche» se abre tu app de mapas con el destino. Desde ese momento se aplica la política de esa app.	Tapping “Set course” or “Go to the car” opens your maps app with the destination. From then on, that app’s policy applies.	En touchant l’itinéraire ou « Aller à la voiture », votre appli de cartes s’ouvre avec la destination. La politique de cette appli s’applique alors.	Toccando l’avvio della navigazione o «Vai all’auto» si apre la tua app di mappe con la destinazione. Da quel momento vale la sua informativa.	عند بدء الملاحة أو الذهاب إلى السيارة يُفتح تطبيق الخرائط بالوجهة، ومنذ ذلك الحين تسري سياسة ذلك التطبيق.
-Tickets y fotos	Receipts and photos	Tickets et photos	Scontrini e foto	الإيصالات والصور
-El texto de los tickets y el recorte de las fotos se procesan en el propio móvil con ML Kit de Google; las imágenes no se envían. Google puede recoger datos técnicos y de uso de ese componente y descargar sus modelos mediante los servicios de Google Play.	Receipt text and photo cut-outs are processed on the phone itself with Google’s ML Kit; the images are not sent. Google may collect technical and usage data about that component and download its models through Google Play services.	Le texte des tickets et le détourage des photos sont traités sur le téléphone avec ML Kit de Google ; les images ne sont pas envoyées. Google peut recueillir des données techniques et d’usage de ce composant et télécharger ses modèles via les services Google Play.	Il testo degli scontrini e il ritaglio delle foto si elaborano sul telefono con ML Kit di Google; le immagini non vengono inviate. Google può raccogliere dati tecnici e di utilizzo di quel componente e scaricarne i modelli tramite Google Play Services.	يُعالَج نص الإيصالات وقص الصور على الهاتف نفسه عبر ML Kit من Google ولا تُرسل الصور. قد تجمع Google بيانات تقنية وبيانات استخدام لهذا المكوّن وتنزّل نماذجه عبر خدمات Google Play.
 Copias de seguridad	Backups	Sauvegardes	Copie di sicurezza	النسخ الاحتياطية
 Si tienes activada la copia de Android, el sistema puede guardar los datos de la app en tu cuenta de Google. El archivo que exportas desde Ajustes no va cifrado: guárdalo en un lugar seguro.	If Android backup is on, the system may save the app’s data to your Google account. The file you export from Settings is not encrypted: keep it somewhere safe.	Si la sauvegarde Android est activée, le système peut enregistrer les données de l’appli dans votre compte Google. Le fichier exporté depuis les Réglages n’est pas chiffré : gardez-le en lieu sûr.	Se il backup di Android è attivo, il sistema può salvare i dati dell’app nel tuo account Google. Il file esportato dalle Impostazioni non è cifrato: conservalo in un luogo sicuro.	إذا كان النسخ الاحتياطي في Android مفعّلًا فقد يحفظ النظام بيانات التطبيق في حسابك على Google. الملف الذي تصدّره من الإعدادات غير مشفّر: احفظه في مكان آمن.
 Permisos	Permissions	Autorisations	Autorizzazioni	الأذونات
@@ -852,7 +846,6 @@ Presiones, aceites, intervalos, próximas fechas y consumos son valores de refer
 Precios y recarga	Prices and charging	Prix et recharge	Prezzi e ricarica	الأسعار والشحن
 Los precios, horarios y la disponibilidad los publican terceros y pueden estar desfasados o no coincidir con lo que pagues. Vale el que indique la estación.	Prices, opening hours and availability are published by third parties and may be out of date or differ from what you pay. The station’s own price prevails.	Les prix, horaires et disponibilités sont publiés par des tiers et peuvent être dépassés ou différer de ce que vous payez. Le prix indiqué par la station fait foi.	Prezzi, orari e disponibilità sono pubblicati da terzi e possono non essere aggiornati o differire da quanto paghi. Vale quello indicato dalla stazione.	الأسعار والمواعيد والتوفر تنشرها أطراف أخرى وقد تكون قديمة أو مختلفة عما تدفعه. المعتمد هو ما تشير إليه المحطة.
 Los avisos pueden retrasarse o no llegar por el ahorro de batería, los permisos o el sistema. Eres responsable de cumplir los plazos de la ITV, el seguro, los impuestos y el aparcamiento.	Reminders may be delayed or not arrive because of battery saving, permissions or the system. You are responsible for meeting MOT, insurance, tax and parking deadlines.	Les rappels peuvent être retardés ou ne pas arriver à cause de l’économie de batterie, des autorisations ou du système. Vous êtes responsable du respect des échéances du contrôle technique, de l’assurance, des taxes et du stationnement.	Gli avvisi possono tardare o non arrivare per il risparmio energetico, le autorizzazioni o il sistema. Sei responsabile delle scadenze di revisione, assicurazione, bollo e parcheggio.	قد تتأخر التنبيهات أو لا تصل بسبب توفير البطارية أو الأذونات أو النظام. أنت مسؤول عن الالتزام بمواعيد الفحص والتأمين والضرائب والركن.
-Lectura de tickets	Receipt reading	Lecture des tickets	Lettura degli scontrini	قراءة الإيصالات
 La lectura automática puede equivocarse. Revisa los datos antes de guardarlos y conserva los originales que necesites para garantías o impuestos.	Automatic reading can make mistakes. Check the details before saving and keep any originals you need for warranties or taxes.	La lecture automatique peut se tromper. Vérifiez les données avant d’enregistrer et gardez les originaux utiles pour les garanties ou les impôts.	La lettura automatica può sbagliare. Controlla i dati prima di salvarli e conserva gli originali necessari per garanzie o tasse.	قد تخطئ القراءة التلقائية. راجع البيانات قبل الحفظ واحتفظ بالأصول اللازمة للضمان أو الضرائب.
 Al volante	At the wheel	Au volant	Alla guida	أثناء القيادة
 No manejes la app mientras conduces. Respeta siempre las normas de tráfico y la señalización, aunque la ruta indique otra cosa.	Don’t use the app while driving. Always obey traffic rules and signs, even if the route says otherwise.	N’utilisez pas l’appli en conduisant. Respectez toujours le code de la route et la signalisation, même si l’itinéraire indique autre chose.	Non usare l’app mentre guidi. Rispetta sempre il codice della strada e la segnaletica, anche se il percorso indica altro.	لا تستخدم التطبيق أثناء القيادة. التزم دائمًا بقواعد المرور والإشارات حتى لو أشار المسار إلى غير ذلك.
@@ -1196,3 +1189,156 @@ Lo pagado en los últimos 12 meses	Paid in the last 12 months	Payé ces 12 derni
 Menos de un año de registros: el año completo puede salir más caro	Less than a year of records: a full year may cost more	Moins d’un an de données : une année complète peut coûter plus	Meno di un anno di dati: un anno intero può costare di più	أقل من سنة من السجلات: قد تكلف السنة الكاملة أكثر
 Es una estimación para comparar. No se guarda nada en tus registros.	This is an estimate for comparing. Nothing is saved to your records.	C’est une estimation pour comparer. Rien n’est enregistré dans vos données.	È una stima per confrontare. Non si salva nulla nei tuoi dati.	هذا تقدير للمقارنة. لا يُحفظ شيء في سجلاتك.
 meses	months	mois	mesi	أشهر
+Garaje sencillo	Simple garage	Garage simplifié	Garage semplice	مرآب بسيط
+Tus coches en una lista con letra y botones grandes, sin 3D ni gestos	Your cars in a list with large text and buttons, no 3D or gestures	Vos voitures dans une liste avec du texte et des boutons grands, sans 3D ni gestes	Le tue auto in un elenco con testo e pulsanti grandi, senza 3D né gesti	سياراتك في قائمة بنص وأزرار كبيرة، دون عرض ثلاثي الأبعاد أو إيماءات
+{} vehículos	{} vehicles	{} véhicules	{} veicoli	{} مركبات
+Añade tu primer vehículo para empezar a llevar sus gastos y revisiones.	Add your first vehicle to start tracking its expenses and services.	Ajoutez votre premier véhicule pour suivre ses dépenses et ses révisions.	Aggiungi il tuo primo veicolo per seguirne spese e revisioni.	أضف مركبتك الأولى لتبدأ بمتابعة مصاريفها وصياناتها.
+Principal	Main car	Principale	Principale	الرئيسية
+Más opciones	More options	Plus d’options	Altre opzioni	خيارات أخرى
+Garaje en 3D. Vehículos: {}	3D garage. Vehicles: {}	Garage en 3D. Véhicules : {}	Garage in 3D. Veicoli: {}	مرآب ثلاثي الأبعاد. المركبات: {}
+Cambiar al garaje sencillo	Switch to the simple garage	Passer au garage simplifié	Passa al garage semplice	الانتقال إلى المرآب البسيط
+11. Un Garaje más Fácil	11. An Easier Garage	11. Un garage plus facile	11. Un garage più facile	11. مرآب أسهل
+Una lista con botones grandes en lugar del 3D, y un garaje que se entiende con lector de pantalla.	A list with large buttons instead of 3D, and a garage that makes sense with a screen reader.	Une liste avec de grands boutons à la place de la 3D, et un garage compréhensible avec un lecteur d’écran.	Un elenco con pulsanti grandi al posto del 3D, e un garage comprensibile con un lettore di schermo.	قائمة بأزرار كبيرة بدل العرض ثلاثي الأبعاد، ومرآب مفهوم مع قارئ الشاشة.
+Ejemplo: En Ajustes > Vistas de inicio activa 'Garaje sencillo': cada coche tiene su ficha con sus kilómetros y un botón para repostar. Si usas TalkBack, en el garaje 3D abre las acciones de cada coche para repostar, editarlo o hacerlo principal.	Example: In Settings > Home views turn on 'Simple garage': each car has its own card with its mileage and a button to refuel. If you use TalkBack, in the 3D garage open each car’s actions to refuel, edit it or make it the main car.	Exemple : dans Paramètres > Vues d’accueil, activez « Garage simplifié » : chaque voiture a sa fiche avec son kilométrage et un bouton pour faire le plein. Avec TalkBack, dans le garage 3D, ouvrez les actions de chaque voiture pour faire le plein, la modifier ou en faire la principale.	Esempio: in Impostazioni > Viste iniziali attiva 'Garage semplice': ogni auto ha la sua scheda con i chilometri e un pulsante per il rifornimento. Se usi TalkBack, nel garage 3D apri le azioni di ogni auto per fare rifornimento, modificarla o renderla principale.	مثال: في الإعدادات > طرق عرض البداية فعّل «مرآب بسيط»: لكل سيارة بطاقة بعدّادها وزر للتزود بالوقود. إذا كنت تستخدم TalkBack، فافتح في المرآب ثلاثي الأبعاد إجراءات كل سيارة للتزود بالوقود أو تعديلها أو جعلها الرئيسية.
+LED (se cambia el faro o el módulo)	LED (the lamp or module is replaced)	LED (on remplace le phare ou le module)	LED (si cambia il faro o il modulo)	LED (يُستبدل المصباح أو الوحدة)
+Cortas (cruce)	Low beam	Feux de croisement	Anabbaglianti	الضوء المنخفض
+Largas (carretera)	High beam	Feux de route	Abbaglianti	الضوء العالي
+Posición	Position lights	Feux de position	Luci di posizione	أضواء الموضع
+Intermitentes	Indicators	Clignotants	Indicatori di direzione	إشارات الانعطاف
+Freno y posición trasera	Brake and tail light	Feu stop et arrière	Stop e posizione posteriore	ضوء الفرامل والخلفي
+{} o LED, según acabado	{} or LED, depending on trim	{} ou LED, selon la finition	{} o LED, secondo l'allestimento	{} أو LED حسب الفئة
+H7 o xenón {}	H7 or xenon {}	H7 ou xénon {}	H7 o xeno {}	H7 أو زينون {}
+H4 (la misma que las cortas) o LED	H4 (same bulb as low beam) or LED	H4 (la même que les croisements) ou LED	H4 (la stessa degli anabbaglianti) o LED	H4 (نفس لمبة الضوء المنخفض) أو LED
+H4 (la misma que las cortas)	H4 (same bulb as low beam)	H4 (la même que les croisements)	H4 (la stessa degli anabbaglianti)	H4 (نفس لمبة الضوء المنخفض)
+Posición delantera	Front position lights	Feux de position avant	Posizione anteriore	أضواء الموضع الأمامية
+Luz diurna	Daytime running light	Feux de jour	Luci diurne	ضوء النهار
+Antiniebla delanteras	Front fog lights	Antibrouillards avant	Fendinebbia anteriori	أضواء الضباب الأمامية
+LED, si las lleva	LED, if fitted	LED, si équipé	LED, se presenti	LED إن وُجدت
+H11 / H8, si las lleva	H11 / H8, if fitted	H11 / H8, si équipé	H11 / H8, se presenti	H11 / H8 إن وُجدت
+H1 / H11, si las lleva	H1 / H11, if fitted	H1 / H11, si équipé	H1 / H11, se presenti	H1 / H11 إن وُجدت
+H3, si las lleva	H3, if fitted	H3, si équipé	H3, se presenti	H3 إن وُجدت
+PY21W (ámbar)	PY21W (amber)	PY21W (orange)	PY21W (arancione)	PY21W (برتقالي)
+Intermitentes laterales	Side indicators	Clignotants latéraux	Indicatori laterali	إشارات الانعطاف الجانبية
+WY5W o LED en el retrovisor	WY5W or LED in the mirror	WY5W ou LED dans le rétroviseur	WY5W o LED nello specchietto	WY5W أو LED في المرآة
+Posición trasera	Tail lights	Feux arrière	Posizione posteriore	الأضواء الخلفية
+Freno	Brake lights	Feux stop	Luci di stop	أضواء الفرامل
+Tercera luz de freno	Third brake light	Troisième feu stop	Terza luce di stop	ضوء الفرامل الثالث
+Marcha atrás	Reversing lights	Feux de recul	Retromarcia	ضوء الرجوع للخلف
+Antiniebla trasera	Rear fog light	Antibrouillard arrière	Retronebbia	ضوء الضباب الخلفي
+LED o W16W	LED or W16W	LED ou W16W	LED o W16W	LED أو W16W
+LED o P21W	LED or P21W	LED ou P21W	LED o P21W	LED أو P21W
+LED o W5W	LED or W5W	LED ou W5W	LED o W5W	LED أو W5W
+P21W / W21W o LED	P21W / W21W or LED	P21W / W21W ou LED	P21W / W21W o LED	P21W / W21W أو LED
+Interior y maletero	Interior and boot	Habitacle et coffre	Abitacolo e bagagliaio	المقصورة والصندوق
+W5W / C5W (tubular)	W5W / C5W (festoon)	W5W / C5W (navette)	W5W / C5W (siluro)	W5W / C5W (أنبوبية)
+la grabada en el disco (MIN TH)	the one stamped on the disc (MIN TH)	celle gravée sur le disque (MIN TH)	quello inciso sul disco (MIN TH)	المحفورة على القرص (MIN TH)
+Delante	Front	Avant	Davanti	الأمام
+Detrás	Rear	Arrière	Dietro	الخلف
+Disco	Disc	Disque	Disco	قرص
+Disco o tambor	Disc or drum	Disque ou tambour	Disco o tamburo	قرص أو أسطوانة
+Grosor mínimo de pastilla	Minimum pad thickness	Épaisseur mini des plaquettes	Spessore minimo pastiglie	أدنى سماكة للفحمات
+1,5–2 mm de forro	1.5–2 mm of lining	1,5–2 mm de garniture	1,5–2 mm di materiale	1.5–2 مم من البطانة
+3 mm de forro	3 mm of lining	3 mm de garniture	3 mm di materiale	3 مم من البطانة
+Grosor mínimo del disco	Minimum disc thickness	Épaisseur mini du disque	Spessore minimo del disco	أدنى سماكة للقرص
+Ayudas a la frenada	Braking aids	Aides au freinage	Assistenza alla frenata	مساعدات الفرملة
+ABS (o CBS hasta 125 cc)	ABS (or CBS up to 125 cc)	ABS (ou CBS jusqu'à 125 cm³)	ABS (o CBS fino a 125 cc)	ABS (أو CBS حتى 125 سي سي)
+ABS y control de estabilidad (ESP)	ABS and stability control (ESP)	ABS et contrôle de stabilité (ESP)	ABS e controllo di stabilità (ESP)	ABS ونظام الثبات (ESP)
+Discos macizos	Solid discs	Disques pleins	Dischi pieni	أقراص مصمتة
+Discos ventilados	Ventilated discs	Disques ventilés	Dischi ventilati	أقراص مهوّاة
+Discos ventilados o macizos	Ventilated or solid discs	Disques ventilés ou pleins	Dischi ventilati o pieni	أقراص مهوّاة أو مصمتة
+Tambores	Drums	Tambours	Tamburi	أسطوانات
+Diámetro de los discos delanteros	Front disc diameter	Diamètre des disques avant	Diametro dischi anteriori	قطر الأقراص الأمامية
+Pastillas delanteras	Front pads	Plaquettes avant	Pastiglie anteriori	الفحمات الأمامية
+Pastillas traseras	Rear pads	Plaquettes arrière	Pastiglie posteriori	الفحمات الخلفية
+Zapatas traseras	Rear shoes	Mâchoires arrière	Ganasce posteriori	بطانات الأسطوانات الخلفية
+cada 60.000–100.000 km (frena también el motor eléctrico)	every 60,000–100,000 km (the electric motor also brakes)	tous les 60 000–100 000 km (le moteur électrique freine aussi)	ogni 60.000–100.000 km (frena anche il motore elettrico)	كل 60,000–100,000 كم (المحرك الكهربائي يفرمل أيضًا)
+cada 30.000–50.000 km	every 30,000–50,000 km	tous les 30 000–50 000 km	ogni 30.000–50.000 km	كل 30,000–50,000 كم
+cada 80.000–120.000 km	every 80,000–120,000 km	tous les 80 000–120 000 km	ogni 80.000–120.000 km	كل 80,000–120,000 كم
+cada 50.000–70.000 km	every 50,000–70,000 km	tous les 50 000–70 000 km	ogni 50.000–70.000 km	كل 50,000–70,000 كم
+Discos	Discs	Disques	Dischi	الأقراص
+cada dos juegos de pastillas	every second set of pads	tous les deux jeux de plaquettes	ogni due set di pastiglie	كل مجموعتين من الفحمات
+Freno de mano	Parking brake	Frein à main	Freno a mano	فرامل اليد
+Eléctrico (modo taller para cambiar pastillas)	Electric (service mode to change pads)	Électrique (mode atelier pour changer les plaquettes)	Elettrico (modalità officina per cambiare le pastiglie)	كهربائية (وضع الصيانة لتغيير الفحمات)
+De palanca, por cable	Lever, cable-operated	À levier, par câble	A leva, con cavo	بذراع وكابل
+Dibujo mínimo legal	Legal minimum tread	Profondeur mini légale	Battistrada minimo legale	أدنى عمق قانوني للنقشة
+1,6 mm (mejor cambiar a 3 mm)	1.6 mm (better to change at 3 mm)	1,6 mm (mieux vaut changer à 3 mm)	1,6 mm (meglio cambiare a 3 mm)	1.6 مم (الأفضل التغيير عند 3 مم)
+Par de apriete de las ruedas	Wheel tightening torque	Couple de serrage des roues	Coppia di serraggio ruote	عزم شد العجلات
+Distribución	Timing drive	Distribution	Distribuzione	نظام التوقيت
+correa: 100.000–180.000 km o 6–10 años; cadena: sin cambio fijo	belt: 100,000–180,000 km or 6–10 years; chain: no fixed change	courroie : 100 000–180 000 km ou 6–10 ans ; chaîne : sans échéance fixe	cinghia: 100.000–180.000 km o 6–10 anni; catena: nessun cambio fisso	السير: 100,000–180,000 كم أو 6–10 سنوات؛ السلسلة: دون موعد ثابت
+Filtro de aire	Air filter	Filtre à air	Filtro dell'aria	فلتر الهواء
+cada 30.000 km o 2 años	every 30,000 km or 2 years	tous les 30 000 km ou 2 ans	ogni 30.000 km o 2 anni	كل 30,000 كم أو سنتين
+cada 60.000 km	every 60,000 km	tous les 60 000 km	ogni 60.000 km	كل 60,000 كم
+Líquidos y clima	Fluids and climate	Liquides et climatisation	Liquidi e clima	السوائل والتكييف
+cada año o cuando dejen marcas	every year or when they streak	chaque année ou dès qu'ils laissent des traces	ogni anno o quando lasciano segni	كل سنة أو عند ترك آثار
+Filtro del habitáculo	Cabin filter	Filtre d'habitacle	Filtro abitacolo	فلتر المقصورة
+Gas del aire acondicionado	Air-conditioning gas	Gaz de climatisation	Gas del climatizzatore	غاز المكيف
+R134a o R1234yf (míralo en la etiqueta del capó)	R134a or R1234yf (check the label under the bonnet)	R134a ou R1234yf (voir l'étiquette sous le capot)	R134a o R1234yf (vedi l'etichetta nel cofano)	R134a أو R1234yf (راجع الملصق تحت غطاء المحرك)
+Bastidor	VIN	Numéro de châssis	Telaio	رقم الهيكل
+Potencia	Power	Puissance	Potenza	القدرة
+Cilindrada	Displacement	Cylindrée	Cilindrata	سعة المحرك
+No se ha reconocido ningún dato. Hazla con más luz, sin reflejos y con el papel plano.	No data recognised. Take it with more light, no glare and the paper flat.	Aucune donnée reconnue. Reprenez-la avec plus de lumière, sans reflets et le papier à plat.	Nessun dato riconosciuto. Rifalla con più luce, senza riflessi e con il foglio disteso.	لم يتم التعرف على أي بيانات. التقطها بإضاءة أفضل ودون انعكاسات والورقة مستوية.
+Escanear permiso de circulación	Scan registration document	Scanner la carte grise	Scansiona il libretto	مسح رخصة السير
+Rellena marca, modelo, matrícula, bastidor, año, motor y combustible. También vale la ficha técnica.	Fills in make, model, plate, VIN, year, engine and fuel. The technical inspection card works too.	Remplit marque, modèle, immatriculation, châssis, année, moteur et carburant. La fiche technique convient aussi.	Compila marca, modello, targa, telaio, anno, motore e carburante. Va bene anche la scheda tecnica.	يملأ الماركة والطراز واللوحة ورقم الهيكل والسنة والمحرك والوقود. تصلح أيضًا البطاقة الفنية.
+Se lee en tu móvil, sin conexión, y la foto no se guarda.	It is read on your phone, offline, and the photo is not kept.	Lecture sur votre téléphone, hors ligne ; la photo n'est pas conservée.	Viene letto sul tuo telefono, offline, e la foto non viene salvata.	تتم القراءة على هاتفك دون اتصال ولا تُحفظ الصورة.
+Leyendo el permiso…	Reading the document…	Lecture du document…	Lettura del libretto…	جارٍ قراءة الرخصة…
+Datos rellenados: {}	Filled in: {}	Champs remplis : {}	Dati compilati: {}	البيانات المملوءة: {}
+Compruébalos antes de guardar: la lectura puede fallar en alguna letra.	Check them before saving: a letter may have been misread.	Vérifiez-les avant d'enregistrer : une lettre peut être mal lue.	Controllali prima di salvare: qualche lettera può essere letta male.	تحقق منها قبل الحفظ: قد يُقرأ حرف خطأً.
+Elige antes la marca	Choose the make first	Choisissez d'abord la marque	Scegli prima la marca	اختر الماركة أولًا
+Escribe el modelo	Type the model	Saisissez le modèle	Scrivi il modello	اكتب الطراز
+Fabricación	Manufacture	Fabrication	Fabbricazione	الصنع
+Año de fabricación	Year of manufacture	Année de fabrication	Anno di fabbricazione	سنة الصنع
+Adquisición	Purchase	Acquisition	Acquisto	الشراء
+Año de adquisición	Year of purchase	Année d'acquisition	Anno di acquisto	سنة الشراء
+Adquirido en {}	Bought in {}	Acheté en {}	Acquistato nel {}	تم شراؤه في {}
+Fabricado en {}	Made in {}	Fabriqué en {}	Fabbricato nel {}	صُنع في {}
+Ese año no puede ser	That year is not possible	Cette année est impossible	Quell'anno non è possibile	هذه السنة غير ممكنة
+La adquisición es anterior a la fabricación	The purchase is earlier than the manufacture	L'acquisition est antérieure à la fabrication	L'acquisto è precedente alla fabbricazione	الشراء أسبق من الصنع
+ADQUIRIDO	BOUGHT	ACHETÉ	ACQUISTATO	تاريخ الشراء
+Delantera izquierda	Front left	Avant gauche	Anteriore sinistra	أمامي أيسر
+Delantera derecha	Front right	Avant droit	Anteriore destra	أمامي أيمن
+Trasera izquierda	Rear left	Arrière gauche	Posteriore sinistra	خلفي أيسر
+Trasera derecha	Rear right	Arrière droit	Posteriore destra	خلفي أيمن
+delante, por el lado izquierdo del coche	in front, on the left side of the car	devant, du côté gauche de la voiture	davanti, sul lato sinistro dell'auto	أمام السيارة من جهتها اليسرى
+delante, por el lado derecho del coche	in front, on the right side of the car	devant, du côté droit de la voiture	davanti, sul lato destro dell'auto	أمام السيارة من جهتها اليمنى
+detrás, por el lado izquierdo del coche	behind, on the left side of the car	derrière, du côté gauche de la voiture	dietro, sul lato sinistro dell'auto	خلف السيارة من جهتها اليسرى
+detrás, por el lado derecho del coche	behind, on the right side of the car	derrière, du côté droit de la voiture	dietro, sul lato destro dell'auto	خلف السيارة من جهتها اليمنى
+no encaja con	does not match	ne correspond pas à	non corrisponde a	لا تتطابق مع
+no se distingue el coche. Que salga entero y sin otros coches pegados.	the car cannot be made out. Show all of it, with no other cars touching it.	on ne distingue pas la voiture. Montrez-la entière, sans autre voiture collée.	l'auto non si distingue. Inquadrala intera e senza altre auto attaccate.	لا يمكن تمييز السيارة. أظهرها كاملة ودون سيارات ملاصقة.
+son la misma foto.	they are the same photo.	c'est la même photo.	sono la stessa foto.	هما الصورة نفسها.
+la matrícula es distinta.	the number plate is different.	la plaque est différente.	la targa è diversa.	رقم اللوحة مختلف.
+el color del coche es distinto.	the car's colour is different.	la couleur de la voiture est différente.	il colore dell'auto è diverso.	لون السيارة مختلف.
+la forma del coche es muy distinta.	the car's shape is very different.	la forme de la voiture est très différente.	la forma dell'auto è molto diversa.	شكل السيارة مختلف جدًا.
+parece hecha desde el otro lado del coche.	it seems to be taken from the other side of the car.	elle semble prise de l'autre côté de la voiture.	sembra scattata dall'altro lato dell'auto.	يبدو أنها التُقطت من الجهة الأخرى للسيارة.
+la delantera y la trasera parecen cambiadas.	the front and the rear seem to be swapped.	l'avant et l'arrière semblent inversés.	davanti e dietro sembrano scambiati.	يبدو أن الأمام والخلف متبادلان.
+el coche no se reconoce bien desde ese ángulo. Acércate a la esquina y que salga entero.	the car is not recognised well from that angle. Move to the corner and show all of it.	la voiture est mal reconnue sous cet angle. Placez-vous au coin et cadrez-la entière.	l'auto non si riconosce bene da quell'angolo. Mettiti all'angolo e inquadrala intera.	لا يتم التعرف على السيارة جيدًا من هذه الزاوية. قف عند الركن وأظهرها كاملة.
+No se ha podido recortar el coche en ninguna foto. Hace falta tener Google Play Services al día y, la primera vez, conexión.	The car could not be cut out of any photo. Google Play Services must be up to date and, the first time, you need a connection.	Impossible de détourer la voiture. Google Play Services doit être à jour et, la première fois, une connexion est nécessaire.	Non è stato possibile ritagliare l'auto in nessuna foto. Serve Google Play Services aggiornato e, la prima volta, la connessione.	تعذر اقتطاع السيارة من أي صورة. يلزم تحديث خدمات Google Play والاتصال بالإنترنت في المرة الأولى.
+Holograma con 4 fotos	Hologram from 4 photos	Hologramme avec 4 photos	Ologramma con 4 foto	مجسم من 4 صور
+Ponte donde está el monigote, a unos 4 pasos, con el móvil a la altura del pecho. Que salga el coche entero y ningún otro pegado.	Stand where the little figure is, about 4 steps away, with the phone at chest height. Show the whole car and no other touching it.	Placez-vous où se trouve le bonhomme, à environ 4 pas, le téléphone à hauteur de poitrine. Cadrez toute la voiture, sans autre collée.	Mettiti dove si trova l'omino, a circa 4 passi, con il telefono all'altezza del petto. Inquadra tutta l'auto e nessun'altra attaccata.	قف حيث يوجد الشخص المرسوم، على بعد 4 خطوات تقريبًا، والهاتف بمستوى الصدر. أظهر السيارة كاملة دون سيارة ملاصقة.
+Repetir foto	Retake photo	Reprendre la photo	Ripeti foto	إعادة التصوير
+Comprobando la foto {} de 4…	Checking photo {} of 4…	Vérification de la photo {} sur 4…	Controllo della foto {} di 4…	جارٍ فحص الصورة {} من 4…
+Hay fotos que no encajan	Some photos do not match	Certaines photos ne correspondent pas	Alcune foto non corrispondono	هناك صور غير متطابقة
+Repite la señalada o sigue con ellas si están bien: la comprobación puede equivocarse con sombras o reflejos.	Retake the marked one, or carry on if they are fine: shadows or reflections can fool the check.	Refaites celle indiquée ou continuez si elles sont bonnes : ombres et reflets peuvent tromper la vérification.	Rifai quella indicata o prosegui se vanno bene: ombre e riflessi possono ingannare il controllo.	أعد الصورة المحددة أو تابع إن كانت جيدة: قد تخدع الظلال والانعكاسات الفحص.
+Calcular el holograma	Build the hologram	Calculer l'hologramme	Calcola l'ologramma	احسب المجسم
+Falta 1 foto	1 photo missing	Il manque 1 photo	Manca 1 foto	تنقص صورة واحدة
+Faltan {} fotos	{} photos missing	Il manque {} photos	Mancano {} foto	تنقص {} صور
+Usarlas de todas formas	Use them anyway	Les utiliser quand même	Usale comunque	استخدامها على أي حال
+No encaja	Does not match	Ne correspond pas	Non corrisponde	غير متطابقة
+Hecha	Done	Faite	Fatta	تم
+Plano: colócate	Plan: stand	Plan : placez-vous	Pianta: mettiti	المخطط: قف
+DELANTE	FRONT	AVANT	DAVANTI	الأمام
+DETRÁS	REAR	ARRIÈRE	DIETRO	الخلف
+Delantera	Front	Avant	Anteriore	الأمام
+Lateral	Side	Côté	Laterale	الجانب
+Trasera	Rear	Arrière	Posteriore	الخلف
+DISEÑO REAL · CALCULADO CON 4 FOTOS	REAL DESIGN · BUILT FROM 4 PHOTOS	DESIGN RÉEL · CALCULÉ AVEC 4 PHOTOS	DESIGN REALE · CALCOLATO CON 4 FOTO	التصميم الحقيقي · محسوب من 4 صور
+Cada lado del holograma sale de la foto hecha desde su esquina.	Each side of the hologram comes from the photo taken at its corner.	Chaque côté de l'hologramme vient de la photo prise à son coin.	Ogni lato dell'ologramma viene dalla foto scattata dal suo angolo.	كل جانب من المجسم مأخوذ من صورة ركنه.
+Ver foto original	View original photo	Voir la photo originale	Vedi la foto originale	عرض الصورة الأصلية
+Cambiar las 4 fotos	Change the 4 photos	Changer les 4 photos	Cambia le 4 foto	تغيير الصور الأربع
+Quitar las 4 fotos	Remove the 4 photos	Retirer les 4 photos	Togli le 4 foto	إزالة الصور الأربع
+Una foto desde cada esquina y el holograma se calcula con tu coche por los cuatro lados.	One photo from each corner and the hologram is built from your car on all four sides.	Une photo de chaque coin et l'hologramme est calculé avec votre voiture sur les quatre côtés.	Una foto da ogni angolo e l'ologramma si calcola con la tua auto sui quattro lati.	صورة من كل ركن ويُحسب المجسم من سيارتك من الجهات الأربع.
+12. Alta Rápida y Holograma Real	12. Quick Setup and Real Hologram	12. Ajout rapide et hologramme réel	12. Aggiunta rapida e ologramma reale	12. إضافة سريعة ومجسم حقيقي
+Añade un coche leyendo su permiso de circulación y proyéctalo con cuatro fotos.	Add a car by scanning its registration document and project it from four photos.	Ajoutez une voiture en scannant sa carte grise et projetez-la avec quatre photos.	Aggiungi un'auto scansionando il libretto e proiettala con quattro foto.	أضف سيارة بمسح رخصتها واعرضها من أربع صور.
+Ejemplo: Al añadir el coche pulsas 'Escanear permiso de circulación' y se rellenan marca, matrícula, bastidor y motor. Después eliges 'Holograma con 4 fotos': el monigote te dice en qué esquina ponerte y, si una foto es de otro coche, te avisa de cuál. En el holograma tienes botones para ver la delantera, el lateral y la trasera.	Example: When adding the car you tap 'Scan registration document' and the make, plate, VIN and engine are filled in. Then choose 'Hologram from 4 photos': the little figure shows which corner to stand at and, if a photo is of another car, it tells you which one. The hologram has buttons for the front, side and rear.	Exemple : en ajoutant la voiture, touchez « Scanner la carte grise » : marque, plaque, châssis et moteur se remplissent. Choisissez ensuite « Hologramme avec 4 photos » : le bonhomme indique à quel coin vous placer et, si une photo montre une autre voiture, l'app vous dit laquelle. L'hologramme a des boutons pour l'avant, le côté et l'arrière.	Esempio: aggiungendo l'auto tocchi 'Scansiona il libretto' e si compilano marca, targa, telaio e motore. Poi scegli 'Ologramma con 4 foto': l'omino ti dice in quale angolo metterti e, se una foto è di un'altra auto, ti avvisa di quale. Nell'ologramma hai i pulsanti per vedere davanti, lato e dietro.	مثال: عند إضافة السيارة اضغط «مسح رخصة السير» فتُملأ الماركة واللوحة ورقم الهيكل والمحرك. ثم اختر «مجسم من 4 صور»: يدلّك الشخص المرسوم على الركن الذي تقف عنده، وإذا كانت صورة لسيارة أخرى يخبرك بأيها. وفي المجسم أزرار لرؤية الأمام والجانب والخلف.
+Tickets, permiso y fotos	Receipts, registration and photos	Tickets, carte grise et photos	Scontrini, libretto e foto	الإيصالات والرخصة والصور
+El texto de los tickets y del permiso de circulación y el recorte de las fotos se procesan en el propio móvil con ML Kit de Google; las imágenes no se envían y la foto del permiso no se guarda. Google puede recoger datos técnicos y de uso de ese componente y descargar sus modelos mediante los servicios de Google Play.	The text of receipts and of the registration document and the photo cut-outs are processed on the phone itself with Google's ML Kit; the images are not sent and the photo of the document is not kept. Google may collect technical and usage data about that component and download its models through Google Play services.	Le texte des tickets et de la carte grise ainsi que le détourage des photos sont traités sur le téléphone avec ML Kit de Google ; les images ne sont pas envoyées et la photo du document n'est pas conservée. Google peut recueillir des données techniques et d'utilisation de ce composant et télécharger ses modèles via les services Google Play.	Il testo degli scontrini e del libretto e il ritaglio delle foto si elaborano sul telefono con ML Kit di Google; le immagini non vengono inviate e la foto del libretto non viene salvata. Google può raccogliere dati tecnici e di utilizzo di quel componente e scaricarne i modelli tramite Google Play Services.	يُعالج نص الإيصالات ورخصة السير واقتطاع الصور على الهاتف نفسه باستخدام ML Kit من Google؛ لا تُرسل الصور ولا تُحفظ صورة الرخصة. قد تجمع Google بيانات تقنية وبيانات استخدام لهذا المكوّن وتنزّل نماذجه عبر خدمات Google Play.
+Lectura de tickets y permisos	Reading receipts and documents	Lecture des tickets et documents	Lettura di scontrini e libretti	قراءة الإيصالات والرخص

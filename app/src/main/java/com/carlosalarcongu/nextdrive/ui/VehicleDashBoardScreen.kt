@@ -228,7 +228,7 @@ internal fun VehicleHero(v: Vehicle, onHologram: () -> Unit, onKm: () -> Unit) {
         Row(Modifier.align(Alignment.BottomStart).fillMaxWidth().background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.75f)))).padding(16.dp), verticalAlignment = Alignment.Bottom) {
             Column(Modifier.weight(1f)) {
                 Text(listOfNotNull(v.brand, v.model).joinToString(" "), color = Color.White, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(listOfNotNull(v.licensePlate, v.year?.toString(), fuelTypeLabel(v.fuelType).takeIf { !v.fuelType.isNullOrBlank() }, v.horsepower?.let { "$it CV" }).joinToString(" · "), color = Color.White.copy(alpha = 0.8f), style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(listOfNotNull(v.licensePlate, v.modelYear?.toString(), fuelTypeLabel(v.fuelType).takeIf { !v.fuelType.isNullOrBlank() }, v.horsepower?.let { "$it CV" }).joinToString(" · "), color = Color.White.copy(alpha = 0.8f), style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Surface(onClick = onKm, shape = RoundedCornerShape(50), color = Color.White.copy(alpha = 0.16f), contentColor = Color.White) {
                 Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {

@@ -116,6 +116,7 @@ fun SettingsScreen(
             SettingsCard {
                 // Son independientes, pero no se pueden quitar las dos: sin ninguna no habría por dónde empezar
                 SwitchRow("Vista de garaje", "Tu garaje en 3D y el menú con todas las secciones", prefs.hasGarage, Icons.Default.Garage, enabled = prefs.smartView) { onUpdatePref(PrefKeys.GARAGE_VIEW, it) }
+                SwitchRow("Garaje sencillo", "Tus coches en una lista con letra y botones grandes, sin 3D ni gestos", prefs.garageSimple, Icons.Default.ViewAgenda, enabled = prefs.hasGarage) { onUpdatePref(PrefKeys.GARAGE_SIMPLE, it) }
                 SwitchRow("Vista inteligente", "Una sola vista sin menús, con lo que más te conviene hacer ahora", prefs.smartView, Icons.Default.AutoAwesome, enabled = !prefs.smartView || prefs.garageView) { onUpdatePref(PrefKeys.SMART_VIEW, it) }
                 AnimatedVisibility(prefs.hasBothViews) {
                     Column {
@@ -394,6 +395,10 @@ fun SettingsScreen(
                             Column(Modifier.fillMaxWidth().clickable { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(d.sourceUrl))) } }) {
                                 Text(d.title, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
                                 Text("${d.author} · ${d.license}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            FactoryViews.of(context, d).forEach { view ->
+                                Text(tr(view.side.label) + ": ${view.author} · ${view.license}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.fillMaxWidth().clickable { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(view.sourceUrl))) } }.padding(vertical = 4.dp))
                             }
                         }
                     }

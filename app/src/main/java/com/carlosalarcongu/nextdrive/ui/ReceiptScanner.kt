@@ -48,7 +48,7 @@ object ReceiptScanner {
         return ScanResult(ReceiptParser.parse(rows), saved)
     }
 
-    private suspend fun recognizeRows(context: Context, uri: Uri): List<String> {
+    internal suspend fun recognizeRows(context: Context, uri: Uri): List<String> {
         val image = withContext(Dispatchers.IO) { InputImage.fromFilePath(context, uri) }
         val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
         try {
@@ -221,12 +221,12 @@ private fun ScanSummary(d: ReceiptData, fuelMode: Boolean) {
 }
 
 @Composable
-private fun StatusLine(ok: Boolean, text: String) {
+internal fun StatusLine(ok: Boolean, text: String) {
     val status = com.carlosalarcongu.nextdrive.ui.theme.LocalStatusColors.current
     Row(verticalAlignment = Alignment.CenterVertically) {
         Icon(
             if (ok) Icons.Default.CheckCircle else Icons.Default.WarningAmber,
-            contentDescription = if (ok) "Correcto" else "Atención",
+            contentDescription = tr(if (ok) "Correcto" else "Atención"),
             tint = if (ok) status.ok else status.warn, modifier = Modifier.size(18.dp)
         )
         Spacer(Modifier.width(8.dp))

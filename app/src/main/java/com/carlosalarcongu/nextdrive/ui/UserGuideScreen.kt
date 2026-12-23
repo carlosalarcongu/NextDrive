@@ -46,6 +46,10 @@ fun UserGuideScreen(onNavigateBack: () -> Unit) {
             item { GuideSection(Icons.Default.Palette, "9. Tu Garaje, a tu Gusto", "Cambia el ambiente, las luces, el suelo, el orden de los coches y el acabado de los hologramas.", "Ejemplo: En Ajustes > Personalizar garaje eliges 'Neón' y suelo 'Pulido'. Después mantienes pulsado tu coche preferido y tocas la estrella: ocupará la plaza principal. Abre su holograma y arrastra el dedo: lo verás en 3D por todos los lados.") }
 
             item { GuideSection(Icons.Default.ViewCarousel, "10. Vistas, Tema Racing y Fotos", "Elige cómo empieza la app, dale aire de carreras y guarda fotos de tu coche.", "Ejemplo: En Ajustes > Vistas de inicio activa la 'Vista inteligente': si has aparcado te ofrece volver al coche y, si toca la ITV, registrarla. Puede convivir con el garaje. 'Racing' está con las demás paletas de colores, y las fotos, en la cámara que hay sobre la imagen de cada coche.") }
+
+            item { GuideSection(Icons.Default.Accessibility, "11. Un Garaje más Fácil", "Una lista con botones grandes en lugar del 3D, y un garaje que se entiende con lector de pantalla.", "Ejemplo: En Ajustes > Vistas de inicio activa 'Garaje sencillo': cada coche tiene su ficha con sus kilómetros y un botón para repostar. Si usas TalkBack, en el garaje 3D abre las acciones de cada coche para repostar, editarlo o hacerlo principal.") }
+
+            item { GuideSection(Icons.Default.ViewInAr, "12. Alta Rápida y Holograma Real", "Añade un coche leyendo su permiso de circulación y proyéctalo con cuatro fotos.", "Ejemplo: Al añadir el coche pulsas 'Escanear permiso de circulación' y se rellenan marca, matrícula, bastidor y motor. Después eliges 'Holograma con 4 fotos': el monigote te dice en qué esquina ponerte y, si una foto es de otro coche, te avisa de cuál. En el holograma tienes botones para ver la delantera, el lateral y la trasera.") }
         }
     }
 }

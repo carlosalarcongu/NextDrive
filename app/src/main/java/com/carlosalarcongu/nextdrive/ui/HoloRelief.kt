@@ -37,6 +37,8 @@ internal class HoloRelief(
  * la foto no enseña, que copia al otro porque los coches son simétricos.
  */
 internal class HoloWrap(val uv: FloatArray, val weight: FloatArray, val uvTwin: FloatArray, val weightTwin: FloatArray, /** Brillo medio de la foto (0..1). */ val tone: Float) {
+    fun copy() = HoloWrap(uv, weight.copyOf(), uvTwin, weightTwin.copyOf(), tone)
+
     /** Cuánto cubre la foto cada vértice, por un lado o por el otro. */
     val cover = FloatArray(weight.size) { maxOf(weight[it], weightTwin[it]) }
 }
@@ -51,8 +53,11 @@ internal object HoloReliefs {
     /** Fotos de fábrica cuyo contorno engaña al cálculo (encuadre torcido, coche tuneado…): su giro, visto a ojo. */
     internal val known = mapOf("mb_190" to 0f, "mb_c126" to 0f, "mb_s_w140" to 30f, "mb_cla_c118" to 0f, "mb_gle_v167" to 0f, "amarok" to 0f, "scirocco3" to -12f, "masera_mc12_04" to -54f, "smart_forfour_14" to -45f)
 
-    /** [factory] = es una foto incluida en la app; [near] = giro aproximado, si ya se conoce. */
-    fun of(bitmap: Bitmap, mesh: HoloMesh, factory: Boolean, near: Float? = null): HoloRelief {
+    /**
+     * [factory] = es una foto incluida en la app; [near] = giro aproximado, si ya se conoce, con [span] grados de duda a cada lado.
+     * [keep] = la maqueta ya está amoldada a otra foto del mismo coche: esta se le pega sin deformarla.
+     */
+    fun of(bitmap: Bitmap, mesh: HoloMesh, factory: Boolean, near: Float? = null, span: Int = 6, keep: Boolean = false): HoloRelief {
         val k = (200f / maxOf(bitmap.width, bitmap.height)).coerceAtMost(1f)
         val w = (bitmap.width * k).toInt().coerceAtLeast(2); val h = (bitmap.height * k).toInt().coerceAtLeast(2)
         val small = Bitmap.createScaledBitmap(bitmap, w, h, true)
@@ -60,7 +65,7 @@ internal object HoloReliefs {
         if (small !== bitmap) small.recycle()
         var light = 0L; var n = 0
         for (c in px) if (c ushr 24 > 110) { light += (c shr 16 and 255) * 77 + (c shr 8 and 255) * 150 + (c and 255) * 29 shr 8; n++ }
-        return of(w, h, BooleanArray(w * h) { px[it] ushr 24 > 110 }, bitmap.width / w.toFloat(), mesh, factory, if (n == 0) 0.5f else light / n / 255f, near)
+        return of(w, h, BooleanArray(w * h) { px[it] ushr 24 > 110 }, bitmap.width / w.toFloat(), mesh, factory, if (n == 0) 0.5f else light / n / 255f, near, span, keep)
     }
 
     /** Foto sin recortar: no hay silueta de la que sacar relieve, así que gira como una lámina. */
@@ -73,7 +78,7 @@ internal object HoloReliefs {
     }
 
     /** [inside] = máscara del coche en una foto de [w]×[h]; [scale] = píxeles reales por píxel de la máscara. */
-    fun of(w: Int, h: Int, inside: BooleanArray, scale: Float, mesh: HoloMesh, factory: Boolean, tone: Float = 0.5f, near: Float? = null): HoloRelief {
+    fun of(w: Int, h: Int, inside: BooleanArray, scale: Float, mesh: HoloMesh, factory: Boolean, tone: Float = 0.5f, near: Float? = null, span: Int = 6, keep: Boolean = false): HoloRelief {
         var l = w; var t = h; var r = -1; var b = -1
         for (y in 0 until h) for (x in 0 until w) if (inside[y * w + x]) { l = minOf(l, x); r = maxOf(r, x); t = minOf(t, y); b = maxOf(b, y) }
         if (r - l < 4 || b - t < 4) return flat((w * scale).toInt(), (h * scale).toInt(), mesh)
@@ -95,19 +100,19 @@ internal object HoloReliefs {
             var off = 0f
             if (!mesh.moto) { val p = outline.wheels(yaw); val q = HoloMould.outline(MW, MH) { x, y -> z[y * MW + x] > NOTHING }.wheels(yaw); off = if (p != null && q != null) abs(p.first - q.first) + abs(p.second - q.second) else 0.08f }
             // Casi todas las fotos enseñan el morro y se hacen de pie: la duda se resuelve a favor de eso
-            val tail = HoloCamera.RAD * yaw; val showsTail = kotlin.math.sin(tail) > 0.09f
+            val showsTail = near == null && kotlin.math.sin(HoloCamera.RAD * yaw) > 0.09f // con el lado ya sabido no hay duda
             return both / any.toFloat() - 0.75f * abs(ln(aspect / (view.w / view.h))) - (if (showsTail) 0.06f + (if (factory) (yaw - 25f).coerceAtLeast(0f) * 0.004f else 0f) else 0f) - abs(pitch - 6f) * 0.003f - (0.9f * abs(slope - view.slope)).coerceAtMost(0.09f) - (off * 0.6f).coerceAtMost(0.09f)
         }
         var best = -9f; var yaw = 0f; var pitch = 6f
         fun test(y: Float, p: Float) { val s = score(y, p); if (s > best) { best = s; yaw = y; pitch = p } }
         // Las fotos de fábrica miran todas a la derecha; alguna está hecha un poco desde atrás
-        val yaws = if (near != null) (near.toInt() - 6..near.toInt() + 6 step 6) else if (factory) (-60..48 step 6) else (-180..174 step 9)
+        val yaws = if (near != null) (near.toInt() - span..near.toInt() + span step 6) else if (factory) (-60..48 step 6) else (-180..174 step 9)
         for (y in yaws) for (p in floatArrayOf(2f, 8f, 15f)) test(y.toFloat(), p)
         val step = if (factory) 3f else 4.5f
         val y0 = yaw; val p0 = pitch
         for (y in floatArrayOf(-step, 0f, step)) for (p in floatArrayOf(-3f, 0f, 3f)) test(y0 + y, (p0 + p).coerceIn(0f, 20f))
         val match = (best + 0.02f).coerceIn(0f, 1f)
-        val shape = HoloMould.fit(mesh, inside, w, h, l, t, r, b, yaw, pitch)
+        val shape = if (keep) mesh else HoloMould.fit(mesh, inside, w, h, l, t, r, b, yaw, pitch)
         val out = relief(w * scale, h * scale, l * scale, t * scale, bw * scale, bh * scale, shape, yaw, pitch, match)
         if (mesh.moto || match < WRAP_FROM) return out.with(shape, null)
         return out.with(shape, HoloMould.wrap(shape, inside, w, h, out, tone))

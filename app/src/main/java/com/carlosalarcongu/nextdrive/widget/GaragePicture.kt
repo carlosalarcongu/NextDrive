@@ -34,7 +34,7 @@ internal object GaragePicture {
             // Encuadre más cerrado que en la app: el widget es apaisado y pequeño
             val pr = Projector(size.width, size.height, 0f, GarageView.of(size.width, size.height, count, 0f, wide = 1.9f))
             drawGarageRoom(count, pr, style.accent(vehicles.firstOrNull()?.let { parseHoloColor(it.colorHex) }), style = style)
-            vehicles.indices.sortedByDescending { GarageCamera.slotZ(it, count) }.forEach { i -> drawCar(context, vehicles[i], i, pr, count, HoloStyle.of(prefs.holoStyle), style.bay(i)) }
+            vehicles.indices.sortedByDescending { GarageCamera.slotZ(it, count) }.forEach { i -> drawCar(context, vehicles[i], i, pr, count, HoloStyle.of(prefs.holoStyle), style.bay(i, count)) }
         }
         val c = android.graphics.Canvas(bmp)
         val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER; typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD); letterSpacing = 0.12f; color = sign; textSize = 34f; setShadowLayer(14f, 0f, 0f, sign) }
@@ -50,17 +50,18 @@ internal object GaragePicture {
     }
 
     private fun DrawScope.drawCar(context: Context, v: Vehicle, index: Int, pr: Projector, count: Int, holo: HoloStyle, bay: HoloBay) {
-        val z = GarageCamera.slotZ(index, count); val side = GarageCamera.side(index)
+        val z = GarageCamera.slotZ(index, count); val side = GarageCamera.side(index, count)
         val tint = parseHoloColor(v.colorHex) ?: HoloCyan
-        val floor = pr.pt(GarageCamera.slotX(index), 0f, z); val s = pr.scale(z)
+        val floor = pr.pt(GarageCamera.slotX(index, count), 0f, z); val s = pr.scale(z)
         val moto = CarCatalog.bodyStyleFor(v.brand, v.model) == BodyStyle.MOTO
         // 4,7 m de coche; los de los lados, girados, se ven más cortos
         val w = 4.7f * s * (if (side == 0) 1f else 0.74f); val h = 4.7f * s / 2.3f
-        val factory = if (v.imageUri.isNullOrBlank()) FactoryDesigns.find(context, v.brand, v.model, v.year) else null
-        val layers = if (v.imageUri.isNullOrBlank()) factory?.let { FactoryDesigns.loadLayers(context, it) }
-        else HoloImages.get(v.imageUri) ?: HoloCutout.cached(context, v.imageUri)?.let(HoloImages::layers)
-        val design = CarDesigns.designFor(v.brand, v.model, v.year)
-        val scene = layers?.scene(design, factory) ?: HoloScene(HoloMeshes.of(design), null)
+        val own = v.mainPhoto
+        val factory = if (own == null) FactoryDesigns.find(context, v.brand, v.model, v.modelYear) else null
+        val layers = if (own == null) factory?.let { FactoryDesigns.loadLayers(context, it) }
+        else HoloImages.get(own) ?: HoloCutout.cached(context, own)?.let(HoloImages::layers)
+        val design = CarDesigns.designFor(v.brand, v.model, v.modelYear)
+        val scene = layers?.scene(design, factory, CornerPhotos.parse(v.cornerPhotos).cornerOf(own)) ?: HoloScene(HoloMeshes.of(design), null)
         translate(floor.x - w / 2, floor.y - h * 0.94f) {
             scale(if (side > 0) -1f else 1f, 1f, pivot = Offset(w / 2, h / 2)) {
                 if (layers != null) {

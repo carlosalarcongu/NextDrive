@@ -56,7 +56,22 @@ class FactoryDesignsTest {
             assertTrue("${b.id}: ${b.license}", Regex("^(CC0|Public domain|Attribution|CC BY(-SA)? [\\d.]+.*)$").matches(b.license))
             assertTrue(b.id, b.toYear == null || b.toYear!! >= b.fromYear)
         }
-        assertEquals("imágenes sin entrada", bundled.map { "${it.id}.webp" }.toSet(), assets.list()!!.filter { it.endsWith(".webp") }.toSet())
+        assertEquals("imágenes sin entrada", bundled.map { "${it.id}.webp" }.toSet(), assets.list()!!.filter { it.endsWith(".webp") }.toSet() - views.map { File(it.asset).name }.toSet())
+    }
+
+    private val views by lazy { FactoryViews.parse(File(assets, "views.tsv").readText()) }
+
+    @Test fun `cada delantera o trasera incluida tiene imagen, autor, licencia libre y un diseño al que pertenece`() {
+        val ids = bundled.map { it.id }.toSet()
+        assertTrue("solo ${views.size}", views.size >= 100)
+        assertEquals("vistas repetidas", views.size, views.map { it.asset }.toSet().size)
+        views.forEach { v ->
+            assertTrue(v.asset, v.design in ids)
+            val img = File("src/main/assets", v.asset); assertTrue("falta ${v.asset}", img.exists()); assertTrue("${v.asset} pesa ${img.length()}", img.length() in 2_000..80_000)
+            assertTrue(v.asset, v.author.isNotBlank()); assertTrue(v.asset, v.sourceUrl.startsWith("https://commons.wikimedia.org/"))
+            assertTrue("${v.asset}: ${v.license}", Regex("^(CC0|Public domain|Attribution|CC BY(-SA)? [\\d.]+.*)$").matches(v.license))
+            assertTrue("${v.asset} ${v.yaw}", if (v.side == HoloSide.FRONT) v.yaw in -165f..-15f else v.yaw in 15f..165f)
+        }
     }
 
     @Test fun `dos fotos no compiten por el mismo modelo y anio`() {

@@ -6,7 +6,6 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
@@ -38,16 +37,16 @@ internal enum class WallDecor { NONE, STRIPS, BRICKS, PANELS, KERBS }
 
 /** Ambientes del garaje. Todos son oscuros: los hologramas son de luz y sobre claro no se verían. */
 enum class GarageTheme(
-    val label: String, internal val wall: Color, internal val wallLow: Color, internal val ceiling: Color, internal val floor: Color, internal val floorFar: Color,
+    val label: String, internal val wall: Color, internal val wallLow: Color, internal val floor: Color, internal val floorFar: Color,
     internal val ground: Color, internal val door: Color, internal val pillar: Color, internal val lamp: Color, internal val bay: Color, internal val decor: WallDecor
 ) {
-    INDUSTRIAL("Industrial", Color(0xFF1C2127), Color(0xFF262C33), Color(0xFF14181D), Color(0xFF15191E), Color(0xFF1B2026), Color(0xFF0E1114), Color(0xFF2A3038), Color(0xFF353C44), Color(0xFFF4FAFF), Color(0xFFF2C230), WallDecor.NONE),
-    NEON("Neón", Color(0xFF1A1030), Color(0xFF28164A), Color(0xFF0E0820), Color(0xFF120B26), Color(0xFF1F1240), Color(0xFF0A0618), Color(0xFF2B1650), Color(0xFF3A2166), Color(0xFFFF6BE8), Color(0xFFFF4FD8), WallDecor.STRIPS),
-    CONCESIONARIO("Concesionario", Color(0xFF2A3440), Color(0xFF3A4654), Color(0xFF1C242D), Color(0xFF1B232C), Color(0xFF2B3744), Color(0xFF11171E), Color(0xFF44525F), Color(0xFF56646F), Color(0xFFFFFFFF), Color(0xFFDDE6EE), WallDecor.PANELS),
-    LADRILLO("Taller clásico", Color(0xFF3A231B), Color(0xFF4A2D22), Color(0xFF1D1411), Color(0xFF1E1916), Color(0xFF2B231E), Color(0xFF120E0C), Color(0xFF4B3A2C), Color(0xFF5A4433), Color(0xFFFFD9A0), Color(0xFFFFB74D), WallDecor.BRICKS),
-    NAVE("Nave espacial", Color(0xFF0E2430), Color(0xFF14323F), Color(0xFF081720), Color(0xFF0A1820), Color(0xFF10303C), Color(0xFF061016), Color(0xFF16404E), Color(0xFF1F5463), Color(0xFFA8F6FF), Color(0xFF35E6FF), WallDecor.PANELS),
-    MEDIANOCHE("Medianoche", Color(0xFF07090C), Color(0xFF0C0F13), Color(0xFF030405), Color(0xFF040506), Color(0xFF090C10), Color(0xFF000000), Color(0xFF0F1318), Color(0xFF161B21), Color(0xFFC9D6E2), Color(0xFF8A97A3), WallDecor.NONE),
-    BOXES("Boxes de carreras", Color(0xFF1B1012), Color(0xFF2A1417), Color(0xFF0C0A0B), Color(0xFF111113), Color(0xFF1D1C1F), Color(0xFF09090A), Color(0xFF3A1518), Color(0xFF2B2B30), Color(0xFFFFFFFF), Color(0xFFFFFFFF), WallDecor.KERBS);
+    INDUSTRIAL("Industrial", Color(0xFF1C2127), Color(0xFF262C33), Color(0xFF15191E), Color(0xFF1B2026), Color(0xFF0E1114), Color(0xFF2A3038), Color(0xFF353C44), Color(0xFFF4FAFF), Color(0xFFF2C230), WallDecor.NONE),
+    NEON("Neón", Color(0xFF1A1030), Color(0xFF28164A), Color(0xFF120B26), Color(0xFF1F1240), Color(0xFF0A0618), Color(0xFF2B1650), Color(0xFF3A2166), Color(0xFFFF6BE8), Color(0xFFFF4FD8), WallDecor.STRIPS),
+    CONCESIONARIO("Concesionario", Color(0xFF2A3440), Color(0xFF3A4654), Color(0xFF1B232C), Color(0xFF2B3744), Color(0xFF11171E), Color(0xFF44525F), Color(0xFF56646F), Color(0xFFFFFFFF), Color(0xFFDDE6EE), WallDecor.PANELS),
+    LADRILLO("Taller clásico", Color(0xFF3A231B), Color(0xFF4A2D22), Color(0xFF1E1916), Color(0xFF2B231E), Color(0xFF120E0C), Color(0xFF4B3A2C), Color(0xFF5A4433), Color(0xFFFFD9A0), Color(0xFFFFB74D), WallDecor.BRICKS),
+    NAVE("Nave espacial", Color(0xFF0E2430), Color(0xFF14323F), Color(0xFF0A1820), Color(0xFF10303C), Color(0xFF061016), Color(0xFF16404E), Color(0xFF1F5463), Color(0xFFA8F6FF), Color(0xFF35E6FF), WallDecor.PANELS),
+    MEDIANOCHE("Medianoche", Color(0xFF07090C), Color(0xFF0C0F13), Color(0xFF040506), Color(0xFF090C10), Color(0xFF000000), Color(0xFF0F1318), Color(0xFF161B21), Color(0xFFC9D6E2), Color(0xFF8A97A3), WallDecor.NONE),
+    BOXES("Boxes de carreras", Color(0xFF1B1012), Color(0xFF2A1417), Color(0xFF111113), Color(0xFF1D1C1F), Color(0xFF09090A), Color(0xFF3A1518), Color(0xFF2B2B30), Color(0xFFFFFFFF), Color(0xFFFFFFFF), WallDecor.KERBS);
 
     companion object { fun of(key: String) = entries.firstOrNull { it.name == key } ?: INDUSTRIAL }
 }
@@ -72,7 +71,7 @@ enum class GarageOrder(val label: String) {
         PRINCIPAL -> vehicles // la base de datos ya los da así: el principal y luego los más recientes
         NOMBRE -> vehicles.sortedBy { holoDisplayName(it).lowercase() }
         KILOMETROS -> vehicles.sortedByDescending { it.currentKm ?: 0 }
-        ANTIGUEDAD -> vehicles.sortedBy { it.year ?: Int.MAX_VALUE }
+        ANTIGUEDAD -> vehicles.sortedBy { it.modelYear ?: Int.MAX_VALUE }
     }
     companion object { fun of(key: String) = entries.firstOrNull { it.name == key } ?: PRINCIPAL }
 }
@@ -81,7 +80,7 @@ enum class GarageOrder(val label: String) {
 data class GarageStyle(val theme: GarageTheme = GarageTheme.INDUSTRIAL, val light: GarageLight = GarageLight.AUTO, val floor: GarageFloorStyle = GarageFloorStyle.LISO, val numbers: Boolean = true) {
     /** Luz de las guías del suelo. */
     fun accent(car: Color?): Color = light.color ?: car ?: HoloCyan
-    /** Los fluorescentes toman un poco del color elegido, sin dejar de iluminar en blanco. */
+    /** Los focos de cada plaza toman un poco del color elegido, sin dejar de iluminar en blanco. */
     fun lamp(): Color = light.color?.let { lerp(theme.lamp, it, 0.45f) } ?: theme.lamp
 
     companion object {
@@ -136,7 +135,7 @@ private fun Chips(options: List<Pair<String, String>>, selected: String, onPick:
     }
 }
 
-/** Miniatura del ambiente: techo con su lámpara, pared y suelo con la línea de plaza. */
+/** Miniatura del ambiente: pared que se pierde en lo alto y suelo con la línea de plaza. */
 @Composable
 private fun ThemeTile(t: GarageTheme, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val shape = RoundedCornerShape(16.dp)
@@ -145,7 +144,7 @@ private fun ThemeTile(t: GarageTheme, selected: Boolean, modifier: Modifier, onC
         modifier.clip(shape).border(if (selected) 3.dp else 1.dp, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.4f), shape)
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick).semantics { contentDescription = name }
     ) {
-        Box(Modifier.fillMaxWidth().height(14.dp).background(t.ceiling), contentAlignment = Alignment.Center) { Box(Modifier.size(34.dp, 3.dp).background(t.lamp, CircleShape)) }
+        Box(Modifier.fillMaxWidth().height(14.dp).background(Brush.verticalGradient(listOf(t.ground, t.wall))))
         Box(Modifier.fillMaxWidth().height(26.dp).background(Brush.horizontalGradient(listOf(t.wallLow, t.wall, t.wallLow))), contentAlignment = Alignment.Center) {
             if (selected) Icon(Icons.Default.Check, null, tint = Color.White, modifier = Modifier.size(20.dp))
         }

@@ -23,6 +23,7 @@ import androidx.compose.material.icons.filled.AddAPhoto
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.ViewInAr
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -34,7 +35,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.PopupProperties
 import com.carlosalarcongu.nextdrive.data.Vehicle
 import java.io.File
 import java.io.FileOutputStream
@@ -48,7 +48,10 @@ val vehicleColors = listOf(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AddVehicleScreen(vehicleId: Long? = null, viewModel: NextDriveViewModel, onNavigateBack: () -> Unit) {
+fun AddVehicleScreen(
+    vehicleId: Long? = null, viewModel: NextDriveViewModel,
+    registrationScanner: suspend (android.content.Context, Uri) -> RegistrationData = RegistrationScanner::scan, onNavigateBack: () -> Unit
+) {
     val context = LocalContext.current
     val prefs = LocalUserPrefs.current
     val vehicleToEdit by if (vehicleId != null) viewModel.getVehicleById(vehicleId).collectAsState(null) else remember { mutableStateOf(null) }
@@ -59,12 +62,12 @@ fun AddVehicleScreen(vehicleId: Long? = null, viewModel: NextDriveViewModel, onN
     var model by remember { mutableStateOf("") }
     var engineName by remember { mutableStateOf("") }
     var horsepower by remember { mutableStateOf("") }
-    var expandedBrand by remember { mutableStateOf(false) }
-    var expandedModel by remember { mutableStateOf(false) }
 
     var licensePlate by remember { mutableStateOf("") }
     var vin by remember { mutableStateOf("") }
     var year by remember { mutableStateOf("") }
+    var purchaseYear by remember { mutableStateOf("") }
+    var yearKind by remember { mutableStateOf(YearKind.FABRICACION) }
     var currentKm by remember { mutableStateOf("") }
     var acquisitionCost by remember { mutableStateOf("") }
     var fuelType by remember { mutableStateOf("Gasolina") }
@@ -76,6 +79,9 @@ fun AddVehicleScreen(vehicleId: Long? = null, viewModel: NextDriveViewModel, onN
 
     // Ruta de la imagen cargada (Uri o File path)
     var customImageUri by remember { mutableStateOf<String?>(null) }
+
+    var corners by remember { mutableStateOf(CornerPhotos()) }
+    var askingCorners by remember { mutableStateOf(false) }
 
     // MODIFICADO: LAUNCHER ESPECÍFICO PARA GALERÍA DE FOTOS (PickVisualMedia)
     val imageLauncher = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
@@ -109,6 +115,8 @@ fun AddVehicleScreen(vehicleId: Long? = null, viewModel: NextDriveViewModel, onN
             licensePlate = vehicleToEdit!!.licensePlate ?: ""
             vin = vehicleToEdit!!.vin ?: ""
             year = vehicleToEdit!!.year?.toString() ?: ""
+            purchaseYear = vehicleToEdit!!.purchaseYear?.toString() ?: ""
+            if (year.isEmpty() && purchaseYear.isNotEmpty()) yearKind = YearKind.ADQUISICION
             currentKm = kmInput(vehicleToEdit!!.currentKm, prefs)
             fuelType = vehicleToEdit!!.fuelType ?: "Gasolina"
             acquisitionCost = vehicleToEdit!!.acquisitionCost?.toString() ?: ""
@@ -116,6 +124,7 @@ fun AddVehicleScreen(vehicleId: Long? = null, viewModel: NextDriveViewModel, onN
             isSecondHand = vehicleToEdit!!.isSecondHand
             selectedColorHex = vehicleToEdit!!.colorHex
             customImageUri = vehicleToEdit!!.imageUri
+            corners = CornerPhotos.parse(vehicleToEdit!!.cornerPhotos)
             isInitialized = true
         }
     }
@@ -123,22 +132,27 @@ fun AddVehicleScreen(vehicleId: Long? = null, viewModel: NextDriveViewModel, onN
     // Una foto del coche anterior no vale para otro modelo: al cambiarlo, el holograma pasa al nuevo diseño
     var keepPhoto by remember { mutableStateOf(false) }
     val stored = vehicleToEdit
-    val photoOutdated = isInitialized && stored != null && !keepPhoto && customImageUri != null && customImageUri == stored.imageUri &&
+    val photoOutdated = isInitialized && stored != null && !keepPhoto && ((customImageUri != null && customImageUri == stored.imageUri) || (corners.photos.isNotEmpty() && corners.toJson() == stored.cornerPhotos)) &&
         !(brand.trim().equals(stored.brand.orEmpty().trim(), ignoreCase = true) && model.trim().equals(stored.model.trim(), ignoreCase = true))
-    val photoUri = if (photoOutdated) null else customImageUri
+    val photoUri = if (photoOutdated && customImageUri == stored?.imageUri) null else customImageUri
+    val cornerJson = if (photoOutdated && corners.toJson() == stored?.cornerPhotos) null else corners.toJson()
 
-    val filteredBrands = carDatabaseMock.keys.filter { it.contains(brand, ignoreCase = true) }
-    val availableModels = carDatabaseMock[brand] ?: emptyList()
-    val filteredModels = availableModels.filter { it.contains(model, ignoreCase = true) }
+    fun fill(d: RegistrationData) {
+        d.brand?.let { if (VehicleNames.brandKey(brand) != it) model = ""; brand = it }; d.model?.let { model = it }
+        d.plate?.let { licensePlate = it }; d.vin?.let { vin = it }; d.fuel?.let { fuelType = it }; d.engine?.let { engineName = it }
+        d.horsepower?.let { horsepower = it.toString() }; d.firstYear?.let { year = it.toString() }; d.ownerYear?.let { purchaseYear = it.toString() }; d.secondHand?.let { isSecondHand = it }
+    }
 
     Scaffold(
         topBar = { NdTopBar(if (vehicleId == null) "AÑADIR VEHÍCULO" else "EDITAR VEHÍCULO", onBack = onNavigateBack) }
     ) { paddingValues ->
         Column(modifier = Modifier.fillMaxSize().padding(paddingValues).padding(16.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
 
+            RegistrationScanCard(onResult = ::fill, scanner = registrationScanner)
+
             // HOLOGRAMA EN VIVO: se actualiza con cada cambio de foto, marca, modelo, año o color
             val pickPhoto = { imageLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
-            val hasDesign = photoUri != null || model.isNotBlank()
+            val hasDesign = photoUri != null || cornerJson != null || model.isNotBlank()
             // Foto y color en un solo recuadro: cómo se verá el coche, su foto y su pintura
             Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp)) {
                 Box(
@@ -147,7 +161,7 @@ fun AddVehicleScreen(vehicleId: Long? = null, viewModel: NextDriveViewModel, onN
                 ) {
                     val tint = parseHoloColor(selectedColorHex) ?: HoloCyan
                     if (hasDesign) VehicleHologram(
-                        vehicle = Vehicle(brand = brand, model = model, year = year.toIntOrNull(), imageUri = photoUri),
+                        vehicle = Vehicle(brand = brand, model = model, year = (year.toIntOrNull() ?: purchaseYear.toIntOrNull()), imageUri = photoUri, cornerPhotos = cornerJson),
                         tint = tint, interactive = false, modifier = Modifier.fillMaxSize()
                     ) else Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(16.dp)) {
                         Icon(Icons.Default.AddAPhoto, contentDescription = null, modifier = Modifier.size(44.dp), tint = tint)
@@ -168,6 +182,15 @@ fun AddVehicleScreen(vehicleId: Long? = null, viewModel: NextDriveViewModel, onN
                             Icon(Icons.Default.Delete, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.error); Spacer(Modifier.width(6.dp)); Text("Quitar foto", color = MaterialTheme.colorScheme.error)
                         }
                     }
+                    if (CarCatalog.bodyStyleFor(brand, model) != BodyStyle.MOTO) {
+                        val done = CornerPhotos.parse(cornerJson).photos.isNotEmpty()
+                        OutlinedButton(onClick = { askingCorners = true }, modifier = Modifier.fillMaxWidth()) {
+                            Icon(Icons.Default.ViewInAr, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(if (done) "Cambiar las 4 fotos" else "Holograma con 4 fotos")
+                        }
+                        Text(if (done) "Cada lado del holograma sale de la foto hecha desde su esquina." else "Una foto desde cada esquina y el holograma se calcula con tu coche por los cuatro lados.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        if (done) TextButton(onClick = { corners = CornerPhotos() }) { Text("Quitar las 4 fotos", color = MaterialTheme.colorScheme.error) }
+                    }
+                    if (askingCorners) CornerPhotosDialog(CornerPhotos.parse(cornerJson), CarDesigns.designFor(brand, model, year.toIntOrNull()), vehicleId ?: 0, onDone = { askingCorners = false; corners = it }, onClose = { askingCorners = false })
                     Text("Color del vehículo", style = MaterialTheme.typography.labelLarge)
                     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         vehicleColors.forEach { hex ->
@@ -185,30 +208,7 @@ fun AddVehicleScreen(vehicleId: Long? = null, viewModel: NextDriveViewModel, onN
 
             OutlinedTextField(value = nickname, onValueChange = { nickname = it }, label = { Text("Apodo del vehículo (Opcional)") }, modifier = Modifier.fillMaxWidth())
 
-            ExposedDropdownMenuBox(expanded = expandedBrand, onExpandedChange = { expandedBrand = !expandedBrand }) {
-                OutlinedTextField(value = brand, onValueChange = { brand = it; expandedBrand = true; if (!carDatabaseMock.containsKey(it)) model = "" }, label = { Text("Marca") }, modifier = Modifier.menuAnchor().fillMaxWidth(), trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedBrand) })
-                if (filteredBrands.isNotEmpty() && brand.isNotBlank()) {
-                    DropdownMenu(expanded = expandedBrand, onDismissRequest = { expandedBrand = false }, modifier = Modifier.exposedDropdownSize(), properties = PopupProperties(focusable = false)) {
-                        filteredBrands.forEach { option -> DropdownMenuItem(text = { Text(option) }, onClick = { brand = option; expandedBrand = false }) }
-                    }
-                }
-            }
-
-            ExposedDropdownMenuBox(expanded = expandedModel, onExpandedChange = { expandedModel = !expandedModel }) {
-                OutlinedTextField(value = model, onValueChange = { model = it; expandedModel = true }, label = { Text("Modelo*") }, modifier = Modifier.menuAnchor().fillMaxWidth(), isError = model.isBlank(), trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedModel) })
-                // Con la marca elegida, al tocar el campo se ven sus modelos típicos aunque aún no se haya escrito nada
-                if (filteredModels.isNotEmpty()) {
-                    DropdownMenu(expanded = expandedModel, onDismissRequest = { expandedModel = false }, modifier = Modifier.exposedDropdownSize(), properties = PopupProperties(focusable = false)) {
-                        filteredModels.forEach { option ->
-                            DropdownMenuItem(
-                                text = { Text(option) },
-                                trailingIcon = { Text(CarCatalog.bodyStyleFor(brand, option).label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) },
-                                onClick = { model = option; expandedModel = false }
-                            )
-                        }
-                    }
-                }
-            }
+            BrandModelFields(brand, model, onBrand = { brand = it }, onModel = { model = it })
 
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(value = engineName, onValueChange = { engineName = it }, label = { Text("Motorización") }, modifier = Modifier.weight(1f))
@@ -225,22 +225,15 @@ fun AddVehicleScreen(vehicleId: Long? = null, viewModel: NextDriveViewModel, onN
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters)
             )
 
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
-                    value = year,
-                    onValueChange = { year = it.filter { char -> char.isDigit() }.take(4) },
-                    label = { Text("Año") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    modifier = Modifier.weight(1f)
-                )
-                OutlinedTextField(
-                    value = currentKm,
-                    onValueChange = { currentKm = it.filter { char -> char.isDigit() } },
-                    label = { Text("Odómetro (${prefs.distUnit})") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    modifier = Modifier.weight(1f)
-                )
-            }
+            YearFields(year, purchaseYear, yearKind, { yearKind = it }, { year = it }, { purchaseYear = it }, Modifier.fillMaxWidth())
+
+            OutlinedTextField(
+                value = currentKm,
+                onValueChange = { currentKm = it.filter { char -> char.isDigit() } },
+                label = { Text("Odómetro (${prefs.distUnit})") },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                modifier = Modifier.fillMaxWidth()
+            )
 
             OutlinedTextField(
                 value = vin,
@@ -310,14 +303,14 @@ fun AddVehicleScreen(vehicleId: Long? = null, viewModel: NextDriveViewModel, onN
                         horsepower = horsepower.toIntOrNull(),
                         licensePlate = licensePlate.ifBlank { null },
                         vin = vin.ifBlank { null },
-                        year = year.toIntOrNull(),
+                        year = year.toIntOrNull(), purchaseYear = purchaseYear.toIntOrNull(),
                         currentKm = parseKm(currentKm, prefs, vehicleToEdit?.currentKm),
                         acquisitionCost = acquisitionCost.toDoubleOrNull(),
                         fuelType = fuelType,
                         isDailyUse = isDailyUse,
                         isSecondHand = isSecondHand,
                         colorHex = selectedColorHex,
-                        imageUri = photoUri
+                        imageUri = photoUri, cornerPhotos = cornerJson
                     )
                     if (vehicleId == null) viewModel.addVehicle(vehicle) else viewModel.updateVehicle(vehicle)
                     triggerVibration(context, prefs)

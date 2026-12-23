@@ -73,7 +73,7 @@ class LanguageScreensTest {
         compose.onNodeWithText("GARAGE").assertExists()
         compose.onNodeWithContentDescription("Settings").assertExists()
         compose.onNodeWithText("1 VEHICLE · 1 BAY TAKEN").assertExists()
-        compose.onNodeWithText("FREE BAY").assertExists()
+        compose.onNodeWithTag("plaza-nueva").assert(hasContentDescription("Add vehicle", substring = true) or hasText("Add vehicle", substring = true) or hasAnyDescendant(hasText("Add vehicle"))).assertExists()
         compose.onNodeWithText("HATCHBACK · 2016 · PETROL").assertExists()
         screenshot("idioma_en_garaje")
     }
@@ -81,7 +81,7 @@ class LanguageScreensTest {
     @Test fun `el garaje en arabe y de derecha a izquierda`() {
         garage("ar")
         compose.onNodeWithContentDescription("الإعدادات").assertExists()
-        compose.onNodeWithText("موقف شاغر").assertExists()
+        compose.onNodeWithTag("plaza-nueva").assert(hasContentDescription("إضافة مركبة", substring = true) or hasText("إضافة مركبة", substring = true) or hasAnyDescendant(hasText("إضافة مركبة"))).assertExists()
         screenshot("idioma_ar_garaje")
     }
 

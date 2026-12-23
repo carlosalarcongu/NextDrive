@@ -169,7 +169,7 @@ fun AddRepostajeScreen(vehicleId: Long, expenseId: Long? = null, viewModel: Next
     }
     // Capacidad aproximada del depósito según el modelo ("45 L"); desconocida en motos y eléctricos
     val tank = remember(vehicle) {
-        vehicle?.let { v -> VehicleSpecsEngine.fuelTank(CarDesigns.designFor(v.brand, v.model, v.year), v.fuelType)?.filter(Char::isDigit)?.toIntOrNull() }
+        vehicle?.let { v -> VehicleSpecsEngine.fuelTank(CarDesigns.designFor(v.brand, v.model, v.modelYear), v.fuelType)?.filter(Char::isDigit)?.toIntOrNull() }
     }
 
     Scaffold(

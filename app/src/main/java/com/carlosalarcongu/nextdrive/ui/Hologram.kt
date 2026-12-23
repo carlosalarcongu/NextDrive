@@ -40,6 +40,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.PhotoLibrary
+import androidx.compose.material.icons.filled.ViewInAr
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.TextButton
@@ -145,7 +146,15 @@ fun HologramScreen(vehicleId: Long, viewModel: NextDriveViewModel, onNavigateBac
                 }
 
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-                VehicleHologram(vehicle = v, tint = tint, modifier = Modifier.fillMaxWidth().height(400.dp))
+                var look by remember { mutableStateOf<HoloLook?>(null) }
+                VehicleHologram(vehicle = v, tint = tint, modifier = Modifier.fillMaxWidth().height(400.dp), look = look)
+                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    HoloSide.entries.forEach { side ->
+                        OutlinedButton(onClick = { feedback(FeedbackType.SELECT); look = HoloLook(side, (look?.times ?: 0) + 1) }, border = BorderStroke(1.dp, tint.copy(alpha = 0.6f)), contentPadding = PaddingValues(horizontal = 6.dp), modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
+                            Text(side.label, color = Color.White, fontSize = 13.sp, maxLines = 1)
+                        }
+                    }
+                }
 
                 Text(
                     "Arrastra para girar 360° · Pellizca para ampliar",
@@ -159,7 +168,7 @@ fun HologramScreen(vehicleId: Long, viewModel: NextDriveViewModel, onNavigateBac
                     textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 4.dp)
                 )
 
-                RealDesignPanel(v, tint) { uri -> viewModel.updateVehicle(v.copy(imageUri = uri)) }
+                RealDesignPanel(v, tint, onCorners = { viewModel.updateVehicle(v.copy(cornerPhotos = it)) }) { uri -> viewModel.updateVehicle(v.copy(imageUri = uri)) }
 
                 Spacer(Modifier.height(16.dp))
                 HoloStatsGrid(vehicle = v, expenses = expenses, prefs = prefs, tint = tint, reduceMotion = reduceMotion)
@@ -210,25 +219,29 @@ fun HologramScreen(vehicleId: Long, viewModel: NextDriveViewModel, onNavigateBac
  * foto: una silueta orientativa de su generación, e invita a hacer la foto.
  */
 @Composable
-private fun RealDesignPanel(v: Vehicle, tint: Color, onPhoto: (String?) -> Unit) {
+private fun RealDesignPanel(v: Vehicle, tint: Color, onCorners: (String?) -> Unit, onPhoto: (String?) -> Unit) {
     val context = LocalContext.current
+    val corners = remember(v.cornerPhotos) { CornerPhotos.parse(v.cornerPhotos) }
+    var asking by rememberSaveable { mutableStateOf(false) }
+    if (asking) CornerPhotosDialog(corners, remember(v.brand, v.model, v.modelYear) { CarDesigns.designFor(v.brand, v.model, v.modelYear) }, v.id, onDone = { asking = false; onCorners(it.toJson()) }, onClose = { asking = false })
     var pendingCamera by remember { mutableStateOf<Uri?>(null) }
     fun keep(uri: Uri) { HoloCutout.keepVehiclePhoto(context, uri, v.id)?.let(onPhoto) }
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok -> if (ok) pendingCamera?.let { keep(it) } }
     val gallery = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> uri?.let { keep(it) } }
-    val hasPhoto = !v.imageUri.isNullOrBlank()
-    val factory = remember(v.brand, v.model, v.year, hasPhoto) { if (hasPhoto) null else FactoryDesigns.find(context, v.brand, v.model, v.year) }
+    val hasPhoto = v.mainPhoto != null; val moto = remember(v.brand, v.model) { CarCatalog.bodyStyleFor(v.brand, v.model) == BodyStyle.MOTO }
+    val factory = remember(v.brand, v.model, v.modelYear, hasPhoto) { if (hasPhoto) null else FactoryDesigns.find(context, v.brand, v.model, v.modelYear) }
 
     Column(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
             .border(1.dp, tint.copy(alpha = 0.35f), MaterialTheme.shapes.small).padding(12.dp)
     ) {
         Text(
-            if (hasPhoto) "DISEÑO REAL · PROYECTADO DESDE SU FOTO" else if (factory != null) "DISEÑO DE FÁBRICA" else "SILUETA ORIENTATIVA",
+            if (corners.complete) "DISEÑO REAL · CALCULADO CON 4 FOTOS" else if (hasPhoto) "DISEÑO REAL · PROYECTADO DESDE SU FOTO" else if (factory != null) "DISEÑO DE FÁBRICA" else "SILUETA ORIENTATIVA",
             color = tint, fontFamily = FontFamily.Monospace, fontSize = 11.sp, letterSpacing = 2.sp, fontWeight = FontWeight.Bold
         )
         Text(
-            if (hasPhoto) "El coche se recorta de la foto en el propio móvil. Para un mejor resultado: foto lateral, coche entero y fondo despejado."
+            if (corners.complete) "Cada lado del holograma sale de la foto hecha desde su esquina."
+            else if (hasPhoto) "El coche se recorta de la foto en el propio móvil. Para un mejor resultado: foto lateral, coche entero y fondo despejado."
             else if (factory != null) "Es una foto real de este modelo y generación. El color, las llantas y el acabado pueden variar: para ver el tuyo exacto, hazle una foto lateral."
             else "Aún no hay una foto libre de este modelo. Haz una foto lateral de tu coche para proyectar su diseño exacto de fábrica, con sus llantas, faros y molduras.",
             color = Color.White.copy(alpha = 0.7f), fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp, bottom = 8.dp)
@@ -241,6 +254,12 @@ private fun RealDesignPanel(v: Vehicle, tint: Color, onPhoto: (String?) -> Unit)
                     runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(factory.sourceUrl))) }
                 }.padding(vertical = 6.dp)
             )
+            remember(factory) { FactoryViews.of(context, factory) }.forEach { view ->
+                Text(
+                    tr(view.side.label) + ": ${view.author} · ${view.license}", color = tint.copy(alpha = 0.85f), fontSize = 11.sp,
+                    modifier = Modifier.clickable(onClickLabel = tr("Ver foto original")) { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(view.sourceUrl))) } }.padding(vertical = 6.dp)
+                )
+            }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(
@@ -256,13 +275,21 @@ private fun RealDesignPanel(v: Vehicle, tint: Color, onPhoto: (String?) -> Unit)
                 border = BorderStroke(1.dp, tint.copy(alpha = 0.6f)), modifier = Modifier.weight(1f)
             ) { Icon(Icons.Default.PhotoLibrary, null, tint = tint, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Galería", color = Color.White) }
         }
-        if (hasPhoto) TextButton(onClick = { onPhoto(null) }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+        // Una moto es casi plana: con una foto de costado basta
+        if (!moto) androidx.compose.material3.FilledTonalButton(onClick = { asking = true }, modifier = Modifier.fillMaxWidth().padding(top = 4.dp).heightIn(min = 48.dp)) {
+            Icon(Icons.Default.ViewInAr, null, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(if (corners.complete) "Cambiar las 4 fotos" else "Holograma con 4 fotos")
+        }
+        if (corners.photos.isNotEmpty()) TextButton(onClick = { onCorners(null) }, modifier = Modifier.align(Alignment.CenterHorizontally)) { Text("Quitar las 4 fotos", color = Color(0xFFFF8A80)) }
+        if (!v.imageUri.isNullOrBlank()) TextButton(onClick = { onPhoto(null) }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
             Icon(Icons.Default.Delete, null, tint = Color(0xFFFF8A80), modifier = Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Quitar foto", color = Color(0xFFFF8A80))
         }
     }
 }
 
 // ----------------------------------------------------------------------------- Escenario
+
+/** Petición de ver el holograma desde un lado; [times] cambia al repetirla. */
+internal data class HoloLook(val side: HoloSide, val times: Int)
 
 /** Acabado del holograma (preferencia `holoStyle`). */
 enum class HoloStyle(val label: String, val hint: String) {
@@ -280,24 +307,33 @@ enum class HoloStyle(val label: String, val hint: String) {
  * El coche es 3D: cerca de su ángulo original se ve la foto con relieve y, al girar más, la maqueta de luz.
  */
 @Composable
-internal fun VehicleHologram(vehicle: Vehicle, tint: Color, modifier: Modifier = Modifier, interactive: Boolean = true, showStage: Boolean = true, scanIn: Boolean = true, reflect: Boolean = false, mirrored: Boolean = false, bay: HoloBay? = null, tip: Float = 0f) {
+internal fun VehicleHologram(vehicle: Vehicle, tint: Color, modifier: Modifier = Modifier, interactive: Boolean = true, showStage: Boolean = true, scanIn: Boolean = true, reflect: Boolean = false, mirrored: Boolean = false, bay: HoloBay? = null, tip: Float = 0f, look: HoloLook? = null) {
     val reduceMotion = LocalReduceMotion.current
     val context = LocalContext.current
     val style = HoloStyle.of(LocalUserPrefs.current.holoStyle)
-    val design = remember(vehicle.brand, vehicle.model, vehicle.year) { CarDesigns.designFor(vehicle.brand, vehicle.model, vehicle.year) }
+    val design = remember(vehicle.brand, vehicle.model, vehicle.modelYear) { CarDesigns.designFor(vehicle.brand, vehicle.model, vehicle.modelYear) }
     val moto = design.body == BodyStyle.MOTO
-    val hasPhoto = !vehicle.imageUri.isNullOrBlank()
+    val ownPhoto = vehicle.mainPhoto; val hasPhoto = ownPhoto != null
+    val corners = remember(vehicle.cornerPhotos) { CornerPhotos.parse(vehicle.cornerPhotos) }
     // Sin foto propia: el diseño de fábrica de su generación, si la app incluye una foto libre de ella
-    val factory = remember(vehicle.brand, vehicle.model, vehicle.year, hasPhoto) {
-        if (hasPhoto) null else FactoryDesigns.find(context, vehicle.brand, vehicle.model, vehicle.year)
+    val factory = remember(vehicle.brand, vehicle.model, vehicle.modelYear, hasPhoto) {
+        if (hasPhoto) null else FactoryDesigns.find(context, vehicle.brand, vehicle.model, vehicle.modelYear)
     }
-    val layers = rememberHoloLayers(vehicle.imageUri, factory)
+    val layers = rememberHoloLayers(ownPhoto, factory)
+    val corner = corners.cornerOf(ownPhoto)
     val drawing = !hasPhoto && factory == null
-    val scene = rememberHoloScene(design, layers, factory, drawing)
+    val single = rememberHoloScene(design, layers, factory, drawing, corner)
+    // Al girarlo a mano se usan también las demás fotos que haya: las otras esquinas o la delantera y la trasera del modelo
+    val shots = remember(interactive, corners, ownPhoto, factory) {
+        if (!interactive) emptyList()
+        else if (hasPhoto) Corner.entries.filter { it != corner }.mapNotNull { c -> corners[c]?.let { HoloShotSource(it, c.yaw, Corner.DOUBT, false) } }
+        else FactoryViews.of(context, factory).map { HoloShotSource(it.key, it.yaw, 12, true) }
+    }
+    val scene = rememberFullScene(design, layers, factory, corner, shots, single)
     val painter = remember { HoloPainter() }
     val tilt = HoloTilt.remember(enabled = !interactive && !reduceMotion)
     // La foto teñida se prepara antes de que haga falta, para que el primer giro no dé un tirón
-    if (scene?.relief != null && layers != null && (interactive || !reduceMotion || tip != 0f)) LaunchedEffect(scene, tint, style) { withContext(Dispatchers.Default) { painter.ink(layers, tint, style) } }
+    if (scene?.relief != null && layers != null && (interactive || !reduceMotion || tip != 0f)) LaunchedEffect(scene, tint, style) { withContext(Dispatchers.Default) { painter.ink(layers, tint, style); scene.shots.forEach { painter.ink(it.layers, tint, style) } } }
 
     // Giro y ampliación a mano; al soltar sigue girando un poco y frena
     val scope = rememberCoroutineScope()
@@ -309,10 +345,18 @@ internal fun VehicleHologram(vehicle: Vehicle, tint: Color, modifier: Modifier =
         var last = 0L; var calm = 0f
         while (true) withInfiniteAnimationFrameNanos { now ->
             val dt = if (last == 0L) 0f else ((now - last) / 1e9f).coerceAtMost(0.05f); last = now
-            calm = if (hand.down || angle.isRunning) 0f else calm + dt
+            calm = if (hand.down || hand.parked || angle.isRunning) 0f else calm + dt
             val push = ((calm - IDLE_WAIT) / 1.5f).coerceIn(0f, 1f)
             hand.step = HoloTurn.idleSpeed(scene.view(angle.value).weight) * push * dt
         }.let { if (hand.step > 0f) angle.snapTo(angle.value + hand.step) }
+    }
+
+    // Ir a la delantera, al costado o a la trasera, y quedarse ahí hasta que se toque
+    if (look != null) LaunchedEffect(look, scene) {
+        val s = scene ?: return@LaunchedEffect
+        hand.parked = true
+        val goal = angle.value + HoloTurn.wrap(s.turnTo(look.side.yaw) - angle.value)
+        if (reduceMotion) angle.snapTo(goal) else angle.animateTo(goal, tween(900, easing = FastOutSlowInEasing))
     }
 
     // Barrido de aparición al abrir
@@ -336,7 +380,7 @@ internal fun VehicleHologram(vehicle: Vehicle, tint: Color, modifier: Modifier =
     val gestures = if (!interactive) Modifier else Modifier
         .pointerInput(Unit) {
             awaitEachGesture {
-                awaitFirstDown(requireUnconsumed = false); hand.down = true
+                awaitFirstDown(requireUnconsumed = false); hand.down = true; hand.parked = false
                 try { do { val e = awaitPointerEvent(PointerEventPass.Final) } while (e.changes.any { it.pressed }) } finally { hand.down = false }
             }
         }
@@ -412,7 +456,10 @@ internal fun VehicleHologram(vehicle: Vehicle, tint: Color, modifier: Modifier =
             // Cada uno con su luz: la foto, el halo de su silueta; la maqueta, uno suave que vale para cualquier ángulo
             val photo = scene?.view(turn())
             val near = if (drawing) 0f else photo?.weight ?: 1f
-            if (near > 0f && layers?.glow != null && r != null) scale(if (photo?.mirrored == true) -girth else girth, 1f, pivot = r.center) { drawHoloGlow(layers, r, tint, reveal.value * near) }
+            val other = photo?.shot
+            if (near > 0f && other != null) shotRect(scene, layers, r, turn(), tilt.value.y + tip, painter, moto, other, photo.mirrored).let { q ->
+                scale(if (photo.mirrored) -1f else 1f, 1f, pivot = q.center) { drawHoloGlow(other.layers, q, tint, reveal.value * near) }
+            } else if (near > 0f && layers?.glow != null && r != null) scale(if (photo?.mirrored == true) -girth else girth, 1f, pivot = r.center) { drawHoloGlow(layers, r, tint, reveal.value * near) }
             if (near < 1f) {
                 val c = r?.center ?: Offset(size.width / 2, size.height / 2 + size.width * 0.06f); val rx = size.width * 0.56f * girth.coerceAtMost(1f)
                 scale(1f, 0.5f, pivot = c) { drawCircle(Brush.radialGradient(0f to tint.copy(alpha = 0.30f * reveal.value * (1 - near)), 0.55f to tint.copy(alpha = 0.16f * reveal.value * (1 - near)), 1f to Color.Transparent, center = c, radius = rx), radius = rx, center = c) }
@@ -462,7 +509,8 @@ private const val CAR_ASPECT = 2.3f
 /** Segundos sin tocar el holograma antes de que vuelva a girar solo. */
 private const val IDLE_WAIT = 2.5f
 /** Lo que hace el dedo sobre el holograma; no hace falta recomponer cuando cambia. */
-private class Hand { var down = false; var step = 0f }
+/** [parked] = se ha pedido un lado concreto: no gira solo hasta que se toque. */
+private class Hand { var down = false; var parked = false; var step = 0f }
 private val OBJECT_PLACE = BiasAlignment(0f, -0.447f)
 
 /** Dónde cae la imagen: las de fábrica se apoyan en el suelo del hueco (una moto ocupa menos); las fotos, centradas y enteras. */
@@ -657,7 +705,7 @@ private fun HoloStatsGrid(vehicle: Vehicle, expenses: List<Expense>, prefs: User
 
     val stats = buildList {
         add("ODÓMETRO" to formatDistance(vehicle.currentKm, prefs))
-        val design = CarDesigns.designFor(vehicle.brand, vehicle.model, vehicle.year)
+        val design = CarDesigns.designFor(vehicle.brand, vehicle.model, vehicle.modelYear)
         add("CARROCERÍA" to design.body.label)
         design.generation?.let { g ->
             add("GENERACIÓN" to listOfNotNull(g.code, g.yearsLabel).joinToString(" · ") + if (design.isFacelift) " (restyling)" else "")
@@ -665,6 +713,7 @@ private fun HoloStatsGrid(vehicle: Vehicle, expenses: List<Expense>, prefs: User
         add("MEDIDAS" to "${formatNumber(design.lengthM, 2)} × ${formatNumber(design.heightM, 2)} m" + if (design.generation == null) " (aprox.)" else "")
         add("COMBUSTIBLE" to fuelTypeLabel(vehicle.fuelType))
         vehicle.year?.let { add("AÑO" to it.toString()) }
+        vehicle.purchaseYear?.let { add("ADQUIRIDO" to it.toString()) }
         vehicle.horsepower?.let { add("POTENCIA" to "$it CV") }
         vehicle.engineName?.takeIf { it.isNotBlank() }?.let { add("MOTOR" to it) }
         add("GASTO REGISTRADO" to formatMoney(total, prefs))

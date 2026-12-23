@@ -35,6 +35,11 @@ class MainActivitySmokeTest {
         compose.onNodeWithText("GARAJE").assertIsDisplayed()
         compose.onNodeWithText("MI GARAJE").assertDoesNotExist()
 
+        // El garaje sencillo se activa en ajustes y conserva el menú de siempre
+        fun simple() { compose.onNodeWithContentDescription("Ajustes").performClick(); compose.onNodeWithText("Garaje sencillo").performScrollTo().performClick(); compose.onNodeWithContentDescription("Volver").performClick(); compose.waitForIdle() }
+        simple(); compose.onNodeWithTag("garaje-sencillo").assertExists(); compose.onNodeWithText("Próximos").assertIsDisplayed()
+        simple(); compose.onNodeWithTag("garaje-sencillo").assertDoesNotExist()
+
         compose.onNodeWithText("Gráficas").performClick()
         compose.waitForIdle()
         compose.onNodeWithText("Próximos").performClick()

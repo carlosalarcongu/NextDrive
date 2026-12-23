@@ -88,7 +88,8 @@ class ViewModesTest {
             compose.onNodeWithText("Vista inteligente").assertIsNotEnabled(); back(s)
             wait("Faltan 3 días"); compose.onNodeWithContentDescription("Vista de garaje").assertDoesNotExist()
             compose.onNodeWithContentDescription("Todo").performClick(); compose.onNodeWithText("Garaje").assertDoesNotExist(); compose.onNodeWithText("Ajustes").performClick(); compose.waitForIdle()
-            set("Vista de garaje"); set("Racing")
+            // La paleta va en una fila horizontal: primero hay que bajar la página hasta ella
+            set("Vista de garaje"); compose.onNodeWithText("Alto contraste").performScrollTo(); set("Racing")
             assertTrue(PrefsStore.load(appContext).run { garageView && smartView && isRacing }); capture(s, "racing_ajustes"); back(s)
 
             // ---- Racing es un tema: viste las dos vistas, el panel del coche y las gráficas
